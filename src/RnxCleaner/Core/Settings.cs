@@ -43,6 +43,8 @@ public sealed class Settings
     public string HudCorner { get; set; } = "tl";
     public double HudX { get; set; } = 40;
     public double HudY { get; set; } = 40;
+    /// <summary>Monitor del HUD (nombre de dispositivo); vacio = el principal. HudX/HudY son pixeles dentro de ese monitor.</summary>
+    public string HudMonitor { get; set; } = "";
     public bool HudLocked { get; set; } = true;
     public double HudScale { get; set; } = 1.0;
     public double HudOpacity { get; set; } = 0.58;
@@ -141,6 +143,7 @@ public sealed class Settings
         public string? HudCorner { get; set; }
         public double? HudX { get; set; }
         public double? HudY { get; set; }
+        public string? HudMonitor { get; set; }
         public double? HudScale { get; set; }
         public double? HudOpacity { get; set; }
         public bool[]? HudRows { get; set; }
@@ -165,7 +168,7 @@ public sealed class Settings
         FontSize = FontSize, VibranceEnabled = VibranceEnabled, VibranceDefault = VibranceDefault,
         VibrancePrimaryOnly = VibrancePrimaryOnly, VibranceProfiles = VibranceProfiles,
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
-        HudX = HudX, HudY = HudY, HudScale = HudScale, HudOpacity = HudOpacity, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
+        HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
@@ -196,6 +199,7 @@ public sealed class Settings
         if (p.HudStyle is { } hs) HudStyle = hs;
         if (p.HudCorner is { } hc) HudCorner = hc;
         if (p.HudX is { } hx) HudX = hx;
+        if (p.HudMonitor is { } hmon) HudMonitor = hmon;
         if (p.HudY is { } hy) HudY = hy;
         if (p.HudScale is { } hsc) HudScale = hsc;
         if (p.HudOpacity is { } ho) HudOpacity = ho;

@@ -37,12 +37,15 @@ public sealed class HudView : Border
     public void Render(HudData d, Settings s)
     {
         LayoutTransform = new ScaleTransform(s.HudScale, s.HudScale);
-        var accent = new SolidColorBrush(ThemeManager.Swatch(ThemeManager.Palettes.Contains(s.Palette) ? s.Palette : "ambar", dark: true));
+        // Paleta fija o color personalizado (#RRGGBB): el mismo acento que la app, en su version para fondo oscuro
+        var pal = ThemeManager.Palettes.Contains(s.Palette) || ThemeManager.TryCustom(s.Palette, out _) ? s.Palette : "ambar";
+        var accent = new SolidColorBrush(ThemeManager.Swatch(pal, dark: true));
         Child = s.HudStyle switch
         {
             "c1" => RenderC1(d, s, accent),
+            "a1" => RenderA1(d, s, accent),
             "m" => RenderM(d, s, accent),
-            _ => RenderA1(d, s),
+            _ => RenderA1(d, s, accent),
         };
     }
 
@@ -58,8 +61,10 @@ public sealed class HudView : Border
     // ------------------------------------------------------------------
     //  A1 · Clasico pulido
     // ------------------------------------------------------------------
-    private UIElement RenderA1(HudData d, Settings s)
+    /// <summary>Clasico (estilo RivaTuner): FPS y grafica con el color de la app; CPU, GPU y RAM con sus colores fijos.</summary>
+    private UIElement RenderA1(HudData d, Settings s, Brush accent)
     {
+        var ac = ((SolidColorBrush)accent).Color;
         Box(s.HudOpacity, B("#14FFFFFF"), 8, new Thickness(14, 10, 14, 8));
         var root = new StackPanel();
         var g = new Grid();
@@ -78,14 +83,14 @@ public sealed class HudView : Border
         if (s.HudGpu) Row(d.GpuName, Green, (N(d.GpuLoad), "%", Gold), (N(d.GpuClock), "MHz", Gold), (N(d.GpuTemp), "°C", Temp(d.GpuTemp)));
         if (s.HudFps)
         {
-            Row("FPS", Pink, (N(d.Fps), "", White), (N(d.AvgFps), "AVG", White), (N(d.Low1), "1%", White));
-            Row(d.FrameMs > 0 ? $"{d.FrameMs:0.0} ms" : "— ms", Pink, ("", "", White), ("", "", White), (N(d.Low01), "0.1%", White));
+            Row("FPS", accent, (N(d.Fps), "", White), (N(d.AvgFps), "AVG", White), (N(d.Low1), "1%", White));
+            Row(d.FrameMs > 0 ? $"{d.FrameMs:0.0} ms" : "— ms", accent, ("", "", White), ("", "", White), (N(d.Low01), "0.1%", White));
             ((TextBlock)g.Children[^2]).FontSize = 11;
         }
         root.Children.Add(g);
         if (s.HudGraph)
         {
-            root.Children.Add(Graph(d.FrameTimes, 318, 34, Pink, B("#73FF8C9E")));
+            root.Children.Add(Graph(d.FrameTimes, 318, 34, accent, new SolidColorBrush(Color.FromArgb(115, ac.R, ac.G, ac.B))));
             var leg = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
             var r = Txt("— 144 fps (6.9 ms)", Grey, 9.5, FontWeights.SemiBold); DockPanel.SetDock(r, Dock.Right); leg.Children.Add(r);
             leg.Children.Add(Txt("frametime", Grey, 9.5, FontWeights.SemiBold));
@@ -293,13 +298,22 @@ public sealed class HudWindow : Window
     private readonly Border _frame;
     private IntPtr _hwnd;
 
-    /// <summary>El usuario ha soltado el HUD en otra posicion (modo libre).</summary>
-    public event Action<double, double>? Moved;
+    /// <summary>El usuario ha soltado el HUD en otra posicion (modo libre): monitor y desplazamiento en pixeles dentro de el.</summary>
+    public event Action<string, double, double>? Moved;
 
     /// <summary>Posiciones fijas: tl, tc, tr, bl, bc, br. "free" = donde lo deje el raton.</summary>
     public static readonly string[] Corners = ["tl", "tc", "tr", "bl", "bc", "br"];
     public double FreeX { get; set; } = 40;
     public double FreeY { get; set; } = 40;
+    /// <summary>Monitor del HUD (nombre de dispositivo, p. ej. \\.\DISPLAY2). Vacio = principal.</summary>
+    public string Monitor { get; private set; } = "";
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out RECT r);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct RECT { public int L, T, R, B; }
+
+    public static System.Windows.Forms.Screen ScreenFor(string device) =>
+        System.Windows.Forms.Screen.AllScreens.FirstOrDefault(s => s.DeviceName.Equals(device, StringComparison.OrdinalIgnoreCase))
+        ?? System.Windows.Forms.Screen.PrimaryScreen!;
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetWindowLong(IntPtr h, int i);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int SetWindowLong(IntPtr h, int i, int v);
@@ -323,7 +337,9 @@ public sealed class HudWindow : Window
             _hwnd = new WindowInteropHelper(this).Handle;
             ApplyLock();
         };
-        SizeChanged += (_, _) => Place();
+        Loaded += (_, _) => Place();
+        // Despues de que Windows aplique el tamano nuevo (si no, se recoloca con el tamano anterior)
+        SizeChanged += (_, _) => Dispatcher.BeginInvoke(Place, System.Windows.Threading.DispatcherPriority.Background);
         // El juego cambia la resolucion (p. ej. 1352x1080 estirado): recolocar en la pantalla nueva
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         Closed += (_, _) => Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
@@ -332,16 +348,20 @@ public sealed class HudWindow : Window
         {
             if (_locked) return;
             try { DragMove(); } catch { }
+            if (_hwnd == IntPtr.Zero || !GetWindowRect(_hwnd, out var r)) return;
+            // Se guarda en que monitor ha quedado y donde dentro de el (pixeles), no en coordenadas del principal
+            var scr = System.Windows.Forms.Screen.FromRectangle(System.Drawing.Rectangle.FromLTRB(r.L, r.T, r.R, r.B));
             _corner = "free";
-            FreeX = Left; FreeY = Top;
-            Moved?.Invoke(Left, Top);
+            Monitor = scr.Primary ? "" : scr.DeviceName;
+            FreeX = r.L - scr.Bounds.Left; FreeY = r.T - scr.Bounds.Top;
+            Moved?.Invoke(Monitor, FreeX, FreeY);
         };
     }
 
-    public void SetCorner(string corner, double x, double y)
+    public void SetCorner(string corner, double x, double y, string monitor)
     {
-        if (corner == _corner && (corner != "free" || (x == FreeX && y == FreeY))) return;
-        _corner = corner; FreeX = x; FreeY = y;
+        if (corner == _corner && monitor == Monitor && (corner != "free" || (x == FreeX && y == FreeY))) return;
+        _corner = corner; FreeX = x; FreeY = y; Monitor = monitor;
         Place();
     }
 
@@ -370,17 +390,27 @@ public sealed class HudWindow : Window
 
     private void OnDisplayChanged(object? s, EventArgs e) => Dispatcher.BeginInvoke(() => { Place(); KeepOnTop(); });
 
+    /// <summary>
+    /// Coloca el HUD en su monitor (pixeles fisicos, valido con escalas distintas por pantalla). Al cambiar de tamano
+    /// se conserva la esquina o la posicion libre: no se resetea ni cambia de monitor.
+    /// </summary>
     private void Place()
     {
-        double sw = SystemParameters.PrimaryScreenWidth, sh = SystemParameters.PrimaryScreenHeight;
+        if (_hwnd == IntPtr.Zero || !GetWindowRect(_hwnd, out var r)) return;
+        int w = r.R - r.L, h = r.B - r.T;
+        var b = ScreenFor(Monitor).Bounds;
+        int x, y;
         if (_corner == "free")
         {
-            Left = Math.Clamp(FreeX, 0, Math.Max(0, sw - ActualWidth));
-            Top = Math.Clamp(FreeY, 0, Math.Max(0, sh - ActualHeight));
-            return;
+            x = b.Left + (int)Math.Clamp(FreeX, 0, Math.Max(0, b.Width - w));
+            y = b.Top + (int)Math.Clamp(FreeY, 0, Math.Max(0, b.Height - h));
         }
-        Left = _corner[1] switch { 'r' => sw - ActualWidth, 'c' => (sw - ActualWidth) / 2, _ => 0 };
-        Top = _corner[0] == 'b' ? sh - ActualHeight : 0;
+        else
+        {
+            x = b.Left + (_corner[1] switch { 'r' => b.Width - w, 'c' => (b.Width - w) / 2, _ => 0 });
+            y = b.Top + (_corner[0] == 'b' ? b.Height - h : 0);
+        }
+        if (x != r.L || y != r.T) SetWindowPos(_hwnd, new IntPtr(-1), x, y, 0, 0, 0x0001 | 0x0010);   // NOSIZE | NOACTIVATE
     }
 
     /// <summary>Los juegos a veces se ponen encima: se reafirma cada poco.</summary>

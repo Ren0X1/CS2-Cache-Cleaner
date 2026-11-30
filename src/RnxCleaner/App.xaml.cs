@@ -8,6 +8,21 @@ public partial class App : Application
 {
     internal static bool SnapMode;
 
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetWindowRect")] private static extern bool GetWindowRectT(IntPtr h, out RECTT r);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)] private struct RECTT { public int L, T, R, B; }
+
+    /// <summary>Para las pruebas: hay algun elemento del HUD pintado con ese color exacto.</summary>
+    private static bool FindColor(System.Windows.DependencyObject root, System.Windows.Media.Color want)
+    {
+        bool Is(System.Windows.Media.Brush? b) => b is System.Windows.Media.SolidColorBrush sb && sb.Color.R == want.R && sb.Color.G == want.G && sb.Color.B == want.B;
+        if (root is System.Windows.Controls.TextBlock tb && Is(tb.Foreground)) return true;
+        if (root is System.Windows.Controls.Border bd && (Is(bd.Background) || Is(bd.BorderBrush))) return true;
+        if (root is System.Windows.Shapes.Shape sh && (Is(sh.Fill) || Is(sh.Stroke))) return true;
+        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+            if (FindColor(System.Windows.Media.VisualTreeHelper.GetChild(root, i), want)) return true;
+        return false;
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -145,6 +160,61 @@ public partial class App : Application
                 finally { if (backup is null) System.IO.File.Delete(file); else System.IO.File.WriteAllText(file, backup); }
                 await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(dir, "health.txt"), log.ToString());
             }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int shp = Array.FindIndex(e.Args, a => a.Equals("--selftest-hudpos", StringComparison.OrdinalIgnoreCase));
+        if (shp >= 0 && shp + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[shp + 1];
+            Dispatcher.BeginInvoke(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                var w = new HudWindow();
+                try
+                {
+                    var screens = System.Windows.Forms.Screen.AllScreens;
+                    var second = screens.FirstOrDefault(x => !x.Primary) ?? screens[0];
+                    string mon = second.Primary ? "" : second.DeviceName;
+                    log.AppendLine("monitores: " + string.Join(" | ", screens.Select(x => x.DeviceName + " " + x.Bounds + (x.Primary ? " principal" : ""))));
+                    // Copia de los ajustes en memoria (no se guardan)
+                    var st = new Settings { Palette = "#3FB950", HudScale = 1 };
+                    w.View.Render(HudView.Demo(), st);
+                    w.Show();
+                    await Task.Delay(400);
+                    System.Drawing.Rectangle R() { var h = new System.Windows.Interop.WindowInteropHelper(w).Handle; GetWindowRectT(h, out var r); return System.Drawing.Rectangle.FromLTRB(r.L, r.T, r.R, r.B); }
+                    w.SetCorner("free", 300, 200, mon);
+                    await Task.Delay(300);
+                    var r1 = R();
+                    C(r1.Left == second.Bounds.Left + 300 && r1.Top == second.Bounds.Top + 200, $"libre en {second.DeviceName} (+300,+200): {r1.Location}");
+                    st.HudScale = 1.2; w.View.Render(HudView.Demo(), st);
+                    await Task.Delay(400);
+                    var r2 = R();
+                    C(r2.Location == r1.Location && r2.Width > r1.Width, $"tamano grande: misma posicion {r2.Location}, ancho {r1.Width}->{r2.Width}");
+                    w.SetLocked(false); await Task.Delay(150); w.SetLocked(true); await Task.Delay(150);
+                    C(R().Location == r1.Location, "bloquear/desbloquear: no se mueve");
+                    w.SetCorner("br", 0, 0, mon);
+                    await Task.Delay(300);
+                    var r3 = R();
+                    C(r3.Right == second.Bounds.Right && r3.Bottom == second.Bounds.Bottom, $"esquina abajo-der en {second.DeviceName}: {r3}");
+                    st.HudScale = 0.85; w.View.Render(HudView.Demo(), st);
+                    await Task.Delay(400);
+                    var r4 = R();
+                    C(r4.Right == second.Bounds.Right && r4.Bottom == second.Bounds.Bottom, $"tamano pequeno: sigue pegado a la esquina {r4}");
+                    var want = ThemeManager.Swatch("#3FB950", dark: true);
+                    bool found = FindColor(w.View, want);
+                    C(found, $"color personalizado (#3FB950 -> {want}) aplicado al HUD");
+                }
+                catch (Exception ex) { log.AppendLine("FALLO " + ex); ok = false; }
+                finally { w.Close(); }
+                log.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+                await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(dir, "hudpos.txt"), log.ToString());
+                Shutdown();
+            });
             return;
         }
 

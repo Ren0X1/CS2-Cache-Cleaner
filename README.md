@@ -318,7 +318,12 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## 📜 Changelog
 
-### v5.4.2 (current)
+### v5.4.3 (current)
+- 🖥️ **HUD monitor**: choose which screen the HUD is shown on (HUD tab → Position); dragging it to another screen also selects that screen
+- 🐛 **HUD position is kept**: changing the size, locking/unlocking or restarting RNX no longer resets the position or moves the HUD to the main screen; position and monitor are saved in your settings (and in the Drive backup)
+- 🎨 The HUD now uses the app color, including a **custom color**: in the RNX panel and Mixed designs (they fell back to amber) and, new, in the **Classic** design for the FPS rows and the frametime graph (CPU, GPU and RAM keep their own colors)
+
+### v5.4.2
 - 📈 **Performance history** (HUD tab): every game session of 1 minute or more is saved with average FPS, 1 % and 0.1 % lows and maximum CPU/GPU temperatures; a chart per game and a table of the latest sessions show whether a driver or a setting improved performance (requires the HUD to be enabled, it can stay hidden)
 - 💽 **Disk health** (Windows → Mods and fixes → Support): health, SSD wear, temperature, power-on hours, errors and free space for every disk, checked automatically once a day when RNX opens; if something is wrong, RNX warns inside the app (message and a badge in the menu)
 

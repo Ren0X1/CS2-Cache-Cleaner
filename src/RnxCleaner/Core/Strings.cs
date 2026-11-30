@@ -567,6 +567,10 @@ public static class Strings
         ["dh.toast"] = ["Disk {0}: {1}", "Disco {0}: {1}", "Диск {0}: {1}", "Datenträger {0}: {1}", "Disque {0} : {1}", "磁盘 {0}：{1}"],
         ["lg.dh.issue"] = ["DISKS: {0}: {1}", "DISCOS: {0}: {1}", "ДИСКИ: {0}: {1}", "DATENTRÄGER: {0}: {1}", "DISQUES : {0} : {1}", "磁盘：{0}：{1}"],
 
+        ["hud.monitor"] = ["Monitor", "Monitor", "Монитор", "Monitor", "Écran", "显示器"],
+        ["hud.monitor.primary"] = ["Screen {0} · {1}×{2} (main)", "Pantalla {0} · {1}×{2} (principal)", "Экран {0} · {1}×{2} (основной)", "Bildschirm {0} · {1}×{2} (Haupt)", "Écran {0} · {1}×{2} (principal)", "屏幕 {0} · {1}×{2}（主屏）"],
+        ["hud.monitor.n"] = ["Screen {0} · {1}×{2}", "Pantalla {0} · {1}×{2}", "Экран {0} · {1}×{2}", "Bildschirm {0} · {1}×{2}", "Écran {0} · {1}×{2}", "屏幕 {0} · {1}×{2}"],
+
         // ---------- 5.3.5: Open NAT ----------
         ["nat.section"] = ["Online compatibility", "Compatibilidad online", "Совместимость в сети", "Online-Kompatibilität", "Compatibilité en ligne", "联机兼容性"],
         ["nat.title"] = ["Open NAT for older Call of Duty games (port 3074)", "Open NAT para Call of Duty antiguos (puerto 3074)", "Open NAT для старых Call of Duty (порт 3074)", "Open NAT für ältere Call-of-Duty-Spiele (Port 3074)", "NAT ouvert pour les anciens Call of Duty (port 3074)", "旧版《使命召唤》开放式 NAT（端口 3074）"],

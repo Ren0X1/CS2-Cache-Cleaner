@@ -64,7 +64,7 @@ public partial class App
             _sensorThread.Start();
 
             _hudWin = new HudWindow();
-            _hudWin.Moved += (x, y) => { Shared.HudCorner = "free"; Shared.HudX = x; Shared.HudY = y; Shared.Save(); HudTick?.Invoke(); };
+            _hudWin.Moved += (mon, x, y) => { Shared.HudCorner = "free"; Shared.HudMonitor = mon; Shared.HudX = x; Shared.HudY = y; Shared.Save(); HudTick?.Invoke(); };
             _hudTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             int ticks = 0;
             _hudTimer.Tick += (_, _) =>
@@ -75,7 +75,7 @@ public partial class App
                 if (_hudWin is { } w)
                 {
                     w.View.Render(HudLast, Shared);
-                    w.SetCorner(Shared.HudCorner, Shared.HudX, Shared.HudY);
+                    w.SetCorner(Shared.HudCorner, Shared.HudX, Shared.HudY, Shared.HudMonitor);
                     w.SetLocked(Shared.HudLocked);
                     if (Shared.HudVisible && !w.IsVisible) w.Show();
                     if (!Shared.HudVisible && w.IsVisible) w.Hide();
