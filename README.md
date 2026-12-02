@@ -318,7 +318,11 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## 📜 Changelog
 
-### v5.4.5 (current)
+### v5.4.6 (current)
+- 🔒 **Wallpapers on the lock screen**: the new lock button on every wallpaper (Wallhaven, collections, favourites and downloaded) sets it as the lock screen image, using Windows' official lock screen API
+- 🔧 **Lock screen that goes back to the Windows image** (Windows → Mods and fixes): detects when Windows Spotlight is still on for the sign-in screen but turned off for your user, which makes Windows show its default image at startup instead of yours; **Fix** sets both to Picture mode and keeps your current image, and **Undo** restores the previous values
+
+### v5.4.5
 - 📊 **Two new HUD designs**: **Line** (a single thin row with FPS, 1 % low, CPU, GPU, VRAM, RAM and frametime, ideal for competitive) and **Esports** (no box: a big FPS number with shadow, lows, frametime and temperature dots straight over the game, aligned to the chosen corner). Five designs in total
 - 🎨 **HUD colors** (HUD tab): change every color of the HUD in all designs (CPU/RAM and GPU/VRAM labels, values, FPS numbers, units, secondary text and the normal, high and critical temperature colors) or pick a ready-made set (RNX, RivaTuner, Monochrome, High contrast, Pastel). The temperatures at which values turn orange and red are adjustable. The main color is still the app color. Saved in your settings and in the backup
 - ⏱️ **HUD refresh rate**: a slider from 1000 ms to 50 ms; 250 ms remains the recommended value and a warning explains that faster updates use more CPU and are harder to read

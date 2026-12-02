@@ -742,6 +742,15 @@
                                 </Border>
                                 <Border Style="{StaticResource Card}" Margin="0,12,0,0">
                                     <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="LockUndoBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="LockUndo_Click" Content="{c:L lockfix.undo}" Visibility="Collapsed"/>
+                                            <Button x:Name="LockFixBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="LockFix_Click" Content="{c:L lockfix.btn}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L lockfix.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L lockfix.sub}"/><TextBlock x:Name="LockFixState" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" Text="-"/></StackPanel>
+                                    </DockPanel>
+                                </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                                    <DockPanel>
                                         <Button x:Name="DevicesBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="Devices_Click" Content="{c:L dev.btn}"/>
                                         <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L dev.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" Text="{c:L dev.sub}"/></StackPanel>
                                     </DockPanel>

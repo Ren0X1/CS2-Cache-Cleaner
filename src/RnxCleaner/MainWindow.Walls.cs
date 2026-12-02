@@ -383,6 +383,9 @@ public partial class MainWindow
         var apply = IconBtn("", T("walls.apply"));
         apply.Click += async (_, _) => await ApplyWallAsync(it);
         bar.Children.Add(apply);
+        var lockBtn = IconBtn("\uE72E", T("walls.lock"));
+        lockBtn.Click += async (_, _) => await ApplyLockAsync(it);
+        bar.Children.Add(lockBtn);
         if (it.Source == "local")
         {
             var del = IconBtn("", T("walls.delete"));

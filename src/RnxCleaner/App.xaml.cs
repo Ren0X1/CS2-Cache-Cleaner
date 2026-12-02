@@ -201,6 +201,83 @@ public partial class App : Application
             return;
         }
 
+        int slf = Array.FindIndex(e.Args, a => a.Equals("--selftest-lockfix", StringComparison.OrdinalIgnoreCase));
+        if (slf >= 0 && slf + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[slf + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                try
+                {
+                    var before = LockScreenFix.Read();
+                    log.AppendLine($"antes: sistema={before.SystemSpotlight} usuario={before.UserSpotlight} roto={before.Broken} deshacer={LockScreenFix.CanUndo}");
+                    C(!LockScreenFix.CanUndo, "No habia arreglo previo");
+                    await LockScreenFix.FixAsync();
+                    var fixedSt = LockScreenFix.Read();
+                    C(!fixedSt.Broken && !fixedSt.SystemSpotlight && LockScreenFix.CanUndo, $"Arreglado: sistema={fixedSt.SystemSpotlight} usuario={fixedSt.UserSpotlight}");
+                    LockScreenFix.Undo();
+                    var after = LockScreenFix.Read();
+                    C(after == before && !LockScreenFix.CanUndo, $"Deshecho: sistema={after.SystemSpotlight} usuario={after.UserSpotlight} (igual que antes)");
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex.Message); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "lockfix.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int slk = Array.FindIndex(e.Args, a => a.Equals("--selftest-lock", StringComparison.OrdinalIgnoreCase));
+        if (slk >= 0 && slk + 1 < e.Args.Length)
+        {
+            // Por defecto solo lee (copia la imagen actual). Con "apply <imagen>" la cambia y despues devuelve la original.
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[slk + 1];
+            bool apply = e.Args.Length > slk + 3 && e.Args[slk + 2] == "apply";
+            var img = apply ? e.Args[slk + 3] : "";
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                System.IO.Directory.CreateDirectory(dir);
+                var backup = System.IO.Path.Combine(dir, "lock-original.img");
+                try
+                {
+                    log.AppendLine("RNX elevada: " + Unelevated.IsElevated);
+                    bool saved = LockScreen.SaveCurrent(backup);
+                    C(saved, $"Copia de la imagen actual de bloqueo ({(saved ? new System.IO.FileInfo(backup).Length / 1024 : 0)} KB)");
+                    if (apply && saved)
+                    {
+                        try
+                        {
+                            await LockScreen.SetAsync(img);
+                            var now = System.IO.Path.Combine(dir, "lock-now.img");
+                            LockScreen.SaveCurrent(now);
+                            C(new System.IO.FileInfo(now).Length != new System.IO.FileInfo(backup).Length, "Imagen nueva aplicada a la pantalla de bloqueo");
+                        }
+                        finally
+                        {
+                            await LockScreen.SetAsync(backup);
+                            var back = System.IO.Path.Combine(dir, "lock-back.img");
+                            LockScreen.SaveCurrent(back);
+                            C(new System.IO.FileInfo(back).Length > 0, "Imagen original devuelta");
+                        }
+                    }
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex.Message); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "lock.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int sic = Array.FindIndex(e.Args, a => a.Equals("--selftest-icon", StringComparison.OrdinalIgnoreCase));
         if (sic >= 0 && sic + 1 < e.Args.Length)
         {

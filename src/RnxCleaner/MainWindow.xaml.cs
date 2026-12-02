@@ -332,7 +332,7 @@ public partial class MainWindow : Window
         if (sender == NavCustomRes) RenderRes();
         if (sender == NavHud) LoadHud();
         if (sender == NavNvDriver) LoadNvDriver();
-        if (sender == NavWinMods) { LoadMods(); _ = RefreshNatAsync(); RenderFirewall(); RenderDisks(); }
+        if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); RenderDisks(); }
         if (sender == NavPcDrivers) LoadPcDrivers();
         if (sender == NavWinTweaks) LoadWindows("tweaks");
         if (sender == NavWinApps) LoadWindows("apps");
