@@ -23,8 +23,14 @@ public partial class App : Application
         return false;
     }
 
+    [System.Runtime.InteropServices.DllImport("shell32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
     protected override void OnStartup(StartupEventArgs e)
     {
+        // ID propio en la barra de tareas: sin el, al abrir desde un acceso directo Windows muestra el icono del
+        // acceso (el del exe) y no el de la ventana, y el icono con el color de la app no se veria
+        try { SetCurrentProcessExplicitAppUserModelID("Ren0X1.RNXCacheCleaner"); } catch { }
         base.OnStartup(e);
         AppPaths.Ensure();
 
@@ -228,6 +234,72 @@ public partial class App : Application
                 log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
                 System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "lockfix.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int sdr = Array.FindIndex(e.Args, a => a.Equals("--selftest-drop", StringComparison.OrdinalIgnoreCase));
+        if (sdr >= 0 && sdr + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[sdr + 1];
+            PhoneDrop.Page = () => System.Text.Encoding.UTF8.GetBytes("<html>RNX Drop test</html>");
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                var recv = System.IO.Path.Combine(dir, "recv");
+                try
+                {
+                    if (System.IO.Directory.Exists(recv)) System.IO.Directory.Delete(recv, true);
+                    await PhoneDrop.StartAsync(recv, 0);
+                    log.AppendLine("URL " + PhoneDrop.Url);
+                    if (Unelevated.IsElevated)
+                        C((await NetTweaks.PowerShellAsync($"[bool](Get-NetFirewallRule -DisplayName '{PhoneDrop.RuleName}' -ErrorAction SilentlyContinue)", CancellationToken.None)).Trim() == "True", "Regla del firewall creada (solo red local)");
+                    var baseUrl = PhoneDrop.Url[..PhoneDrop.Url.IndexOf("/?")];
+                    using var http = new System.Net.Http.HttpClient();
+                    var page = await http.GetStringAsync(baseUrl + "/");
+                    C(page.Contains("RNX Drop test"), "La pagina del movil carga por la IP de la red local");
+                    C((await http.GetAsync(baseUrl + "/ping?k=" + PhoneDrop.Token)).IsSuccessStatusCode, "Ping con la clave correcta");
+                    C((int)(await http.GetAsync(baseUrl + "/ping?k=mala")).StatusCode == 403, "Ping con clave incorrecta: 403");
+                    async Task<int> Put(string name, byte[] body, string key, long t = 0)
+                    {
+                        var rq = new System.Net.Http.HttpRequestMessage(System.Net.Http.HttpMethod.Put, $"{baseUrl}/upload?name={Uri.EscapeDataString(name)}&t={t}") { Content = new System.Net.Http.ByteArrayContent(body) };
+                        rq.Headers.Add("X-Key", key);
+                        return (int)(await http.SendAsync(rq)).StatusCode;
+                    }
+                    var big = new byte[25 * 1024 * 1024]; new Random(3).NextBytes(big);
+                    long ms = new DateTimeOffset(2024, 5, 17, 10, 30, 0, TimeSpan.Zero).ToUnixTimeMilliseconds();
+                    C(await Put("IMG_0001.JPG", big, PhoneDrop.Token, ms) == 200, "Subida de 25 MB");
+                    var f1 = System.IO.Path.Combine(recv, "IMG_0001.JPG");
+                    C(System.IO.File.Exists(f1) && System.IO.File.ReadAllBytes(f1).AsSpan().SequenceEqual(big), "El archivo llega identico byte a byte");
+                    C(System.IO.File.GetLastWriteTimeUtc(f1) == new DateTime(2024, 5, 17, 10, 30, 0, DateTimeKind.Utc), "Conserva la fecha original");
+                    C(await Put("IMG_0001.JPG", [1, 2, 3], PhoneDrop.Token) == 200 && System.IO.File.Exists(System.IO.Path.Combine(recv, "IMG_0001 (1).JPG")), "Nombre repetido: IMG_0001 (1).JPG, sin sobrescribir");
+                    C(await Put("..\\..\\evil:na<me>.txt", [9], PhoneDrop.Token) == 200 && System.IO.File.Exists(System.IO.Path.Combine(recv, "evil_na_me_.txt")), "Nombre peligroso saneado dentro de la carpeta");
+                    C(await Put("x.txt", [1], "mala") == 403 && !System.IO.File.Exists(System.IO.Path.Combine(recv, "x.txt")), "Sin clave no se guarda nada");
+                    // Envio cortado: se anuncian 10 MB y se cierra la conexion al mandar 1 MB
+                    var uri = new Uri(baseUrl);
+                    using (var tc = new System.Net.Sockets.TcpClient(uri.Host, uri.Port))
+                    {
+                        var st = tc.GetStream();
+                        var head = $"PUT /upload?name=cut.mov HTTP/1.1\r\nHost: x\r\nX-Key: {PhoneDrop.Token}\r\nContent-Length: {10 * 1024 * 1024}\r\n\r\n";
+                        st.Write(System.Text.Encoding.ASCII.GetBytes(head));
+                        st.Write(new byte[1024 * 1024]);
+                        await Task.Delay(500);
+                    }
+                    await Task.Delay(1500);
+                    C(!System.IO.Directory.GetFiles(recv).Any(f => f.Contains("cut")), "Envio cortado: no queda ni cut.mov ni cut.mov.part");
+                    C(PhoneDrop.Items.Count(i => i.Finished) == 3 && PhoneDrop.Items.Count(i => i.Failed) == 1, "La lista: 3 recibidos y 1 fallido");
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                finally { await PhoneDrop.StopAsync(); }
+                C(!PhoneDrop.Running, "Recepcion detenida");
+                if (Unelevated.IsElevated)
+                    C((await NetTweaks.PowerShellAsync($"[bool](Get-NetFirewallRule -DisplayName '{PhoneDrop.RuleName}' -ErrorAction SilentlyContinue)", CancellationToken.None)).Trim() == "False", "Regla del firewall quitada al detener");
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "drop.txt"), log.ToString());
             }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
             return;
         }

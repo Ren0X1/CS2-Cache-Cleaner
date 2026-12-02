@@ -215,6 +215,7 @@ public partial class App
         try { NvidiaDriver.CleanWork(); } catch { }
         try { Shared.HudEnabled = Shared.HudEnabled; StopHudForExit(); } catch { }
         try { StopClockForExit(); } catch { }
+        try { PhoneDrop.StopForExit(); } catch { }
         try { if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); } } catch { }
         base.OnExit(e);
     }

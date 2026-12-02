@@ -309,6 +309,7 @@ public partial class MainWindow : Window
             RadioButton r when r == NavSettings => PageSettings,
             RadioButton r when r == NavLook => PageLook,
             RadioButton r when r == NavWinSpice => PageSpice,
+            RadioButton r when r == NavDrop => PageDrop,
             RadioButton r when r == NavWalls => PageWalls,
             RadioButton r when r == NavClock => PageClock,
             RadioButton r when r == NavLog => PageLog,
@@ -324,6 +325,7 @@ public partial class MainWindow : Window
         if (sender == NavClock) LoadMods();
         if (sender == NavWalls) LoadWalls();
         if (sender == NavWinSpice) _ = LoadSpiceAsync();
+        if (sender == NavDrop) LoadDrop();
         if (sender == NavChangelog) _ = LoadChangelogAsync();
         if (sender == NavCs2) _ = RefreshCs2StateAsync();
         if (sender == NavVideo) LoadVideo();
@@ -343,7 +345,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDrop, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -1757,6 +1759,27 @@ public partial class MainWindow : Window
             case "home": _history = Demo(); DrawHomeChart(); break;
             case "custom": NavCustom.IsChecked = true; break;
             case "mods": NavWinMods.IsChecked = true; await Task.Delay(2500); break;
+            case "drop": NavDrop.IsChecked = true; await Task.Delay(800); break;
+            case "dropon": NavDrop.IsChecked = true; await DropToggleAsync(); await Task.Delay(1500); break;
+            case "taskicon":
+                {
+                    // Prueba del icono de la barra de tareas: captura, cambia el color (sin guardar), captura y lo devuelve
+                    void Grab(string f)
+                    {
+                        var b = System.Windows.Forms.Screen.PrimaryScreen!.Bounds;
+                        using var bmp = new System.Drawing.Bitmap(b.Width / 2, 90);
+                        using (var g = System.Drawing.Graphics.FromImage(bmp)) g.CopyFromScreen(b.X, b.Bottom - 90, 0, 0, bmp.Size);
+                        bmp.Save(f);
+                    }
+                    var orig = ThemeManager.Palette;
+                    await Task.Delay(1500);
+                    Grab(file.Replace(".png", "-a.png"));
+                    ThemeManager.Apply(orig == "frambuesa" ? "oceano" : "frambuesa", ThemeManager.Mode);
+                    await Task.Delay(2500);
+                    Grab(file.Replace(".png", "-b.png"));
+                    ThemeManager.Apply(orig, ThemeManager.Mode);
+                    break;
+                }
             case "hudhistory":
                 {
                     var rh = new Random(3); var t0 = DateTime.Now.AddDays(-14);

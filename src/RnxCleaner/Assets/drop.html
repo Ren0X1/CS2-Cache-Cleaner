@@ -1,0 +1,113 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0E1013"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="RNX Drop">
+<link rel="apple-touch-icon" href="/icon.png"><link rel="icon" href="/icon.png"><title>RNX Drop</title><style>
+:root{--ac:__AC__;--on:__ON__}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#0E1013;color:#F1F2F4;font-family:-apple-system,"SF Pro Text",system-ui,"Segoe UI",sans-serif}
+main{max-width:460px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom));text-align:center}
+.mut{color:#8E96A3}
+.pc{display:inline-flex;align-items:center;gap:8px;background:#16191E;border:1px solid #23272E;border-radius:22px;padding:5px 13px 5px 6px;font-size:14px;font-weight:600;margin:2px 0 18px;max-width:100%}
+.pc img{width:24px;height:24px;border-radius:7px}.pc span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#5A616C;flex:none;transition:.3s}.dot.on{background:#46D37A;box-shadow:0 0 0 3px rgba(70,211,122,.2)}.dot.off{background:#F06A6A;box-shadow:0 0 0 3px rgba(240,106,106,.2)}
+.ring{width:min(62vw,230px);aspect-ratio:1;margin:0 auto;position:relative}.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.arc{transition:stroke-dashoffset .3s}
+.in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 22px}
+.in b{font-size:clamp(38px,12vw,50px);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}.in span{font-size:13.5px;margin-top:8px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:18px 0}
+.stats div{background:#16191E;border:1px solid #23272E;border-radius:12px;padding:9px 2px}.stats b{display:block;font-size:16px;font-variant-numeric:tabular-nums}.stats small{font-size:11.5px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.two label{height:84px;border-radius:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-weight:700;font-size:15px;cursor:pointer;user-select:none;transition:transform .1s}
+.two label:active{transform:scale(.97)}.two svg{width:26px;height:26px}
+.p{background:var(--ac);color:var(--on)}.s{background:#1C1F25;color:#F1F2F4;border:1px solid #2A2E35}
+input{display:none}
+.sum{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin:20px 2px 9px;min-height:30px}
+.retry{background:#2A1C1F;color:#FF8A8A;border:1px solid #4A2A2E;border-radius:10px;padding:6px 12px;font:600 13px inherit;font-family:inherit}
+.files{display:flex;flex-direction:column;gap:8px;text-align:left}
+.f{display:flex;gap:11px;align-items:center;background:#16191E;border:1px solid #23272E;border-radius:13px;padding:8px}
+.th{width:44px;height:44px;border-radius:9px;flex:none;background:#22262D center/cover no-repeat;display:grid;place-items:center;font-size:10px;font-weight:700;color:#AAB1BC;overflow:hidden}
+.n{flex:1;min-width:0}.n div{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n small{font-size:12px}
+.bar{height:4px;background:#262A31;border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .25s}
+.st{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:800}
+.st.ok{background:var(--ac);color:var(--on)}.st.bad{background:#4A2A2E;color:#FF8A8A}
+.warn{background:#2A1C1F;border:1px solid #4A2A2E;color:#FFB1B1;border-radius:14px;padding:12px 14px;font-size:14px;margin:0 0 16px;display:none}
+.foot{font-size:12px;margin-top:22px}
+</style></head><body><main>
+<div class="pc"><img src="/icon.png" alt=""><span class="n">__PC__</span><span class="dot" id="dot"></span></div>
+<div class="warn" id="warn"></div>
+<div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#22262D" stroke-width="7"/><circle class="arc" id="arc" cx="50" cy="50" r="44" fill="none" stroke="var(--ac)" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5"/></svg>
+<div class="in"><b id="pct">↑</b><span class="mut" id="lbl"></span></div></div>
+<div class="stats"><div><b id="v1">–</b><small class="mut" id="l1"></small></div><div><b id="v2">–</b><small class="mut" id="l2"></small></div><div><b id="v3">–</b><small class="mut" id="l3"></small></div></div>
+<div class="two">
+<label class="p"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="M21 15l-5-5L5 21"/></svg><span id="b1"></span><input id="fp" type="file" multiple accept="image/*,video/*"></label>
+<label class="s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span id="b2"></span><input id="ff" type="file" multiple></label>
+</div>
+<div class="sum"><span class="mut" id="sum"></span><button class="retry" id="retry" style="display:none"></button></div>
+<div class="files" id="list"></div>
+<div class="foot mut" id="foot"></div>
+</main><script>
+const L={
+en:{ready:"Ready to send",sending:"Sending to the PC",done:n=>n+(n==1?" file on the PC":" files on the PC"),files:"files",speed:"speed",left:"left",photos:"Photos & videos",other:"Files",of:(a,b)=>"Sending "+a+" of "+b,alldone:"✓ All sent",failed:n=>n+" failed",retry:"Retry",key:"This link has expired. Scan the QR code again in RNX on the PC.",lost:"Can't reach the PC. Check that it's on the same Wi-Fi and that receiving is still on in RNX.",foot:"Same Wi-Fi only · nothing goes through the internet"},
+es:{ready:"Listo para enviar",sending:"Enviando al PC",done:n=>n+(n==1?" archivo en el PC":" archivos en el PC"),files:"archivos",speed:"velocidad",left:"quedan",photos:"Fotos y vídeos",other:"Archivos",of:(a,b)=>"Enviando "+a+" de "+b,alldone:"✓ Todo enviado",failed:n=>n+(n==1?" ha fallado":" han fallado"),retry:"Reintentar",key:"Este enlace ha caducado. Vuelve a escanear el QR en RNX, en el PC.",lost:"No se encuentra el PC. Comprueba que está en la misma Wi-Fi y que la recepción sigue activa en RNX.",foot:"Solo por tu Wi-Fi · nada pasa por internet"},
+ru:{ready:"Готово к отправке",sending:"Отправка на ПК",done:n=>"Файлов на ПК: "+n,files:"файлы",speed:"скорость",left:"осталось",photos:"Фото и видео",other:"Файлы",of:(a,b)=>"Отправка "+a+" из "+b,alldone:"✓ Всё отправлено",failed:n=>"Ошибок: "+n,retry:"Повторить",key:"Ссылка устарела. Снова отсканируйте QR-код в RNX на ПК.",lost:"ПК недоступен. Проверьте, что он в той же сети Wi-Fi и приём в RNX включён.",foot:"Только по вашей Wi-Fi · ничего не идёт через интернет"},
+de:{ready:"Bereit zum Senden",sending:"Wird an den PC gesendet",done:n=>n+(n==1?" Datei auf dem PC":" Dateien auf dem PC"),files:"Dateien",speed:"Tempo",left:"Rest",photos:"Fotos & Videos",other:"Dateien",of:(a,b)=>"Sende "+a+" von "+b,alldone:"✓ Alles gesendet",failed:n=>n+" fehlgeschlagen",retry:"Erneut",key:"Dieser Link ist abgelaufen. Scanne den QR-Code in RNX am PC erneut.",lost:"PC nicht erreichbar. Prüfe, ob er im selben WLAN ist und der Empfang in RNX noch aktiv ist.",foot:"Nur über dein WLAN · nichts geht übers Internet"},
+fr:{ready:"Prêt à envoyer",sending:"Envoi vers le PC",done:n=>n+(n==1?" fichier sur le PC":" fichiers sur le PC"),files:"fichiers",speed:"vitesse",left:"restant",photos:"Photos et vidéos",other:"Fichiers",of:(a,b)=>"Envoi "+a+" sur "+b,alldone:"✓ Tout est envoyé",failed:n=>n+" en échec",retry:"Réessayer",key:"Ce lien a expiré. Scannez à nouveau le QR code dans RNX sur le PC.",lost:"PC introuvable. Vérifiez qu'il est sur le même Wi-Fi et que la réception est toujours active dans RNX.",foot:"Uniquement via votre Wi-Fi · rien ne passe par internet"},
+zh:{ready:"准备发送",sending:"正在发送到电脑",done:n=>"电脑已收到 "+n+" 个文件",files:"文件",speed:"速度",left:"剩余",photos:"照片和视频",other:"文件",of:(a,b)=>"正在发送 "+a+"/"+b,alldone:"✓ 全部已发送",failed:n=>n+" 个失败",retry:"重试",key:"此链接已过期。请在电脑上的 RNX 中重新扫描二维码。",lost:"无法连接电脑。请确认在同一 Wi-Fi 下，且 RNX 中的接收仍已开启。",foot:"仅通过你的 Wi-Fi · 不经过互联网"}};
+const lang=(navigator.language||"__LANG__").slice(0,2).toLowerCase(),t=L[lang]||L["__LANG__"]||L.en;
+const $=id=>document.getElementById(id),key=new URLSearchParams(location.search).get('k')||'';
+$('lbl').textContent=t.ready;$('l1').textContent=t.files;$('l2').textContent=t.speed;$('l3').textContent=t.left;$('b1').textContent=t.photos;$('b2').textContent=t.other;$('retry').textContent=t.retry;$('foot').textContent=t.foot;
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
+const human=n=>n<1048576?(n/1024).toFixed(0)+' KB':n<1073741824?(n/1048576).toFixed(1)+' MB':(n/1073741824).toFixed(2)+' GB';
+let jobs=[],running=0,queue=[],samples=[],keyBad=false;
+function warn(m){const w=$('warn');w.textContent=m||'';w.style.display=m?'block':'none';}
+async function ping(){try{const r=await fetch('/ping?k='+encodeURIComponent(key),{cache:'no-store'});$('dot').className='dot '+(r.ok?'on':'off');keyBad=r.status==403;warn(keyBad?t.key:'');}catch(e){$('dot').className='dot off';warn(t.lost);}}
+ping();setInterval(ping,4000);
+function add(files){
+ for(const f of files){
+  const j={f,done:0,state:'wait',id:jobs.length};
+  const img=f.type.startsWith('image/'),vid=f.type.startsWith('video/');
+  const ext=(f.name.split('.').pop()||'').slice(0,4).toUpperCase();
+  const th=img?`<div class="th" style="background-image:url('${URL.createObjectURL(f)}')"></div>`:`<div class="th">${vid?'▶':esc(ext)}</div>`;
+  $('list').insertAdjacentHTML('afterbegin',`<div class="f" id="j${j.id}">${th}<div class="n"><div>${esc(f.name)}</div><small class="mut">${human(f.size)}</small><div class="bar"><i></i></div></div><div class="st"></div></div>`);
+  jobs.push(j);queue.push(j);
+ }
+ pump();draw();
+}
+function send(j){return new Promise(res=>{
+ const x=new XMLHttpRequest();j.state='go';j.done=0;
+ x.open('PUT','/upload?name='+encodeURIComponent(j.f.name)+'&t='+(j.f.lastModified||0));
+ x.setRequestHeader('X-Key',key);
+ x.upload.onprogress=e=>{j.done=e.loaded;tick();};
+ x.onload=()=>{j.state=x.status==200?'ok':'bad';if(x.status==403){keyBad=true;warn(t.key);}if(j.state=='ok')j.done=j.f.size;res();};
+ x.onerror=()=>{j.state='bad';res();};
+ x.send(j.f);});}
+async function pump(){while(running<3&&queue.length){const j=queue.shift();running++;send(j).then(()=>{running--;draw();pump();});}}
+let lastDraw=0;function tick(){const n=performance.now();if(n-lastDraw>150){lastDraw=n;draw();}}
+function draw(){
+ const batch=jobs.filter(j=>j.batch!==false);
+ const tot=batch.reduce((a,j)=>a+j.f.size,0),sent=batch.reduce((a,j)=>a+(j.state=='ok'?j.f.size:j.done),0);
+ const ok=batch.filter(j=>j.state=='ok').length,bad=batch.filter(j=>j.state=='bad').length,busy=batch.some(j=>j.state=='go'||j.state=='wait');
+ const pct=tot?Math.min(100,Math.floor(sent/tot*100)):0;
+ const now=performance.now();samples.push([now,sent]);samples=samples.filter(s=>now-s[0]<3000);
+ const sp=samples.length>1?(samples[samples.length-1][1]-samples[0][1])/((samples[samples.length-1][0]-samples[0][0])/1000):0;
+ $('arc').style.strokeDashoffset=276.5*(1-(batch.length?(busy?pct:100):0)/100);
+ const warnc=!busy&&bad>0;$('arc').style.stroke=warnc?'#F06A6A':'var(--ac)';$('pct').style.color=warnc?'#FF8A8A':'';
+ if(!batch.length){$('pct').textContent='↑';$('lbl').textContent=t.ready;}
+ else if(busy){$('pct').textContent=pct+'%';$('lbl').textContent=t.sending;}
+ else{$('pct').textContent=bad?'!':'✓';$('lbl').textContent=t.done(ok);}
+ $('v1').textContent=batch.length?ok+'/'+batch.length:'–';
+ $('v2').textContent=busy&&sp>0?human(sp)+'/s':'–';
+ $('v3').textContent=busy&&sp>0?Math.max(1,Math.round((tot-sent)/sp))+' s':(batch.length&&!busy?'0 s':'–');
+ $('sum').textContent=!batch.length?'':busy?t.of(Math.min(ok+bad+1,batch.length),batch.length)+' · '+human(sent)+' / '+human(tot):(bad?t.failed(bad):t.alldone);
+ $('retry').style.display=!busy&&bad?'block':'none';
+ for(const j of jobs){const e=$('j'+j.id);if(!e)continue;e.querySelector('.bar i').style.width=(j.state=='ok'?100:j.f.size?j.done/j.f.size*100:0)+'%';
+  const s=e.querySelector('.st');s.className='st'+(j.state=='ok'?' ok':j.state=='bad'?' bad':'');s.textContent=j.state=='ok'?'✓':j.state=='bad'?'!':'';}
+}
+function pick(e){const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+ // Un envio nuevo empieza su propio anillo; la lista de abajo se queda con todo
+ if(!jobs.some(j=>j.state=='go'||j.state=='wait'))jobs.forEach(j=>j.batch=false);samples=[];add(fs);}
+$('fp').onchange=pick;$('ff').onchange=pick;
+$('retry').onclick=()=>{jobs.forEach(j=>{if(j.state=='bad'){j.state='wait';j.done=0;j.batch=true;queue.push(j);}else j.batch=false;});samples=[];pump();draw();};
+draw();
+</script></body></html>

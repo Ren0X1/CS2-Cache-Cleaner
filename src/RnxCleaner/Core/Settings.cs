@@ -69,6 +69,9 @@ public sealed class Settings
     /// <summary>Monitor donde se aplica ("" = todos). Depende del equipo: no viaja con el backup.</summary>
     public string WallMonitor { get; set; } = "";
     public bool WallAuto { get; set; }
+    /// <summary>RNX Drop: carpeta donde se guardan los archivos del movil ("" = Imagenes\RNX Drop) y puerto (0 = automatico).</summary>
+    public string DropFolder { get; set; } = "";
+    public int DropPort { get; set; }
     public int WallAutoMinutes { get; set; } = 60;
     public int WallAutoNext { get; set; }
     /// <summary>Spicetify: volver a aplicar solo cuando Spotify se actualice (mientras RNX este abierta).</summary>
@@ -182,6 +185,8 @@ public sealed class Settings
         public bool? WallAuto { get; set; }
         public int? WallAutoMinutes { get; set; }
         public bool? SpiceAuto { get; set; }
+        public string? DropFolder { get; set; }
+        public int? DropPort { get; set; }
         public bool? ClockEnabled { get; set; }
         public string? ClockTop { get; set; }
         public string? ClockBottom { get; set; }
@@ -203,7 +208,7 @@ public sealed class Settings
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, WinColors = WinColors,
-        WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto,
+        WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
     }, Json);
@@ -251,6 +256,8 @@ public sealed class Settings
         if (p.WallAuto is { } wa) WallAuto = wa;
         if (p.WallAutoMinutes is { } wam) WallAutoMinutes = wam;
         if (p.SpiceAuto is { } spa) SpiceAuto = spa;
+        if (p.DropFolder is { } dfo) DropFolder = dfo;
+        if (p.DropPort is { } dpo) DropPort = dpo;
         if (p.ClockEnabled is { } ce) ClockEnabled = ce;
         if (p.ClockTop is { } ct) ClockTop = ct;
         if (p.ClockBottom is { } cb) ClockBottom = cb;

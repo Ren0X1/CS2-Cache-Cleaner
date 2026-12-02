@@ -318,7 +318,11 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## 📜 Changelog
 
-### v5.4.6 (current)
+### v5.4.7 (current)
+- 📲 **RNX Drop** (Windows → Phone to PC): send photos, videos and files from an iPhone or Android to the PC over Wi-Fi by scanning a QR code with the phone camera, with no app, cables or cloud. It integrates [WinDrop](https://github.com/Ren0X1/WinDrop) with a built-in server (no Python needed) and a new phone page in the app colour and the phone's language: a progress ring with speed and time left, **Photos & videos** and **Files** buttons, a list with thumbnails and **Retry** for files that failed. Files keep their original date, are never overwritten or left half-written, and each session uses a new key; the firewall port is opened for the local network only while receiving is on
+- 🎨 **App icon on the taskbar**: it now follows the app colour when RNX is opened from a shortcut (the installed version), not only from the exe
+
+### v5.4.6
 - 🔒 **Wallpapers on the lock screen**: the new lock button on every wallpaper (Wallhaven, collections, favourites and downloaded) sets it as the lock screen image, using Windows' official lock screen API
 - 🔧 **Lock screen that goes back to the Windows image** (Windows → Mods and fixes): detects when Windows Spotlight is still on for the sign-in screen but turned off for your user, which makes Windows show its default image at startup instead of yours; **Fix** sets both to Picture mode and keeps your current image, and **Undo** restores the previous values
 
