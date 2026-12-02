@@ -144,6 +144,9 @@ public partial class App
         UpdateTray();
     }
 
+    /// <summary>El icono de la bandeja con el color actual de la app.</summary>
+    public static void RefreshTrayIcon() { if (_tray is not null && AppIcon.Tray is { } i) _tray.Icon = i; }
+
     private static void UpdateTray()
     {
         if (!KeepInTray)
@@ -153,9 +156,10 @@ public partial class App
         }
         if (_tray is null)
         {
+            if (AppIcon.Tray is null) try { AppIcon.Update(); } catch { }
             _tray = new System.Windows.Forms.NotifyIcon
             {
-                Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
+                Icon = AppIcon.Tray ?? System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!),
                 Visible = true,
             };
             _tray.DoubleClick += (_, _) => ShowMain();

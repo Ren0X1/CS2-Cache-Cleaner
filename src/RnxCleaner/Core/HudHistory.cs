@@ -36,7 +36,7 @@ public static class HudHistory
     {
         if ((now - _lastSample).TotalMilliseconds < 950) return;
         _lastSample = now;
-        bool playing = d.Fps > 1 && !NotGames.Contains(d.Process);
+        bool playing = d.Fps > 1 && !NotGames.Contains(d.Process) && !Ignored.Contains(d.Process);
         if (_game is not null && (!playing && (now - _lastFps).TotalSeconds > IdleSeconds || playing && !d.Process.Equals(_game, StringComparison.OrdinalIgnoreCase)))
             Flush(now);
         if (!playing) return;
@@ -89,6 +89,19 @@ public static class HudHistory
     private static void Save(List<Session> all)
     {
         try { System.IO.File.WriteAllText(File, JsonSerializer.Serialize(all)); } catch { }
+    }
+
+    /// <summary>Programas que el usuario ha quitado del historial (no se vuelven a guardar).</summary>
+    public static HashSet<string> Ignored { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Borra las partidas de un programa.</summary>
+    public static void Remove(string game)
+    {
+        var all = Load();
+        all.RemoveAll(s => s.Game.Equals(game, StringComparison.OrdinalIgnoreCase));
+        if (Demo is null) Save(all);
+        if (game.Equals(_game, StringComparison.OrdinalIgnoreCase)) _game = null;
+        Changed?.Invoke();
     }
 
     public static void Clear() { try { System.IO.File.Delete(File); } catch { } Changed?.Invoke(); }

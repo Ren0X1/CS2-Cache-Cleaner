@@ -605,8 +605,11 @@
                                 </Grid>
                             </Border>
 
+                            <StackPanel x:Name="HudExtraHost"/>
+
                             <DockPanel Margin="0,22,0,8">
                                 <Button x:Name="HhClearBtn" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="HhClear_Click" Content="{c:L hh.clear}"/>
+                                <Button x:Name="HhRemoveBtn" DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Click="HhRemove_Click" Margin="0,0,18,0" Content="-"/>
                                 <TextBlock Text="{c:L hh.title}" Style="{StaticResource Overline}" VerticalAlignment="Bottom"/>
                             </DockPanel>
                             <Border Style="{StaticResource Card}">

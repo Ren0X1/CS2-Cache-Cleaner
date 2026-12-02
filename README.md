@@ -318,7 +318,14 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## 📜 Changelog
 
-### v5.4.4 (current)
+### v5.4.5 (current)
+- 📊 **Two new HUD designs**: **Line** (a single thin row with FPS, 1 % low, CPU, GPU, VRAM, RAM and frametime, ideal for competitive) and **Esports** (no box: a big FPS number with shadow, lows, frametime and temperature dots straight over the game, aligned to the chosen corner). Five designs in total
+- 🎨 **HUD colors** (HUD tab): change every color of the HUD in all designs (CPU/RAM and GPU/VRAM labels, values, FPS numbers, units, secondary text and the normal, high and critical temperature colors) or pick a ready-made set (RNX, RivaTuner, Monochrome, High contrast, Pastel). The temperatures at which values turn orange and red are adjustable. The main color is still the app color. Saved in your settings and in the backup
+- ⏱️ **HUD refresh rate**: a slider from 1000 ms to 50 ms; 250 ms remains the recommended value and a warning explains that faster updates use more CPU and are harder to read
+- 🖼️ **App icon in your color**: the window, taskbar and tray icons now use the app color, including a custom color, and change instantly
+- 🧹 **Performance history**: **Remove program.exe** deletes the sessions of a program that is not a game and stops recording it (saved in your settings and in the backup)
+
+### v5.4.4
 - 🧭 **New menu**: **Games** (CS2 with Video, Fonts and Servers in its own drop-down), **Display** (Custom Resolution, Digital Vibrance and HUD), **Windows** (NVIDIA driver, PC drivers and Mods and fixes first; the "New" and "!" badges show on Windows when it is collapsed), **Personalization** and **Settings** (General, Backup, History, Log and What's new). **Custom** is now opened from the Cleanup page
 - 🎨 **App color in Windows** (Personalization → Appearance): optionally applies the RNX color to the Windows accent color and to the selection and highlight colors (files, text, menus, links); turning it off restores exactly what you had. Saved in your settings and in the backup
 - 🖼️ **Wallpapers** (Personalization → Wallpapers): browse **Wallhaven** (safe-for-work only) with search, sort, category, resolution and color filters, and open GitHub **collections that update by themselves** — **Bing daily 4K photos** since 2021, CozyPixels, makccr, ML4W, Wallpaper Bank, Gruvbox, Pop!_OS and elementary — with categories and search. More load as you scroll. Apply to **all screens or one**, choose the fit (fill, fit, stretch, center, span across screens, tile), save **favourites**, see what you downloaded and optionally **change automatically** every X minutes from your favourites while RNX is open

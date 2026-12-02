@@ -39,6 +39,7 @@ public partial class MainWindow
         HhChart.Children.Clear();
         HhTable.Children.Clear();
         HhClearBtn.Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        HhRemoveBtn.Visibility = all.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (all.Count == 0)
         {
             HhTable.Children.Add(new TextBlock { Text = T("hh.empty"), Style = (Style)FindResource("Sub"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap });
@@ -48,7 +49,8 @@ public partial class MainWindow
         HhChart.Visibility = Visibility.Visible;
         var games = all.GroupBy(s => s.Game, StringComparer.OrdinalIgnoreCase).OrderByDescending(g => g.Max(s => s.Start)).Select(g => g.Key).ToList();
         if (_hhGame is null || !games.Contains(_hhGame, StringComparer.OrdinalIgnoreCase)) _hhGame = games[0];
-        Seg(HhGames, "hhgame", games.Take(6).Select(g => (g, g + ".exe")).ToArray(), _hhGame, v => { _hhGame = v; RenderHudHistory(); });
+        HhRemoveBtn.Content = T("hh.remove", _hhGame + ".exe");
+        Seg(HhGames, "hhgame", games.Take(8).Select(g => (g, g + ".exe")).ToArray(), _hhGame, v => { _hhGame = v; RenderHudHistory(); });
 
         var list = all.Where(s => s.Game.Equals(_hhGame, StringComparison.OrdinalIgnoreCase)).OrderBy(s => s.Start).TakeLast(30).ToList();
         DrawHhChart(list);
@@ -101,6 +103,19 @@ public partial class MainWindow
         legend.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         Canvas.SetLeft(legend, 0); Canvas.SetTop(legend, h + 2);
         HhChart.Children.Add(legend);
+    }
+
+    private async void HhRemove_Click(object s, RoutedEventArgs e)
+    {
+        if (_hhGame is not { } game) return;
+        if (!await Confirm(T("hh.title").ToUpper(Culture), T("hh.remove.t", game + ".exe"), T("hh.remove.x"), T("hh.remove.ok"), T("dlg.cancel"))) return;
+        if (!_settings.HudHistoryIgnore.Contains(game, StringComparer.OrdinalIgnoreCase)) _settings.HudHistoryIgnore.Add(game);
+        _settings.Save();
+        HudHistory.Ignored = new(_settings.HudHistoryIgnore, StringComparer.OrdinalIgnoreCase);
+        HudHistory.Remove(game);
+        Logger.Info(T("lg.hh.removed", game));
+        _hhGame = null;
+        RenderHudHistory();
     }
 
     private async void HhClear_Click(object s, RoutedEventArgs e)

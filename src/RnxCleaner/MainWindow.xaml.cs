@@ -67,7 +67,8 @@ public partial class MainWindow : Window
         RefreshTexts();
 
         Loc.Changed += RefreshTexts;
-        ThemeManager.Changed += () => { RefreshThemeButton(); DrawHomeChart(); DrawHistoryChart(); BuildFirstRun(); if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings(); };
+        ApplyAppIcon();
+        ThemeManager.Changed += () => { ApplyAppIcon(); RefreshThemeButton(); DrawHomeChart(); DrawHistoryChart(); BuildFirstRun(); if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings(); };
 
         StateChanged += (_, _) =>
         {
@@ -1791,7 +1792,10 @@ public partial class MainWindow : Window
             case "wapps": NavWinApps.IsChecked = true; await Task.Delay(9000); break;
             case "wstartup": NavWinStartup.IsChecked = true; await Task.Delay(2000); break;
             case "wtasks": NavWinTasks.IsChecked = true; await Task.Delay(3000); break;
-            case "hud-a1": case "hud-c1": case "hud-m": _settings.HudStyle = page[4..]; NavHud.IsChecked = true; await Task.Delay(300); PageHud.ScrollToEnd(); break;
+            case "hud-a1": case "hud-c1": case "hud-m": case "hud-d": case "hud-f": _settings.HudStyle = page[4..]; if (page == "hud-f") _settings.HudCorner = "tl"; NavHud.IsChecked = true; await Task.Delay(400);
+                PageHud.ScrollToVerticalOffset(HudPreview.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 380); await Task.Delay(300); break;
+            case "hud-colors": _settings.HudColors = new() { ["cpu"] = "#FF66CC", ["val"] = "#00FFAA" }; NavHud.IsChecked = true; await Task.Delay(400);
+                PageHud.ScrollToVerticalOffset(HudExtraHost.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 330); await Task.Delay(300); break;
             case "videobottom": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToEnd(); break;
             case "custombottom": NavCustom.IsChecked = true; await Task.Delay(400); CustomScroll.ScrollToEnd(); break;
             case "cs2": NavCs2.IsChecked = true; break;
@@ -1803,6 +1807,7 @@ public partial class MainWindow : Window
             case "clock": NavClock.IsChecked = true; await Task.Delay(1500); break;
             case "walls": NavWalls.IsChecked = true; await Task.Delay(9000); break;
             case "wallsgh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "gh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(250); await Task.Delay(400); break;
+            case "wallshold": NavWalls.IsChecked = true; await Task.Delay(7000); for (int i = 0; i < 4; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(4000); } PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight / 2); await Task.Delay(40000); break;
             case "wallsscroll": NavWalls.IsChecked = true; await Task.Delay(8000); for (int i = 0; i < 3; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(5000); _wStatus.Text += $"  [{_wGrid.Children.Count}]"; } PageWalls.ScrollToVerticalOffset(0); await Task.Delay(500); break;
             case "wallswh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "wh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(330); await Task.Delay(400); break;
             case "nav": NavWinGroup.IsChecked = true; NavGroup_Click(NavWinGroup, new RoutedEventArgs()); NavCs2Group.IsChecked = true; NavGroup_Click(NavCs2Group, new RoutedEventArgs()); await Task.Delay(300); break;
@@ -1875,5 +1880,15 @@ public partial class MainWindow : Window
         a.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(3200))));
         a.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(3600))));
         Toast.BeginAnimation(OpacityProperty, a);
+    }
+
+    /// <summary>Icono de la ventana y de la barra de tareas (y de la bandeja) con el color de la app.</summary>
+    private void ApplyAppIcon()
+    {
+        try
+        {
+            if (AppIcon.Update() || Icon != AppIcon.Window) { Icon = AppIcon.Window; App.RefreshTrayIcon(); }
+        }
+        catch (Exception ex) { Logger.Detail("Icono: " + ex.Message); }
     }
 }

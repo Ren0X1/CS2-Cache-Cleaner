@@ -34,6 +34,10 @@ public partial class App
 
     public static HudData? HudLast { get; private set; }
     public static bool HudRunning => _hudTimer is not null;
+
+    /// <summary>Opciones de la barra de refresco (ms). 250 = recomendado.</summary>
+    public static readonly int[] HudRefreshSteps = [1000, 500, 250, 150, 100, 50];
+    public static int HudRefreshMs => HudRefreshSteps.Contains(Shared.HudRefreshMs) ? Shared.HudRefreshMs : 250;
     public static bool HudCpuSensorsOk => _sensors?.CpuTemp is not null;
     public static event Action? HudTick;
 
@@ -49,6 +53,7 @@ public partial class App
     {
         if (_hudTimer is null)
         {
+            HudHistory.Ignored = new(Shared.HudHistoryIgnore, StringComparer.OrdinalIgnoreCase);
             try { _fps = new FpsMonitor(); } catch (Exception ex) { Logger.Detail("HUD FPS: " + ex.Message); }
             _sensorRun = true;
             _sensorThread = new Thread(() =>
@@ -65,8 +70,8 @@ public partial class App
 
             _hudWin = new HudWindow();
             _hudWin.Moved += (mon, x, y) => { Shared.HudCorner = "free"; Shared.HudMonitor = mon; Shared.HudX = x; Shared.HudY = y; Shared.Save(); HudTick?.Invoke(); };
-            _hudTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-            int ticks = 0;
+            _hudTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(HudRefreshMs) };
+            var lastTop = DateTime.MinValue;
             _hudTimer.Tick += (_, _) =>
             {
                 TrackForeground();
@@ -79,9 +84,10 @@ public partial class App
                     w.SetLocked(Shared.HudLocked);
                     if (Shared.HudVisible && !w.IsVisible) w.Show();
                     if (!Shared.HudVisible && w.IsVisible) w.Hide();
-                    if (++ticks % 4 == 0 && w.IsVisible) w.KeepOnTop();
+                    if (w.IsVisible && (DateTime.Now - lastTop).TotalMilliseconds >= 1000) { lastTop = DateTime.Now; w.KeepOnTop(); }
                 }
                 HudTick?.Invoke();
+                if (_hudTimer is { } t && t.Interval.TotalMilliseconds != HudRefreshMs) t.Interval = TimeSpan.FromMilliseconds(HudRefreshMs);
             };
             _hudTimer.Start();
             Logger.Info(T("lg.hud.on"));
@@ -107,7 +113,8 @@ public partial class App
     /// <summary>Los FPS se miden del programa de la ventana activa (el juego), no de RNX ni del escritorio.</summary>
     private static void TrackForeground()
     {
-        GetWindowThreadProcessId(GetForegroundWindow(), out var pid);
+        var fg = GetForegroundWindow();
+        GetWindowThreadProcessId(fg, out var pid);
         if (pid == 0 || pid == Environment.ProcessId) return;
         var name = FpsMonitor.ProcessName((int)pid);
         if (name is "explorer" or "ShellExperienceHost" or "SearchHost" or "StartMenuExperienceHost" or "") return;

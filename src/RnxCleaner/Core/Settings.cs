@@ -48,6 +48,14 @@ public sealed class Settings
     public bool HudLocked { get; set; } = true;
     public double HudScale { get; set; } = 1.0;
     public double HudOpacity { get; set; } = 0.58;
+    /// <summary>Colores del HUD que cambia el usuario (clave → #RRGGBB). Lo que no este, usa el color por defecto.</summary>
+    public Dictionary<string, string> HudColors { get; set; } = [];
+    public int HudTempWarm { get; set; } = 70;
+    public int HudTempHot { get; set; } = 85;
+    /// <summary>Cada cuantos ms se actualiza el HUD (recomendado 250).</summary>
+    public int HudRefreshMs { get; set; } = 250;
+    /// <summary>Programas quitados del historial de rendimiento.</summary>
+    public List<string> HudHistoryIgnore { get; set; } = [];
     /// <summary>Ajustes de Windows aplicados por el usuario desde RNX (ids de WinTweaks).</summary>
     public List<string> WinTweaks { get; set; } = [];
     /// <summary>Drivers PC descartados por el usuario ("dev:nombre|etiqueta" o "comp:id|etiqueta"): no vuelven a salir en los analisis.</summary>
@@ -160,6 +168,11 @@ public sealed class Settings
         public string? HudMonitor { get; set; }
         public double? HudScale { get; set; }
         public double? HudOpacity { get; set; }
+        public Dictionary<string, string>? HudColors { get; set; }
+        public int? HudTempWarm { get; set; }
+        public int? HudTempHot { get; set; }
+        public int? HudRefreshMs { get; set; }
+        public List<string>? HudHistoryIgnore { get; set; }
         public bool[]? HudRows { get; set; }
         public List<string>? WinTweaks { get; set; }
         public List<string>? PcIgnore { get; set; }
@@ -188,7 +201,7 @@ public sealed class Settings
         FontSize = FontSize, VibranceEnabled = VibranceEnabled, VibranceDefault = VibranceDefault,
         VibrancePrimaryOnly = VibrancePrimaryOnly, VibranceProfiles = VibranceProfiles,
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
-        HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
+        HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, WinColors = WinColors,
         WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
@@ -224,6 +237,11 @@ public sealed class Settings
         if (p.HudY is { } hy) HudY = hy;
         if (p.HudScale is { } hsc) HudScale = hsc;
         if (p.HudOpacity is { } ho) HudOpacity = ho;
+        if (p.HudColors is { } hcol) HudColors = hcol;
+        if (p.HudTempWarm is { } htw) HudTempWarm = htw;
+        if (p.HudTempHot is { } hth) HudTempHot = hth;
+        if (p.HudRefreshMs is { } hrm) HudRefreshMs = hrm;
+        if (p.HudHistoryIgnore is { } hhi) HudHistoryIgnore = hhi;
         if (p.HudRows is { Length: 5 } hr) (HudCpu, HudRam, HudGpu, HudFps, HudGraph) = (hr[0], hr[1], hr[2], hr[3], hr[4]);
         if (p.WinTweaks is { } wt) WinTweaks = wt;
         if (p.PcIgnore is { } pi) PcIgnore = pi;

@@ -121,7 +121,7 @@ public partial class App : Application
                     var rep = await PcReport.BuildAsync(Shared, CancellationToken.None);
                     log.AppendLine($"informe: {rep.Length} caracteres en {sw.ElapsedMilliseconds} ms");
                     var user = Environment.UserName; var pc = Environment.MachineName;
-                    log.AppendLine($"contiene usuario: {rep.Contains(user, StringComparison.OrdinalIgnoreCase)} · contiene PC: {rep.Contains(pc, StringComparison.OrdinalIgnoreCase)} · IPs privadas: {System.Text.RegularExpressions.Regex.IsMatch(rep, @"(192\.168|10\.)\d")}");
+                    log.AppendLine($"contiene usuario: {rep.Contains(user, StringComparison.OrdinalIgnoreCase)} · contiene PC: {rep.Contains(pc, StringComparison.OrdinalIgnoreCase)} · IPs privadas: {System.Text.RegularExpressions.Regex.IsMatch(rep, @"\b(192\.168|10\.)\d")}");
                     await System.IO.File.WriteAllTextAsync(System.IO.Path.Combine(dir, "report.txt"), rep);
                 }
                 catch (Exception ex) { log.AppendLine("FALLO " + ex); }
@@ -198,6 +198,30 @@ public partial class App : Application
                 System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "spice.txt"), log.ToString());
             }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int sic = Array.FindIndex(e.Args, a => a.Equals("--selftest-icon", StringComparison.OrdinalIgnoreCase));
+        if (sic >= 0 && sic + 1 < e.Args.Length)
+        {
+            var dir = e.Args[sic + 1];
+            System.IO.Directory.CreateDirectory(dir);
+            var log = new System.Text.StringBuilder();
+            foreach (var pal in new[] { "ambar", "cobalto", "frambuesa", "#00FFAA" })
+            {
+                ThemeManager.Apply(pal, "dark");
+                bool changed = AppIcon.Update();
+                foreach (var size in new[] { 256, 32, 16 })
+                {
+                    var enc = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                    enc.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(AppIcon.Render(AppIcon.Accent(), size)));
+                    using var f = System.IO.File.Create(System.IO.Path.Combine(dir, $"icon-{pal.TrimStart('#')}-{size}.png"));
+                    enc.Save(f);
+                }
+                log.AppendLine($"{pal}: nuevo={changed} bandeja={(AppIcon.Tray is { } t ? t.Width + "x" + t.Height : "null")} color={ThemeManager.Hex(AppIcon.Accent())}");
+            }
+            System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "icon.txt"), log.ToString());
+            Shutdown();
             return;
         }
 

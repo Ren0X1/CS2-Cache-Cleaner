@@ -17,26 +17,68 @@ public sealed class HudView : Border
 {
     private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
     private static readonly FontFamily Sans = new("Segoe UI Variable, Segoe UI");
-    private static readonly Brush Blue = B("#6FB3FF"), Green = B("#5FE07A"), Pink = B("#FF8C9E"), Gold = B("#FFD38A"),
-                                  White = Brushes.White, Unit = B("#C9CFD8"), Grey = B("#949CA8"), Ok = B("#5FE07A"),
-                                  Warm = B("#FFB347"), Hot = B("#FF5E5E");
+    /// <summary>Colores que el usuario puede cambiar (clave, color por defecto). El principal es siempre el de la app.</summary>
+    public static readonly (string Key, string Default)[] ColorKeys =
+    [
+        ("cpu", "#6FB3FF"), ("gpu", "#5FE07A"), ("val", "#FFD38A"), ("num", "#FFFFFF"),
+        ("unit", "#C9CFD8"), ("sec", "#949CA8"), ("ok", "#5FE07A"), ("warm", "#FFB347"), ("hot", "#FF5E5E"),
+    ];
+
+    /// <summary>Combinaciones listas.</summary>
+    public static readonly (string Id, Dictionary<string, string> Colors)[] ColorPresets =
+    [
+        ("rnx", []),
+        ("riva", new() { ["cpu"] = "#3FA9F5", ["gpu"] = "#7CFC00", ["val"] = "#FFA500", ["num"] = "#FFFFFF", ["unit"] = "#FFFFFF", ["sec"] = "#C0C0C0" }),
+        ("mono", new() { ["cpu"] = "#FFFFFF", ["gpu"] = "#FFFFFF", ["val"] = "#E6E6E6", ["num"] = "#FFFFFF", ["unit"] = "#A8A8A8", ["sec"] = "#A8A8A8", ["ok"] = "#E6E6E6", ["warm"] = "#E6E6E6", ["hot"] = "#FF5E5E" }),
+        ("contrast", new() { ["cpu"] = "#00E5FF", ["gpu"] = "#00FF66", ["val"] = "#FFFF00", ["num"] = "#FFFFFF", ["unit"] = "#FFFFFF", ["sec"] = "#DDDDDD", ["ok"] = "#00FF66", ["warm"] = "#FFAA00", ["hot"] = "#FF3333" }),
+        ("pastel", new() { ["cpu"] = "#A5C8FF", ["gpu"] = "#B5EAC0", ["val"] = "#FFE1A8", ["num"] = "#FDFDFD", ["unit"] = "#D6D9E0", ["sec"] = "#A9B0BC", ["ok"] = "#B5EAC0", ["warm"] = "#FFCB91", ["hot"] = "#FF9AA2" }),
+    ];
+
+    private static Brush Blue = B("#6FB3FF"), Green = B("#5FE07A"), Gold = B("#FFD38A"),
+                         White = Brushes.White, Unit = B("#C9CFD8"), Grey = B("#949CA8"), Ok = B("#5FE07A"),
+                         Warm = B("#FFB347"), Hot = B("#FF5E5E");
+    private static int _warmAt = 70, _hotAt = 85;
+
+    public static string ColorOf(Settings s, string key) =>
+        s.HudColors.TryGetValue(key, out var v) && TryHex(v, out _) ? v.ToUpperInvariant() : ColorKeys.First(k => k.Key == key).Default;
+
+    private static bool TryHex(string v, out Color c)
+    {
+        c = default;
+        if (v is not { Length: 7 } || v[0] != '#') return false;
+        try { c = (Color)ColorConverter.ConvertFromString(v); return true; } catch { return false; }
+    }
+
+    /// <summary>Carga los colores y umbrales de los ajustes (el HUD y su vista previa van en el mismo hilo).</summary>
+    private static void ApplyColors(Settings s)
+    {
+        Blue = B(ColorOf(s, "cpu")); Green = B(ColorOf(s, "gpu")); Gold = B(ColorOf(s, "val")); White = B(ColorOf(s, "num"));
+        Unit = B(ColorOf(s, "unit")); Grey = B(ColorOf(s, "sec")); Ok = B(ColorOf(s, "ok")); Warm = B(ColorOf(s, "warm")); Hot = B(ColorOf(s, "hot"));
+        _warmAt = Math.Clamp(s.HudTempWarm, 40, 105);
+        _hotAt = Math.Clamp(Math.Max(s.HudTempHot, _warmAt + 1), 41, 110);
+    }
     private const double TargetMs = 1000.0 / 144;
+
+    private static readonly DropShadowEffect BoxShadow = new() { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.5, Color = Colors.Black };
+    private static readonly DropShadowEffect TextShadow = new() { BlurRadius = 4, ShadowDepth = 1, Direction = 270, Opacity = 1, Color = Colors.Black };
 
     public HudView()
     {
-        Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.5, Color = Colors.Black };
+        Effect = BoxShadow;
         SnapsToDevicePixels = true;
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
     }
 
     private static SolidColorBrush B(string hex) { var b = new SolidColorBrush((Color)ColorConverter.ConvertFromString(hex)); b.Freeze(); return b; }
-    private static Brush Temp(float? t) => t is null ? Grey : t < 70 ? Ok : t < 85 ? Warm : Hot;
+    private static Brush Temp(float? t) => t is null ? Grey : t < _warmAt ? Ok : t < _hotAt ? Warm : Hot;
     private static string N(float? v, string fmt = "0") => v is null ? "—" : v.Value.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
     private static string N(double v, string fmt = "0") => v <= 0 ? "—" : v.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
 
     public void Render(HudData d, Settings s)
     {
         LayoutTransform = new ScaleTransform(s.HudScale, s.HudScale);
+        ApplyColors(s);
+        Effect = s.HudStyle == "f" ? TextShadow : BoxShadow;
         // Paleta fija o color personalizado (#RRGGBB): el mismo acento que la app, en su version para fondo oscuro
         var pal = ThemeManager.Palettes.Contains(s.Palette) || ThemeManager.TryCustom(s.Palette, out _) ? s.Palette : "ambar";
         var accent = new SolidColorBrush(ThemeManager.Swatch(pal, dark: true));
@@ -45,6 +87,8 @@ public sealed class HudView : Border
             "c1" => RenderC1(d, s, accent),
             "a1" => RenderA1(d, s, accent),
             "m" => RenderM(d, s, accent),
+            "d" => RenderD(d, s, accent),
+            "f" => RenderF(d, s, accent),
             _ => RenderA1(d, s, accent),
         };
     }
@@ -228,6 +272,88 @@ public sealed class HudView : Border
             }
             if (s.HudRam) Row(d.RamName, Blue, (d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold));
             root.Children.Add(g);
+        }
+        return root;
+    }
+
+    // ------------------------------------------------------------------
+    //  D · Linea: una sola fila fina, para competitivo
+    // ------------------------------------------------------------------
+    private UIElement RenderD(HudData d, Settings s, Brush accent)
+    {
+        Box(s.HudOpacity, B("#14FFFFFF"), 7, new Thickness(12, 4, 12, 5));
+        var t = new TextBlock { FontFamily = Mono, FontSize = 13, FontWeight = FontWeights.Bold };
+        bool first = true;
+        void Sep() { if (!first) t.Inlines.Add(new Run("  |  ") { Foreground = B("#55FFFFFF"), FontWeight = FontWeights.Normal }); first = false; }
+        void L(string label, Brush c) => t.Inlines.Add(new Run(label + " ") { Foreground = c });
+        void V(string v, string unit, Brush c)
+        {
+            t.Inlines.Add(new Run(v) { Foreground = c });
+            if (unit.Length > 0) t.Inlines.Add(new Run(unit) { Foreground = Unit, FontSize = 9.5, FontWeight = FontWeights.SemiBold });
+            t.Inlines.Add(new Run(" "));
+        }
+        if (s.HudFps)
+        {
+            Sep(); L("FPS", accent); V(N(d.Fps), "", White);
+            t.Inlines.Add(new Run("1% ") { Foreground = Grey, FontSize = 10.5 }); V(N(d.Low1), "", White);
+        }
+        if (s.HudCpu) { Sep(); L("CPU", Blue); V(N(d.CpuLoad), "%", Gold); V(N(d.CpuTemp), "°", Temp(d.CpuTemp)); }
+        if (s.HudGpu)
+        {
+            Sep(); L("GPU", Green); V(N(d.GpuLoad), "%", Gold); V(N(d.GpuTemp), "°", Temp(d.GpuTemp));
+            if (d.VramUsedMb is not null) V((d.VramUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold);
+        }
+        if (s.HudRam) { Sep(); L("RAM", Blue); V(d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold); }
+        if (s.HudGraph || s.HudFps) { Sep(); V(d.FrameMs > 0 ? d.FrameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "—", "ms", Grey); }
+        if (first) t.Inlines.Add(new Run("RNX HUD") { Foreground = Grey });
+        return t;
+    }
+
+    // ------------------------------------------------------------------
+    //  F · Esports: sin caja, numeros grandes con sombra sobre el juego
+    // ------------------------------------------------------------------
+    private UIElement RenderF(HudData d, Settings s, Brush accent)
+    {
+        Background = Brushes.Transparent; BorderBrush = Brushes.Transparent; BorderThickness = new Thickness(0);
+        CornerRadius = new CornerRadius(0); Padding = new Thickness(4);
+        var root = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
+        var right = s.HudCorner.Length == 2 && s.HudCorner[1] == 'r';
+        var align = right ? TextAlignment.Right : s.HudCorner.Length == 2 && s.HudCorner[1] == 'c' ? TextAlignment.Center : TextAlignment.Left;
+        if (s.HudFps)
+        {
+            var big = new TextBlock { FontFamily = Sans, TextAlignment = align, LineHeight = 50, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
+            big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 52, FontWeight = FontWeights.ExtraBold, Foreground = White });
+            big.Inlines.Add(new Run(" FPS") { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = accent });
+            root.Children.Add(big);
+            var lows = new TextBlock { FontFamily = Sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Unit, TextAlignment = align, Margin = new Thickness(0, 2, 0, 0) };
+            lows.Inlines.Add(new Run("1% ")); lows.Inlines.Add(new Run(N(d.Low1)) { Foreground = White, FontWeight = FontWeights.Bold });
+            lows.Inlines.Add(new Run("  ·  0.1% ")); lows.Inlines.Add(new Run(N(d.Low01)) { Foreground = White, FontWeight = FontWeights.Bold });
+            if (d.FrameMs > 0) { lows.Inlines.Add(new Run("  ·  ")); lows.Inlines.Add(new Run($"{d.FrameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms") { Foreground = White, FontWeight = FontWeights.Bold }); }
+            root.Children.Add(lows);
+        }
+        if (s.HudGraph)
+        {
+            var gr = Graph(d.FrameTimes, 200, 20, accent, null);
+            gr.Margin = new Thickness(0, 5, 0, 0);
+            gr.HorizontalAlignment = right ? HorizontalAlignment.Right : align == TextAlignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            root.Children.Add(gr);
+        }
+        if (s.HudCpu || s.HudGpu || s.HudRam)
+        {
+            var line = new TextBlock { FontFamily = Sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Unit, TextAlignment = align, Margin = new Thickness(0, 4, 0, 0) };
+            bool first = true;
+            void Item(string label, Brush labelC, string value, float? temp)
+            {
+                if (!first) line.Inlines.Add(new Run("   "));
+                first = false;
+                if (temp is not null) line.Inlines.Add(new Run("● ") { Foreground = Temp(temp), FontSize = 10 });
+                line.Inlines.Add(new Run(label + " ") { Foreground = labelC, FontWeight = FontWeights.Bold });
+                line.Inlines.Add(new Run(value) { Foreground = White, FontWeight = FontWeights.Bold });
+            }
+            if (s.HudCpu) Item("CPU", Blue, d.CpuTemp is null ? N(d.CpuLoad) + "%" : $"{d.CpuTemp:0}°", d.CpuTemp);
+            if (s.HudGpu) Item("GPU", Green, d.GpuTemp is null ? N(d.GpuLoad) + "%" : $"{d.GpuTemp:0}°", d.GpuTemp);
+            if (s.HudRam) Item("RAM", Blue, d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " GB", null);
+            root.Children.Add(line);
         }
         return root;
     }

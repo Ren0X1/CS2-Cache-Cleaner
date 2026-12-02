@@ -37,7 +37,7 @@ public partial class MainWindow
         HudKeyText.SetResourceReference(TextBlock.ForegroundProperty, _capturingKey ? "Accent" : s.HudHotkeyVk == 0 ? "Muted" : "Ink");
         HudKeyClear.IsEnabled = s.HudHotkeyVk != 0;
 
-        Seg(HudStyles, "hudstyle", [("a1", T("hud.style.a1")), ("c1", T("hud.style.c1")), ("m", T("hud.style.m"))], s.HudStyle, v => { s.HudStyle = v; SaveHud(); });
+        Seg(HudStyles, "hudstyle", [("a1", T("hud.style.a1")), ("c1", T("hud.style.c1")), ("m", T("hud.style.m")), ("d", T("hud.style.d")), ("f", T("hud.style.f"))], s.HudStyle, v => { s.HudStyle = v; SaveHud(); });
         Seg(HudSizes, "hudsize", [("0.85", T("hud.size.s")), ("1", T("hud.size.m")), ("1.2", T("hud.size.l"))],
             s.HudScale < 0.95 ? "0.85" : s.HudScale > 1.1 ? "1.2" : "1",
             v => { s.HudScale = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); SaveHud(); });
@@ -80,6 +80,7 @@ public partial class MainWindow
         HudRowFps.IsChecked = s.HudFps; HudRowGraph.IsChecked = s.HudGraph;
 
         HudPawnio.Visibility = App.HudRunning && App.HudLast is { CpuTemp: null } && App.HudLast.CpuLoad is not null ? Visibility.Visible : Visibility.Collapsed;
+        RenderHudExtra();
         RenderHudPreview();
     }
 
