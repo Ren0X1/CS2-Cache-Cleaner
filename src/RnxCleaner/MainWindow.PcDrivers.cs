@@ -18,27 +18,6 @@ public partial class MainWindow
     private string _pcStatus = "";
     private double? _pcProgress;
 
-    // ---- Menu: grupo "Drivers" (acordeon con CS2 y Windows)
-    private void NavDrvGroup_Click(object s, RoutedEventArgs e) => SetDrvGroup(NavDrvGroup.IsChecked == true);
-
-    private void SetDrvGroup(bool open)
-    {
-        if (open)
-        {
-            if (!(NavCs2.IsChecked == true || NavVideo.IsChecked == true || NavFonts.IsChecked == true)) { NavCs2Group.IsChecked = false; NavCs2Items.Visibility = Visibility.Collapsed; }
-            if (!(NavWinTweaks.IsChecked == true || NavWinApps.IsChecked == true || NavWinStartup.IsChecked == true || NavWinTasks.IsChecked == true || NavWinMods.IsChecked == true)) { NavWinGroup.IsChecked = false; NavWinItems.Visibility = Visibility.Collapsed; }
-        }
-        NavDrvGroup.IsChecked = open;
-        NavDrvItems.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        UpdateDrvGroupBadge();
-    }
-
-    /// <summary>Con el grupo cerrado, el aviso "Nuevo" del driver NVIDIA se ve en la cabecera del grupo.</summary>
-    private void UpdateDrvGroupBadge() =>
-        DrvGroupBadge.Visibility = NvBadge.Visibility == Visibility.Visible && NavDrvItems.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-
-    private bool InDrvGroup(object sender) => sender == NavNvDriver || sender == NavPcDrivers;
-
     // ------------------------------------------------------------------
     //  Drivers PC
     // ------------------------------------------------------------------

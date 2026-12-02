@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         RefreshTexts();
 
         Loc.Changed += RefreshTexts;
-        ThemeManager.Changed += () => { RefreshThemeButton(); DrawHomeChart(); DrawHistoryChart(); BuildFirstRun(); if (PageSettings.Visibility == Visibility.Visible) RenderSettings(); };
+        ThemeManager.Changed += () => { RefreshThemeButton(); DrawHomeChart(); DrawHistoryChart(); BuildFirstRun(); if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings(); };
 
         StateChanged += (_, _) =>
         {
@@ -79,6 +79,7 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             if (!_settings.FirstRunDone && _autoMode is null && !SnapMode) ShowFirstRun();
+            if (_autoMode is null && !SnapMode) SyncWinColors();
             await RefreshDriveAsync();
             if (_autoMode is null && !SnapMode && _settings.FirstRunDone) _ = CheckUpdatesAsync(silent: true);
             if (_autoMode is { } m)
@@ -114,7 +115,7 @@ public partial class MainWindow : Window
         if (PagePcDrivers.Visibility == Visibility.Visible) RenderPcDrivers();
         if (PageMods.Visibility == Visibility.Visible) LoadMods();
         if (PageWin.Visibility == Visibility.Visible) LoadWindows(_winMode);
-        if (PageSettings.Visibility == Visibility.Visible) RenderSettings();
+        if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings();
         _ = RefreshDriveAsync();
     }
 
@@ -186,6 +187,8 @@ public partial class MainWindow : Window
 
     private async void CleanNow_Click(object s, RoutedEventArgs e) => await RunAsync(RunPlan.For(_mode, _settings, _sys, true));
     private void GoBackup_Click(object s, RoutedEventArgs e) => NavBackup.IsChecked = true;
+    private void GoCustom_Click(object s, RoutedEventArgs e) => NavCustom.IsChecked = true;
+    private void GoHome_Click(object s, RoutedEventArgs e) => NavHome.IsChecked = true;
     private void HomeChart_SizeChanged(object s, SizeChangedEventArgs e) => DrawHomeChart();
 
     private void DrawHomeChart()
@@ -280,25 +283,10 @@ public partial class MainWindow : Window
         Close();
     }
 
-    /// <summary>Abre o cierra el grupo "CS2" del menu.</summary>
-    private void NavCs2Group_Click(object s, RoutedEventArgs e) => SetCs2Group(NavCs2Group.IsChecked == true);
-
-    private void SetCs2Group(bool open)
-    {
-        NavCs2Group.IsChecked = open;
-        NavCs2Items.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        if (open && NavWinGroup.IsChecked == true && !(NavWinTweaks.IsChecked == true || NavWinApps.IsChecked == true || NavWinStartup.IsChecked == true || NavWinTasks.IsChecked == true || NavWinMods.IsChecked == true))
-        { NavWinGroup.IsChecked = false; NavWinItems.Visibility = Visibility.Collapsed; }
-        if (open && NavDrvGroup.IsChecked == true && !(NavNvDriver.IsChecked == true || NavPcDrivers.IsChecked == true))
-        { NavDrvGroup.IsChecked = false; NavDrvItems.Visibility = Visibility.Collapsed; UpdateDrvGroupBadge(); }
-    }
-
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
         // Si se entra en una pestana del grupo CS2 (p. ej. desde un boton), el grupo se abre
-        if (sender == NavCs2 || sender == NavVideo || sender == NavFonts) SetCs2Group(true);
-        if (sender == NavWinTweaks || sender == NavWinApps || sender == NavWinStartup || sender == NavWinTasks || sender == NavWinMods) SetWinGroup(true);
-        if (InDrvGroup(sender)) SetDrvGroup(true);
+        OpenGroupsFor(sender);
         // Durante InitializeComponent "Limpieza" se marca antes de que existan las paginas
         if (!IsLoaded) return;
         if (_running) return;
@@ -318,7 +306,12 @@ public partial class MainWindow : Window
             RadioButton r when r == NavWinMods => PageMods,
             RadioButton r when r == NavWinTweaks || r == NavWinApps || r == NavWinStartup || r == NavWinTasks => PageWin,
             RadioButton r when r == NavSettings => PageSettings,
+            RadioButton r when r == NavLook => PageLook,
+            RadioButton r when r == NavWinSpice => PageSpice,
+            RadioButton r when r == NavWalls => PageWalls,
+            RadioButton r when r == NavClock => PageClock,
             RadioButton r when r == NavLog => PageLog,
+            RadioButton r when r == NavChangelog => PageChangelog,
             RadioButton r when r == NavHistory => PageHistory,
             _ => PageHome
         });
@@ -326,7 +319,11 @@ public partial class MainWindow : Window
         if (sender == NavHistory) RefreshHistory();
         if (sender == NavHome) UpdateHome();
         if (sender == NavServers) _ = LoadServersAsync();
-        if (sender == NavSettings) RenderSettings();
+        if (sender == NavSettings || sender == NavLook) RenderSettings();
+        if (sender == NavClock) LoadMods();
+        if (sender == NavWalls) LoadWalls();
+        if (sender == NavWinSpice) _ = LoadSpiceAsync();
+        if (sender == NavChangelog) _ = LoadChangelogAsync();
         if (sender == NavCs2) _ = RefreshCs2StateAsync();
         if (sender == NavVideo) LoadVideo();
         if (sender == NavFonts) LoadFonts();
@@ -345,7 +342,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -377,7 +374,7 @@ public partial class MainWindow : Window
         var w = new ColorPickerWindow(start, hex => ThemeManager.Apply(hex, ThemeManager.Mode)) { Owner = this };
         if (w.ShowDialog() == true && w.Result is { } r) SetPalette(r);
         else ThemeManager.Apply(prev, ThemeManager.Mode);
-        if (PageSettings.Visibility == Visibility.Visible) RenderSettings();
+        if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings();
         if (FirstRun.Visibility == Visibility.Visible) RenderFirstRunColors();
     }
 
@@ -435,6 +432,7 @@ public partial class MainWindow : Window
         _settings.Palette = pal;
         _settings.Save();
         ThemeManager.Apply(pal, ThemeManager.Mode);
+        SyncWinColors();
     }
 
     private void SetThemeMode(string mode)
@@ -1334,6 +1332,7 @@ public partial class MainWindow : Window
         RegState.SetResourceReference(TextBlock.ForegroundProperty, customReg && !File.Exists(_settings.RegPath) ? "Warn" : customReg ? "Accent" : "Ink");
         RegDefaultBtn.IsEnabled = customReg;
         RpToggle.IsChecked = _settings.RestorePoint;
+        WinColorsToggle.IsChecked = _settings.WinColors;
         AutostartToggle.IsChecked = _settings.Autostart && Scheduler.AutostartExists();
         RenderSchedule();
 
@@ -1468,6 +1467,7 @@ public partial class MainWindow : Window
             _settings.Save();
             Loc.Set(_settings.Language);
             ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
+            SyncWinColors();
             App.StartVibrance();
             RefreshTexts();
             LoadSettingsIntoUi();
@@ -1796,6 +1796,16 @@ public partial class MainWindow : Window
             case "custombottom": NavCustom.IsChecked = true; await Task.Delay(400); CustomScroll.ScrollToEnd(); break;
             case "cs2": NavCs2.IsChecked = true; break;
             case "settings": NavSettings.IsChecked = true; break;
+            case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
+            case "look": NavLook.IsChecked = true; break;
+            case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
+            case "changelog": NavChangelog.IsChecked = true; await Task.Delay(4000); break;
+            case "clock": NavClock.IsChecked = true; await Task.Delay(1500); break;
+            case "walls": NavWalls.IsChecked = true; await Task.Delay(9000); break;
+            case "wallsgh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "gh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(250); await Task.Delay(400); break;
+            case "wallsscroll": NavWalls.IsChecked = true; await Task.Delay(8000); for (int i = 0; i < 3; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(5000); _wStatus.Text += $"  [{_wGrid.Children.Count}]"; } PageWalls.ScrollToVerticalOffset(0); await Task.Delay(500); break;
+            case "wallswh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "wh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(330); await Task.Delay(400); break;
+            case "nav": NavWinGroup.IsChecked = true; NavGroup_Click(NavWinGroup, new RoutedEventArgs()); NavCs2Group.IsChecked = true; NavGroup_Click(NavCs2Group, new RoutedEventArgs()); await Task.Delay(300); break;
             case "servers": NavServers.IsChecked = true; await Task.Delay(6000); break;
             case "backup": NavBackup.IsChecked = true; break;
             case "log": NavLog.IsChecked = true; break;

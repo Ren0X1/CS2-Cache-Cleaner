@@ -46,55 +46,48 @@
                 <ScrollViewer Grid.Row="2" Grid.RowSpan="2" VerticalScrollBarVisibility="Hidden" Focusable="False">
                 <StackPanel x:Name="Nav" Margin="4,0">
                     <RadioButton x:Name="NavHome" Content="{c:L nav.home}" Tag="&#xE80F;" Style="{StaticResource NavButton}" GroupName="nav" IsChecked="True" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavCustom" Content="{c:L nav.custom}" Tag="&#xE9D5;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <ToggleButton x:Name="NavCs2Group" Content="CS2" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Click="NavCs2Group_Click"/>
-                    <StackPanel x:Name="NavCs2Items" Visibility="Collapsed">
-                        <RadioButton x:Name="NavCs2" Content="{c:L nav.sub.modules}" Tag="&#xE74C;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavVideo" Content="{c:L nav.sub.video}" Tag="&#xE7F4;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavFonts" Content="{c:L nav.sub.fonts}" Tag="&#xE8D2;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                    <RadioButton x:Name="NavCustomRes" Content="{c:L nav.customres}" Tag="&#xE740;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavVibrance" Content="{c:L nav.vibrance}" Tag="&#xE790;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavHud" Content="HUD" Tag="&#xE9D9;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <ToggleButton x:Name="NavDrvGroup" Tag="&#xE964;" Style="{StaticResource NavGroup}" Click="NavDrvGroup_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{c:L nav.drivers}"/>
-                            <Border x:Name="DrvGroupBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
-                            </Border>
+                    <RadioButton x:Name="NavCustom" Content="{c:L nav.custom}" Tag="&#xE9D5;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked" Visibility="Collapsed"/>
+                    <ToggleButton x:Name="NavGamesGroup" Content="{c:L nav.games}" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
+                    <StackPanel x:Name="NavGamesItems" Visibility="Collapsed">
+                        <ToggleButton x:Name="NavCs2Group" Content="CS2" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Margin="16,1,0,1" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="NavCs2Items" Visibility="Collapsed">
+                            <RadioButton x:Name="NavCs2" Content="{c:L nav.sub.modules}" Tag="&#xE74C;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                            <RadioButton x:Name="NavVideo" Content="{c:L nav.sub.video}" Tag="&#xE7F4;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                            <RadioButton x:Name="NavFonts" Content="{c:L nav.sub.fonts}" Tag="&#xE8D2;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                            <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         </StackPanel>
-                    </ToggleButton>
-                    <StackPanel x:Name="NavDrvItems" Visibility="Collapsed">
-                    <RadioButton x:Name="NavNvDriver" Tag="&#xE896;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{c:L nav.nvdriver}"/>
-                            <Border x:Name="NvBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/>
-                            </Border>
-                        </StackPanel>
-                    </RadioButton>
-                    <RadioButton x:Name="NavPcDrivers" Content="{c:L nav.pcdrivers}" Tag="&#xE7F8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                     </StackPanel>
-                    <ToggleButton x:Name="NavWinGroup" Content="Windows" Tag="&#xE770;" Style="{StaticResource NavGroup}" Click="NavWinGroup_Click"/>
+                    <ToggleButton x:Name="NavDisplayGroup" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
+                    <StackPanel x:Name="NavDisplayItems" Visibility="Collapsed">
+                        <RadioButton x:Name="NavCustomRes" Content="{c:L nav.customres}" Tag="&#xE740;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavVibrance" Content="{c:L nav.vibrance}" Tag="&#xE790;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavHud" Content="HUD" Tag="&#xE9D9;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="NavWinGroup" Tag="&#xE770;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="Windows"/><Border x:Name="WinGroupBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border><Border x:Name="WinGroupWarn" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></ToggleButton>
                     <StackPanel x:Name="NavWinItems" Visibility="Collapsed">
+                        <RadioButton x:Name="NavNvDriver" Tag="&#xE896;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.nvdriver}"/><Border x:Name="NvBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
+                        <RadioButton x:Name="NavPcDrivers" Content="{c:L nav.pcdrivers}" Tag="&#xE7F8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.win.mods}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
+                        <RadioButton x:Name="NavWinSpice" Content="Spicetify" Tag="&#xE8D6;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinTweaks" Content="{c:L nav.win.tweaks}" Tag="&#xE9F5;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinApps" Content="{c:L nav.win.apps}" Tag="&#xE71D;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinStartup" Content="{c:L nav.win.startup}" Tag="&#xE7E8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinTasks" Content="{c:L nav.win.tasks}" Tag="&#xE823;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked">
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="{c:L nav.win.mods}"/>
-                                <Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center">
-                                    <TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/>
-                                </Border>
-                            </StackPanel>
-                        </RadioButton>
                     </StackPanel>
-                    <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavBackup" Content="{c:L nav.backup}" Tag="&#xE753;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavHistory" Content="{c:L nav.history}" Tag="&#xE9D2;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavSettings" Content="{c:L nav.settings}" Tag="&#xE713;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavLog" Content="{c:L nav.log}" Tag="&#xE9F9;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
+                    <ToggleButton x:Name="NavPersonalGroup" Content="{c:L nav.personal}" Tag="&#xE771;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
+                    <StackPanel x:Name="NavPersonalItems" Visibility="Collapsed">
+                        <RadioButton x:Name="NavLook" Content="{c:L nav.look}" Tag="&#xE706;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavWalls" Content="{c:L nav.walls}" Tag="&#xE91B;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavClock" Content="{c:L nav.clock}" Tag="&#xE823;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                    </StackPanel>
+                    <ToggleButton x:Name="NavSettingsGroup" Content="{c:L nav.settings}" Tag="&#xE713;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
+                    <StackPanel x:Name="NavSettingsItems" Visibility="Collapsed">
+                        <RadioButton x:Name="NavSettings" Content="{c:L nav.general}" Tag="&#xE713;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavBackup" Content="{c:L nav.backup}" Tag="&#xE753;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavHistory" Content="{c:L nav.history}" Tag="&#xE9D2;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavLog" Content="{c:L nav.log}" Tag="&#xE9F9;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavChangelog" Content="{c:L nav.changelog}" Tag="&#xE789;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                    </StackPanel>
                 </StackPanel>
                 </ScrollViewer>
                 <StackPanel Grid.Row="4" Margin="4,0">
@@ -147,6 +140,7 @@
                                         <RadioButton x:Name="ModeTodo" Content="{c:L mode.todo}" Style="{StaticResource SegItem}" GroupName="mode" Checked="Mode_Checked"/>
                                     </StackPanel>
                                 </Border>
+                                <Button Style="{StaticResource GhostButton}" Content="{c:L nav.custom}" Click="GoCustom_Click" Margin="0,0,10,0"/>
                                 <Button x:Name="CleanBtn" Style="{StaticResource PrimaryButton}" Content="{c:L home.clean}" Click="CleanNow_Click"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,20,0">
@@ -204,6 +198,7 @@
                     <Grid x:Name="PageCustom" Visibility="Collapsed" Margin="36,34,36,28">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
+                            <Button Style="{StaticResource LinkButton}" Content="{c:L custom.back}" Click="GoHome_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
                             <TextBlock Text="{c:L custom.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,16" Text="{c:L custom.sub}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
@@ -735,70 +730,7 @@
                             <TextBlock Text="{c:L mods.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L mods.sub}"/>
 
-                            <TextBlock Text="{c:L clock.section}" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
-                            <Border Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <CheckBox x:Name="ClockToggle" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center" Click="ClockToggle_Click"/>
-                                        <StackPanel Margin="0,0,18,0">
-                                            <TextBlock Text="{c:L clock.title}" Style="{StaticResource H2}"/>
-                                            <TextBlock Style="{StaticResource Sub}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L clock.sub}"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
-                                    <!-- Vista previa sobre una "barra" -->
-                                    <DockPanel>
-                                        <Border x:Name="ClockPreviewBar" DockPanel.Dock="Right" CornerRadius="8" Padding="16,6" MinWidth="150" Background="#202020">
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
-                                                <TextBlock x:Name="ClockPrevTop" HorizontalAlignment="Right" Text="-"/>
-                                                <TextBlock x:Name="ClockPrevBottom" HorizontalAlignment="Right" Text="-"/>
-                                            </StackPanel>
-                                        </Border>
-                                        <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{c:L clock.presets}" FontWeight="SemiBold"/>
-                                            <WrapPanel x:Name="ClockPresets" Margin="0,8,0,0"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        <StackPanel>
-                                            <TextBlock Text="{c:L clock.top}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <TextBox x:Name="ClockTopBox" Margin="0,4,0,10" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
-                                            <TextBlock Text="{c:L clock.bottom}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <TextBox x:Name="ClockBottomBox" Margin="0,4,0,0" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
-                                        </StackPanel>
-                                        <StackPanel Grid.Column="2">
-                                            <TextBlock Text="{c:L clock.timefmt}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <TextBox x:Name="ClockTimeBox" Margin="0,4,0,10" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
-                                            <TextBlock Text="{c:L clock.datefmt}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <TextBox x:Name="ClockDateBox" Margin="0,4,0,0" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
-                                        </StackPanel>
-                                    </Grid>
-                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Text="{c:L clock.vars}"/>
-                                    <WrapPanel x:Name="ClockVars" Margin="0,6,0,0"/>
-                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
-                                    <WrapPanel>
-                                        <StackPanel Margin="0,0,22,8">
-                                            <TextBlock Text="{c:L clock.font}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <ContentControl x:Name="ClockFontHost" Margin="0,4,0,0" Focusable="False"/>
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,22,8">
-                                            <TextBlock Text="{c:L clock.size}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <Border Style="{StaticResource SegBox}" Margin="0,4,0,0"><StackPanel x:Name="ClockSizes" Orientation="Horizontal"/></Border>
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,22,8">
-                                            <TextBlock Text="{c:L clock.color}" Style="{StaticResource Meta}" FontSize="12"/>
-                                            <StackPanel x:Name="ClockColors" Orientation="Horizontal" Margin="0,4,0,0"/>
-                                        </StackPanel>
-                                        <StackPanel Margin="0,0,0,8" VerticalAlignment="Bottom">
-                                            <CheckBox x:Name="ClockBoldBox" Content="{c:L clock.bold}" Foreground="{DynamicResource Ink}" Click="ClockBold_Click" Margin="0,0,0,8"/>
-                                        </StackPanel>
-                                    </WrapPanel>
-                                </StackPanel>
-                            </Border>
-
-                                <TextBlock Text="{c:L mods.repairs}" Style="{StaticResource Overline}" Margin="0,26,0,8"/>
+                                <TextBlock Text="{c:L mods.repairs}" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,0">
                                     <DockPanel>
                                         <Button x:Name="FixStoreBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="FixStore_Click" Content="{c:L fix.store.btn}"/>
@@ -982,14 +914,120 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="{c:L set.look}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== AJUSTES → NOVEDADES ======== -->
+                    <ScrollViewer x:Name="PageChangelog" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L ch.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,18" TextWrapping="Wrap" Text="{c:L ch.sub}"/>
+                            <StackPanel x:Name="ChangelogHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== WINDOWS → SPICETIFY ======== -->
+                    <ScrollViewer x:Name="PageSpice" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="Spotify · Spicetify" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L sp.sub}"/>
+                            <StackPanel x:Name="SpiceHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== PERSONALIZACION ======== -->
+                    <ScrollViewer x:Name="PageLook" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L look.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L look.sub}"/>
+                            <TextBlock Text="{c:L look.app}" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
                                     <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="SetLangs" Orientation="Horizontal"/></Border><TextBlock Text="{c:L first.lang}" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
                                     <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
                                     <DockPanel><StackPanel x:Name="SetColors" DockPanel.Dock="Right" Orientation="Horizontal"/><TextBlock Text="{c:L first.color}" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
                                     <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
+                                    <CheckBox x:Name="WinColorsToggle" Style="{StaticResource Toggle}" Click="WinColorsToggle_Click">
+                                        <StackPanel><TextBlock Text="{c:L wc.toggle}" Style="{StaticResource H2}"/><TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L wc.toggle.sub}"/></StackPanel>
+                                    </CheckBox>
+                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
                                     <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="SetLooks" Orientation="Horizontal"/></Border><TextBlock Text="{c:L first.look}" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageWalls" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L walls.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L walls.sub}"/>
+                            <StackPanel x:Name="WallsHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageClock" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L nav.clock}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L clock.page.sub}"/>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <CheckBox x:Name="ClockToggle" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center" Click="ClockToggle_Click"/>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="{c:L clock.title}" Style="{StaticResource H2}"/>
+                                            <TextBlock Style="{StaticResource Sub}" FontSize="12.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L clock.sub}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
+                                    <!-- Vista previa sobre una "barra" -->
+                                    <DockPanel>
+                                        <Border x:Name="ClockPreviewBar" DockPanel.Dock="Right" CornerRadius="8" Padding="16,6" MinWidth="150" Background="#202020">
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Right">
+                                                <TextBlock x:Name="ClockPrevTop" HorizontalAlignment="Right" Text="-"/>
+                                                <TextBlock x:Name="ClockPrevBottom" HorizontalAlignment="Right" Text="-"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <StackPanel Margin="0,0,18,0" VerticalAlignment="Center">
+                                            <TextBlock Text="{c:L clock.presets}" FontWeight="SemiBold"/>
+                                            <WrapPanel x:Name="ClockPresets" Margin="0,8,0,0"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="{c:L clock.top}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <TextBox x:Name="ClockTopBox" Margin="0,4,0,10" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
+                                            <TextBlock Text="{c:L clock.bottom}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <TextBox x:Name="ClockBottomBox" Margin="0,4,0,0" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="{c:L clock.timefmt}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <TextBox x:Name="ClockTimeBox" Margin="0,4,0,10" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
+                                            <TextBlock Text="{c:L clock.datefmt}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <TextBox x:Name="ClockDateBox" Margin="0,4,0,0" Padding="8,6" FontFamily="{StaticResource Mono}" TextChanged="ClockText_Changed"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Text="{c:L clock.vars}"/>
+                                    <WrapPanel x:Name="ClockVars" Margin="0,6,0,0"/>
+                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
+                                    <WrapPanel>
+                                        <StackPanel Margin="0,0,22,8">
+                                            <TextBlock Text="{c:L clock.font}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <ContentControl x:Name="ClockFontHost" Margin="0,4,0,0" Focusable="False"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,22,8">
+                                            <TextBlock Text="{c:L clock.size}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <Border Style="{StaticResource SegBox}" Margin="0,4,0,0"><StackPanel x:Name="ClockSizes" Orientation="Horizontal"/></Border>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,22,8">
+                                            <TextBlock Text="{c:L clock.color}" Style="{StaticResource Meta}" FontSize="12"/>
+                                            <StackPanel x:Name="ClockColors" Orientation="Horizontal" Margin="0,4,0,0"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,0,8" VerticalAlignment="Bottom">
+                                            <CheckBox x:Name="ClockBoldBox" Content="{c:L clock.bold}" Foreground="{DynamicResource Ink}" Click="ClockBold_Click" Margin="0,0,0,8"/>
+                                        </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

@@ -81,6 +81,19 @@ public static class ThemeManager
     public static Color Swatch(string palette, bool dark) =>
         (Color)ColorConverter.ConvertFromString((TryCustom(palette, out var c) ? Derive(c) : Pal[palette])[dark ? 1 : 0]);
 
+    /// <summary>
+    /// Colores para llevar la paleta a Windows: el de enfasis (tono medio de la paleta, o el elegido si es personalizado)
+    /// y uno vivo para enlaces y el borde del recuadro de seleccion.
+    /// </summary>
+    public static (Color Accent, Color Vivid) SystemColors(string palette)
+    {
+        if (TryCustom(palette, out var c)) return (c, c);
+        var p = Pal.TryGetValue(palette, out var v) ? v : Pal["ambar"];
+        Color light = (Color)ColorConverter.ConvertFromString(p[0]), dark = (Color)ColorConverter.ConvertFromString(p[1]);
+        var mid = Mix(light, dark, 0.5);
+        return (mid, palette == "grafito" ? mid : dark);
+    }
+
     // ------------------------------------------------------------------
     //  Color personalizado: la "paleta" es el codigo del color (#RRGGBB)
     // ------------------------------------------------------------------

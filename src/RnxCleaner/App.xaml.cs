@@ -163,6 +163,188 @@ public partial class App : Application
             return;
         }
 
+        int ssp2 = Array.FindIndex(e.Args, a => a.Equals("--selftest-spice", StringComparison.OrdinalIgnoreCase));
+        if (ssp2 >= 0 && ssp2 + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[ssp2 + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                try
+                {
+                    C(true, "RNX elevada: " + Unelevated.IsElevated);
+                    var who = await Unelevated.RunAsync("whoami /groups", TimeSpan.FromSeconds(30), CancellationToken.None);
+                    bool medium = who.Output.Contains("S-1-16-8192"), high = who.Output.Contains("S-1-16-12288");
+                    C(who.ExitCode == 0 && medium && !high, "Los comandos se ejecutan como usuario normal (nivel medio, sin administrador)");
+                    var acc = await Unelevated.RunAsync("echo ñandú áéí", TimeSpan.FromSeconds(30), CancellationToken.None);
+                    C(acc.Output.Contains("ñandú"), "Salida en UTF-8: " + acc.Output);
+                    var st = await Spicetify.ReadAsync(CancellationToken.None);
+                    log.AppendLine($"estado: spotify={st.SpotifyVersion} store={st.StoreSpotify} cli={st.CliVersion} ultima={st.Latest} parche={st.State} market={st.Marketplace} tema={st.Theme}");
+                    C(st.Latest is { Length: > 3 }, "Ultima version de Spicetify en GitHub: " + st.Latest);
+                    if (st.CliInstalled)
+                    {
+                        var path = await Spicetify.RunAsync(CancellationToken.None, "path userdata");
+                        C(path.ExitCode == 0 && path.Output.Contains("spicetify", StringComparison.OrdinalIgnoreCase), "spicetify como usuario normal: " + path.Output.Trim());
+                        var v = await Spicetify.RunAsync(CancellationToken.None, "-v");
+                        C(v.Output.Trim().StartsWith(st.CliVersion!.Split('.')[0]), "Version del programa: " + v.Output.Trim());
+                    }
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "spice.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int swl = Array.FindIndex(e.Args, a => a.Equals("--selftest-walls", StringComparison.OrdinalIgnoreCase));
+        if (swl >= 0 && swl + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[swl + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                try
+                {
+                    List<Wallpapers.Item> gh = [];
+                    foreach (var col in Wallpapers.Collections)
+                    {
+                        var items = await Wallpapers.CollectionAsync(col, CancellationToken.None);
+                        var cats = Wallpapers.Styles(items, col.Id == Wallpapers.BingId);
+                        C(items.Count >= 20, $"Coleccion {col.Name}: {items.Count} fondos, {cats.Count} categorias ({string.Join(", ", cats.Take(6).Select(c => c.Style))})");
+                        if (col.Id == Wallpapers.BingId) C(items[0].Style == DateTime.Now.Year.ToString() || items[0].Style == (DateTime.Now.Year - 1).ToString(), "Bing empieza por lo mas reciente: " + items[0].Name);
+                        gh.AddRange(items.Take(3));
+                    }
+                    var bingThumb = await Wallpapers.ThumbAsync(gh[0], CancellationToken.None);
+                    C(bingThumb is not null && new System.IO.FileInfo(bingThumb).Length < 200_000, "Miniatura de Bing reducida");
+                    var (wh, last) = await Wallpapers.WallhavenAsync(new Wallpapers.WhQuery(Cats: "111"), 1, CancellationToken.None);
+                    C(wh.Count >= 20 && wh.All(i => i.Full.StartsWith("https://")), $"Wallhaven populares: {wh.Count} fondos (paginas: {last})");
+                    var (blue, _) = await Wallpapers.WallhavenAsync(new Wallpapers.WhQuery(Text: "mountain", Color: "0066cc", MinRes: "2560x1440", Cats: "100"), 1, CancellationToken.None);
+                    C(blue.All(i => i.Width >= 2560 && i.Height >= 1440), $"Wallhaven con filtros (montana, azul, 1440p+): {blue.Count} fondos, todos >= 2560x1440");
+                    var th = await Wallpapers.ThumbAsync(gh[0], CancellationToken.None);
+                    C(th is not null && new System.IO.FileInfo(th).Length is > 1000 and < 400_000, "Miniatura reducida de GitHub en cache");
+                    var th2 = await Wallpapers.ThumbAsync(wh[0], CancellationToken.None);
+                    C(th2 is not null, "Miniatura de Wallhaven en cache");
+                    // El mas pequeno de un estilo, para no bajar mucho
+                    var small = gh.First(i => i.Source == "gh");
+                    var file = await Wallpapers.DownloadAsync(small, null, CancellationToken.None);
+                    C(System.IO.File.Exists(file) && Wallpapers.Downloaded().Contains(file), "Descarga completa en Imagenes - RNX Wallpapers: " + System.IO.Path.GetFileName(file));
+                    var mons = Wallpapers.Monitors();
+                    C(mons.Count >= 1, "Monitores: " + string.Join(", ", mons.Select(m => $"{m.Width}x{m.Height}@{m.Left},{m.Top}")));
+                    // Aplicar en el ultimo monitor y restaurar lo que habia
+                    var pos = Wallpapers.Position();
+                    var prev = mons.Select(m => (m.Id, Path: Wallpapers.Current(m.Id))).ToList();
+                    log.AppendLine("antes: " + string.Join(" | ", prev.Select(p => p.Path)));
+                    // Si el fondo actual ya no existe en disco (Windows lo muestra de su copia), no se puede devolver: no tocar nada
+                    if (prev.Any(p => !string.IsNullOrEmpty(p.Path) && !System.IO.File.Exists(p.Path)))
+                        log.AppendLine("(se omite aplicar: el fondo actual ya no esta en disco y no se podria restaurar)");
+                    else
+                    {
+                        var target = mons[^1];
+                        try
+                        {
+                            Wallpapers.Apply(file, target.Id, "fill");
+                            C(string.Equals(Wallpapers.Current(target.Id), file, StringComparison.OrdinalIgnoreCase), "Fondo aplicado solo en el monitor elegido");
+                            if (mons.Count > 1) C(string.Equals(Wallpapers.Current(mons[0].Id), prev[0].Path, StringComparison.OrdinalIgnoreCase), "El otro monitor conserva su fondo");
+                        }
+                        finally
+                        {
+                            foreach (var (id, path) in prev) if (!string.IsNullOrEmpty(path)) try { Wallpapers.Apply(path, id, "fill"); } catch { }
+                            Wallpapers.SetPosition(pos);
+                        }
+                        C(Wallpapers.Position() == pos, "Ajuste original restaurado (" + pos + ")");
+                        C(prev.All(p => string.IsNullOrEmpty(p.Path) || string.Equals(Wallpapers.Current(p.Id), p.Path, StringComparison.OrdinalIgnoreCase)), "Fondos originales restaurados");
+                    }
+                    try { System.IO.File.Delete(file); } catch { }
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "walls.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int swc = Array.FindIndex(e.Args, a => a.Equals("--selftest-wincolors", StringComparison.OrdinalIgnoreCase));
+        if (swc >= 0 && swc + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[swc + 1];
+            System.Threading.Tasks.Task.Run(() =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                static string Snap()
+                {
+                    var sb = new System.Text.StringBuilder();
+                    foreach (var (k, names) in new[] { (@"Control Panel\Colors", new[] { "Hilight", "HotTrackingColor", "MenuHilight" }),
+                                                        (@"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent", new[] { "AccentPalette", "AccentColorMenu", "StartColorMenu" }),
+                                                        (@"Software\Microsoft\Windows\DWM", new[] { "AccentColor", "ColorizationColor", "ColorizationAfterglow" }),
+                                                        (@"Control Panel\Desktop", new[] { "AutoColorization" }) })
+                    {
+                        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(k);
+                        foreach (var n in names)
+                        {
+                            var v = key?.GetValue(n);
+                            sb.Append(n).Append('=').Append(v is byte[] b ? Convert.ToHexString(b) : v?.ToString() ?? "<none>").Append("; ");
+                        }
+                    }
+                    return sb.ToString();
+                }
+                static string UiAccent()
+                {
+                    var psi = new System.Diagnostics.ProcessStartInfo("powershell.exe", "-NoProfile -Command \"[void][Windows.UI.ViewManagement.UISettings,Windows.UI.ViewManagement,ContentType=WindowsRuntime]; (New-Object Windows.UI.ViewManagement.UISettings).GetColorValue(5).ToString()\"")
+                    { RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true };
+                    using var p = System.Diagnostics.Process.Start(psi)!;
+                    var o = p.StandardOutput.ReadToEnd().Trim();
+                    p.WaitForExit();
+                    return o;
+                }
+                [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetSysColor(int i);
+                string Hex(int r) => $"#{r & 0xFF:X2}{r >> 8 & 0xFF:X2}{r >> 16 & 0xFF:X2}";
+                try
+                {
+                    WinColors.TestRoot = dir;
+                    System.IO.Directory.CreateDirectory(dir);
+                    var before = Snap(); var sysBefore = Hex(GetSysColor(13)) + Hex(GetSysColor(26)) + Hex(GetSysColor(29)); var uiBefore = UiAccent();
+                    log.AppendLine("antes: " + before + " sys " + sysBefore + " ui " + uiBefore);
+                    foreach (var pal in new[] { "cobalto", "#3FB950", "ambar", "grafito" })
+                    {
+                        WinColors.Apply(pal);
+                        var (acc, hi, hot, _) = WinColors.For(pal);
+                        System.Threading.Thread.Sleep(800);
+                        var ui = UiAccent();
+                        log.AppendLine($"{pal}: acento {ThemeManager.Hex(acc)} sel {ThemeManager.Hex(hi)} borde {ThemeManager.Hex(hot)} · contraste sel/blanco {ThemeManager.Contrast(hi, System.Windows.Media.Colors.White):0.0}");
+                        C(Hex(GetSysColor(13)) == ThemeManager.Hex(hi) && Hex(GetSysColor(26)) == ThemeManager.Hex(hot) && Hex(GetSysColor(29)) == ThemeManager.Hex(hi), $"{pal}: colores de seleccion aplicados al momento");
+                        C(ui.EndsWith(ThemeManager.Hex(acc)[1..], StringComparison.OrdinalIgnoreCase), $"{pal}: color de enfasis de Windows al momento ({ui})");
+                        C(WinColors.Applied == pal, $"{pal}: queda anotado como aplicado");
+                    }
+                    WinColors.Restore();
+                    System.Threading.Thread.Sleep(800);
+                    var after = Snap(); var sysAfter = Hex(GetSysColor(13)) + Hex(GetSysColor(26)) + Hex(GetSysColor(29)); var uiAfter = UiAccent();
+                    log.AppendLine("despues: " + after + " sys " + sysAfter + " ui " + uiAfter);
+                    C(after == before, "Restaurar deja el registro exactamente como estaba");
+                    C(sysAfter == sysBefore, "Restaurar devuelve los colores de seleccion al momento");
+                    C(uiAfter == uiBefore, "Restaurar devuelve el color de enfasis");
+                    C(WinColors.Applied is null, "Sin copia pendiente tras restaurar");
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "wincolors.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int shp = Array.FindIndex(e.Args, a => a.Equals("--selftest-hudpos", StringComparison.OrdinalIgnoreCase));
         if (shp >= 0 && shp + 1 < e.Args.Length)
         {

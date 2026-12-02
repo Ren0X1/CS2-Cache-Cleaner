@@ -22,7 +22,7 @@ public partial class MainWindow
         if (!_modsHooked)
         {
             _modsHooked = true;
-            App.ClockTick += () => { if (PageMods.Visibility == Visibility.Visible) RenderClockPreview(); };
+            App.ClockTick += () => { if (PageClock.Visibility == Visibility.Visible) RenderClockPreview(); };
             foreach (var tb in new[] { ClockTopBox, ClockBottomBox }) tb.GotFocus += (_, _) => _clockFocus = tb;
             foreach (var tb in new[] { ClockTopBox, ClockBottomBox, ClockTimeBox, ClockDateBox })
             {

@@ -11,11 +11,13 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>RnxCleaner</RootNamespace>
     <AssemblyName>RNX_Cache_Cleaner</AssemblyName>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationManifest Condition="'$(Configuration)' != 'Debug'">app.manifest</ApplicationManifest>
+    <!-- Compilacion de pruebas (Debug): sin pedir administrador, para las capturas y pruebas internas sin UAC -->
+    <ApplicationManifest Condition="'$(Configuration)' == 'Debug'">app.debug.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\rnx.ico</ApplicationIcon>
 
     <!-- Version unica del programa: la lee tambien el workflow de release -->
-    <Version>5.4.3</Version>
+    <Version>5.4.4</Version>
     <Product>RNX Cache Cleaner Pro</Product>
     <Company>RNX Systems</Company>
     <Copyright>Ren0X1</Copyright>
@@ -40,6 +42,7 @@
     <EmbeddedResource Include="Assets\RNX_Performance.power.json" LogicalName="power.RNX_Performance.json" />
     <EmbeddedResource Include="Assets\raton.reg" LogicalName="tools.raton.reg" />
     <EmbeddedResource Include="Assets\logo.bmp" LogicalName="oem.logo.bmp" />
+    <EmbeddedResource Include="..\..\README.md" LogicalName="docs.README.md" />
     <EmbeddedResource Include="Assets\fixStoreIssues.cmd" LogicalName="tools.fixStoreIssues.cmd" />
     <!-- 7-Zip de consola (7zr, dominio publico) para descomprimir el instalador de NVIDIA -->
     <EmbeddedResource Include="Assets\7zr.exe" LogicalName="tools.7zr.exe" />

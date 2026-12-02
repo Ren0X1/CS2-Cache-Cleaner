@@ -62,7 +62,7 @@ public partial class App
         // Digital Vibrance siempre activo mientras RNX este abierta
         StartVibrance();
         ApplyHud();
-        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); }
+        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); }
         if (!SnapMode)
         {
             _ = Task.Run(NvidiaDriver.CleanWork);

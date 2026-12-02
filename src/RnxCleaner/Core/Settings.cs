@@ -53,6 +53,20 @@ public sealed class Settings
     /// <summary>Drivers PC descartados por el usuario ("dev:nombre|etiqueta" o "comp:id|etiqueta"): no vuelven a salir en los analisis.</summary>
     public List<string> PcIgnore { get; set; } = [];
     // Reloj de la barra de tareas (Windows → Mods y arreglos)
+    /// <summary>Llevar el color de la app a Windows (seleccion, recuadro del raton, menus, enfasis).</summary>
+    public bool WinColors { get; set; }
+    // Fondos de pantalla (Personalizacion)
+    public List<Wallpapers.Item> WallFavs { get; set; } = [];
+    public string WallFit { get; set; } = "fill";
+    /// <summary>Monitor donde se aplica ("" = todos). Depende del equipo: no viaja con el backup.</summary>
+    public string WallMonitor { get; set; } = "";
+    public bool WallAuto { get; set; }
+    public int WallAutoMinutes { get; set; } = 60;
+    public int WallAutoNext { get; set; }
+    /// <summary>Spicetify: volver a aplicar solo cuando Spotify se actualice (mientras RNX este abierta).</summary>
+    public bool SpiceAuto { get; set; } = true;
+    /// <summary>Ultima version de Spotify en la que se reaplico automaticamente (para no repetir si falla).</summary>
+    public string SpiceAutoDone { get; set; } = "";
     public bool ClockEnabled { get; set; }
     public string ClockTop { get; set; } = "%time%";
     public string ClockBottom { get; set; } = "%date%";
@@ -149,6 +163,12 @@ public sealed class Settings
         public bool[]? HudRows { get; set; }
         public List<string>? WinTweaks { get; set; }
         public List<string>? PcIgnore { get; set; }
+        public bool? WinColors { get; set; }
+        public List<Wallpapers.Item>? WallFavs { get; set; }
+        public string? WallFit { get; set; }
+        public bool? WallAuto { get; set; }
+        public int? WallAutoMinutes { get; set; }
+        public bool? SpiceAuto { get; set; }
         public bool? ClockEnabled { get; set; }
         public string? ClockTop { get; set; }
         public string? ClockBottom { get; set; }
@@ -169,7 +189,8 @@ public sealed class Settings
         VibrancePrimaryOnly = VibrancePrimaryOnly, VibranceProfiles = VibranceProfiles,
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
-        WinTweaks = WinTweaks, PcIgnore = PcIgnore,
+        WinTweaks = WinTweaks, PcIgnore = PcIgnore, WinColors = WinColors,
+        WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
     }, Json);
@@ -206,6 +227,12 @@ public sealed class Settings
         if (p.HudRows is { Length: 5 } hr) (HudCpu, HudRam, HudGpu, HudFps, HudGraph) = (hr[0], hr[1], hr[2], hr[3], hr[4]);
         if (p.WinTweaks is { } wt) WinTweaks = wt;
         if (p.PcIgnore is { } pi) PcIgnore = pi;
+        if (p.WinColors is { } wc) WinColors = wc;
+        if (p.WallFavs is { } wf) WallFavs = wf;
+        if (p.WallFit is { } wfit) WallFit = wfit;
+        if (p.WallAuto is { } wa) WallAuto = wa;
+        if (p.WallAutoMinutes is { } wam) WallAutoMinutes = wam;
+        if (p.SpiceAuto is { } spa) SpiceAuto = spa;
         if (p.ClockEnabled is { } ce) ClockEnabled = ce;
         if (p.ClockTop is { } ct) ClockTop = ct;
         if (p.ClockBottom is { } cb) ClockBottom = cb;

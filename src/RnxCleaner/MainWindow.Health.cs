@@ -23,6 +23,7 @@ public partial class MainWindow
         App.DiskAlertsChanged += () => Dispatcher.BeginInvoke(() =>
         {
             DiskBadge.Visibility = App.DiskAlerts is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+            UpdateGroupBadges();
             if (App.DiskAlerts is { Count: > 0 } a && IsVisible)
                 ShowToast(T("dh.toast", a[0].Name, T(a[0].Issues[0].Key, a[0].Issues[0].Arg)));
         });

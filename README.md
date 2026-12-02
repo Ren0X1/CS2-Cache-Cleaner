@@ -169,7 +169,7 @@ In **Windows → Mods and fixes**:
 
 ### 🕒 Custom taskbar clock
 
-**Windows → Mods and fixes → Custom taskbar clock** replaces the Windows clock with RNX's: two lines with any time/date format and variables for CPU, GPU, temperatures, VRAM, RAM and network speed, templates, font, size, color and bold, with a live preview. Nothing is injected into Windows: the native clock is hidden with its official *Show time and date in the system tray* setting and RNX draws its clock just left of the tray icons. Clicking it opens the Windows calendar; it hides in fullscreen games; and the Windows clock always comes back when the option is turned off or RNX is closed. Inspired by *Taskbar Clock Customization* for Windhawk by m417z (GPL-3.0), implemented independently.
+**Personalization → Taskbar clock** replaces the Windows clock with RNX's: two lines with any time/date format and variables for CPU, GPU, temperatures, VRAM, RAM and network speed, templates, font, size, color and bold, with a live preview. Nothing is injected into Windows: the native clock is hidden with its official *Show time and date in the system tray* setting and RNX draws its clock just left of the tray icons. Clicking it opens the Windows calendar; it hides in fullscreen games; and the Windows clock always comes back when the option is turned off or RNX is closed. Inspired by *Taskbar Clock Customization* for Windhawk by m417z (GPL-3.0), implemented independently.
 
 ### 🎮 Open NAT for older Call of Duty games
 
@@ -177,7 +177,7 @@ In **Windows → Mods and fixes**:
 
 ### 🔧 PC drivers
 
-**Drivers → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Drivers → NVIDIA driver**.
+**Windows → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Windows → NVIDIA driver**.
 
 ### 🔑 Activation
 
@@ -318,7 +318,15 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## 📜 Changelog
 
-### v5.4.3 (current)
+### v5.4.4 (current)
+- 🧭 **New menu**: **Games** (CS2 with Video, Fonts and Servers in its own drop-down), **Display** (Custom Resolution, Digital Vibrance and HUD), **Windows** (NVIDIA driver, PC drivers and Mods and fixes first; the "New" and "!" badges show on Windows when it is collapsed), **Personalization** and **Settings** (General, Backup, History, Log and What's new). **Custom** is now opened from the Cleanup page
+- 🎨 **App color in Windows** (Personalization → Appearance): optionally applies the RNX color to the Windows accent color and to the selection and highlight colors (files, text, menus, links); turning it off restores exactly what you had. Saved in your settings and in the backup
+- 🖼️ **Wallpapers** (Personalization → Wallpapers): browse **Wallhaven** (safe-for-work only) with search, sort, category, resolution and color filters, and open GitHub **collections that update by themselves** — **Bing daily 4K photos** since 2021, CozyPixels, makccr, ML4W, Wallpaper Bank, Gruvbox, Pop!_OS and elementary — with categories and search. More load as you scroll. Apply to **all screens or one**, choose the fit (fill, fit, stretch, center, span across screens, tile), save **favourites**, see what you downloaded and optionally **change automatically** every X minutes from your favourites while RNX is open
+- 🕒 The **taskbar clock** moves to Personalization → Taskbar clock
+- 🎵 **Spotify · Spicetify** (Windows → Spicetify): install, update, apply, restore or uninstall Spicetify and Marketplace from the app, shows if Spotify updated itself and removed the customization, and can **apply it again automatically** when Spotify updates while RNX is open (nothing is scheduled in Windows). Commands always run as your normal user, never as administrator. Block or allow Spotify updates
+- 📜 **What's new** (Settings → What's new): the changelog of every version inside the app, including versions you have not installed yet
+
+### v5.4.3
 - 🖥️ **HUD monitor**: choose which screen the HUD is shown on (HUD tab → Position); dragging it to another screen also selects that screen
 - 🐛 **HUD position is kept**: changing the size, locking/unlocking or restarting RNX no longer resets the position or moves the HUD to the main screen; position and monitor are saved in your settings (and in the Drive backup)
 - 🎨 The HUD now uses the app color, including a **custom color**: in the RNX panel and Mixed designs (they fell back to amber) and, new, in the **Classic** design for the FPS rows and the frametime graph (CPU, GPU and RAM keep their own colors)
