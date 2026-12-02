@@ -14,3 +14,7 @@ src/RnxCleaner/Assets/activation.secret
 # Restos de la version .bat (ya no se versionan)
 RNX_Cleaner.log
 backups/
+
+# Local: scripts y capturas de Claude, propuestas de diseño
+.claude/
+design/
