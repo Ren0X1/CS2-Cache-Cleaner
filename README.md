@@ -324,7 +324,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.4.7 (current)
+### v5.4.8 (current)
+- 🎵 **Spicetify Marketplace themes**: installing Spicetify or the Marketplace from RNX now always sets the `marketplace` theme, so themes can be installed from the Marketplace right away (before, if another theme was set, the Marketplace asked to set `current_theme` to `marketplace` by hand)
+
+### v5.4.7
 - 📲 **RNX Drop** (Windows → Phone to PC): send photos, videos and files from an iPhone or Android to the PC over Wi-Fi by scanning a QR code with the phone camera, with no app, cables or cloud. It integrates [WinDrop](https://github.com/Ren0X1/WinDrop) with a built-in server (no Python needed) and a new phone page in the app colour and the phone's language: a progress ring with speed and time left, **Photos & videos** and **Files** buttons, a list with thumbnails and **Retry** for files that failed. Files keep their original date, are never overwritten or left half-written, and each session uses a new key; the firewall port is opened for the local network only while receiving is on
 - 🎨 **App icon on the taskbar**: it now follows the app colour when RNX is opened from a shortcut (the installed version), not only from the exe
 

@@ -182,11 +182,9 @@ public static class Spicetify
         await File.WriteAllBytesAsync(Path.Combine(theme, "color.ini"),
             await Http.GetByteArrayAsync("https://raw.githubusercontent.com/spicetify/marketplace/main/resources/color.ini", ct), ct);
 
-        var cur = (await RunAsync(ct, "config current_theme")).Output.Trim().Split('\n').LastOrDefault()?.Trim() ?? "";
-        var cmds = new List<string> { "config custom_apps spicetify-marketplace- -q", "config custom_apps marketplace", "config inject_css 1 replace_colors 1" };
-        if (cur.Length == 0 || cur.Equals("marketplace", StringComparison.OrdinalIgnoreCase) || cur.Equals("SpicetifyDefault", StringComparison.OrdinalIgnoreCase))
-            cmds.Add("config current_theme marketplace");
-        await RunAsync(ct, cmds.ToArray());
+        // El tema "marketplace" siempre: sin el, el Marketplace no deja instalar temas ("establece current_theme ... como 'marketplace'").
+        // Los temas que ya tuviera se pueden volver a poner desde el propio Marketplace.
+        await RunAsync(ct, "config custom_apps spicetify-marketplace- -q", "config custom_apps marketplace", "config inject_css 1 replace_colors 1", "config current_theme marketplace");
         Logger.Ok(T("lg.spice.market"));
     }
 
