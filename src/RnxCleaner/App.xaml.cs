@@ -426,6 +426,11 @@ public partial class App : Application
                     var be = await Updater.CheckAsync(true, CancellationToken.None);
                     log.AppendLine($"GitHub real: actual {Updater.Current}, normal {st?.Tag ?? "al dia"}, beta {be?.Tag ?? "al dia"}");
                     C(st is null || !st.Beta, "GitHub real: el canal normal no trae betas");
+                    var ws = await Updater.CheckWebAsync(false, V("5.4.0"), CancellationToken.None);
+                    var wb = await Updater.CheckWebAsync(true, V("5.4.0"), CancellationToken.None);
+                    C(ws is { Beta: false, MsiSize: > 1_000_000, ExeSize: > 1_000_000 }, $"Sin la API, normal: {ws?.Tag} ({ws?.MsiSize} bytes)");
+                    C(wb is { MsiSize: > 1_000_000, ExeSize: > 1_000_000 } && wb.Version.CompareTo(ws!.Version) >= 0, $"Sin la API, beta: {wb?.Tag} ({wb?.MsiSize} bytes)");
+                    C(await Updater.CheckWebAsync(true, wb!.Version, CancellationToken.None) is null, "Sin la API, con la ultima: al dia");
                     var (entries, online) = await Changelog.LoadAsync(true, CancellationToken.None);
                     C(online && entries.Count > 0, $"Novedades en canal beta sin rama beta: usa main ({entries.FirstOrDefault()?.Title})");
                 }

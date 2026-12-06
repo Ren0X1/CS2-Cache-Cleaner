@@ -53,8 +53,46 @@ public static partial class Updater
     {
         using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases{(beta ? "?per_page=20" : "/latest")}");
         using var resp = await Http.SendAsync(req, ct);
-        if (!resp.IsSuccessStatusCode) return null;
-        return Pick(await resp.Content.ReadAsStringAsync(ct), Current);
+        if (resp.IsSuccessStatusCode) return Pick(await resp.Content.ReadAsStringAsync(ct), Current);
+        // Lo normal aqui es el limite de 60 consultas por hora y conexion. "No se sabe" no es "al dia": se mira en la web
+        Logger.Detail($"UPDATE: GitHub API {(int)resp.StatusCode}");
+        return await CheckWebAsync(beta, Current, ct);
+    }
+
+    [GeneratedRegex(@"/releases/tag/(v\d+\.\d+\.\d+(?:-preview\.\d+)?)(?![\w.\-])")]
+    private static partial Regex TagRx();
+
+    /// <summary>La misma busqueda en la web de GitHub, sin limite por hora (no trae las novedades ni el sha256). Lanza si tampoco responde.</summary>
+    internal static async Task<UpdateInfo?> CheckWebAsync(bool beta, AppVer current, CancellationToken ct)
+    {
+        const string web = $"https://github.com/{Repo}/releases";
+        async Task<HttpResponseMessage> Get(HttpMethod m, string url)
+        {
+            using var rq = new HttpRequestMessage(m, url);
+            rq.Headers.Accept.ParseAdd("*/*");
+            return await Http.SendAsync(rq, HttpCompletionOption.ResponseHeadersRead, ct);
+        }
+        // "latest" lleva a la ultima final; el canal de noticias las lista todas, tambien las de prueba
+        using var r = await Get(HttpMethod.Get, beta ? web + ".atom" : web + "/latest");
+        r.EnsureSuccessStatusCode();
+        var text = beta ? await r.Content.ReadAsStringAsync(ct) : r.RequestMessage!.RequestUri!.AbsoluteUri;
+        var tags = TagRx().Matches(text).Select(m => m.Groups[1].Value).Distinct().ToList();
+        if (tags.Count == 0) throw new HttpRequestException("GitHub: no releases found");
+
+        foreach (var (tag, ver) in tags.Select(t => (t, AppVer.Parse(t)!)).Where(t => t.Item2.CompareTo(current) > 0).OrderByDescending(t => t.Item2))
+        {
+            async Task<(string? Url, long Size)> File(string name)
+            {
+                var url = $"{web}/download/{tag}/{name}";
+                using var f = await Get(HttpMethod.Head, url);
+                return f.IsSuccessStatusCode ? (url, f.Content.Headers.ContentLength ?? 0) : (null, 0);
+            }
+            var msi = await File($"RNX_Cache_Cleaner_{ver}.msi");
+            var exe = await File("RNX_Cache_Cleaner.exe");
+            if (msi.Url is null && exe.Url is null) continue;   // release a medio publicar
+            return new UpdateInfo(ver, tag, $"{web}/tag/{tag}", "", msi.Url, msi.Size, null, exe.Url, exe.Size, null, ver.Preview is not null);
+        }
+        return null;
     }
 
     /// <summary>La release mas nueva que "current" de la respuesta de GitHub (una release o una lista).</summary>

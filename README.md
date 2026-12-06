@@ -325,13 +325,14 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.5.1 (beta)
+### v5.5.1 (current)
 - 🌐 **P2P rooms**: new **Games → P2P** page to play over a local network with friends from different homes. Create a room with a password and each member gets an address like `10.77.2.3` (room 2, member 3). A map shows who is connected, their ping and whether the connection is direct or goes through another member
 - 🔒 Traffic is encrypted and goes between the members' PCs, not through the RNX server. The password never leaves your PC, and shared folders and remote desktop are blocked for the room
 - ⏱️ Rooms are deleted after 24 hours. At least one member needs a router that accepts connections (RNX opens the port by itself with UPnP and closes it when you leave; if it fails, the **Fix** button tries again and tells you the reason)
 - 🎮 In the game, connect to the IP address of the member hosting the match: LAN games are not always listed automatically
+- 🔄 Update check: when GitHub limits the queries, RNX uses a second source instead of saying it is up to date
 
-### v5.5.0 (current)
+### v5.5.0
 - 🧪 **Update channels**: in **Settings → Updates** choose **Normal** (finished versions only) or **Beta** (also test versions, numbered like `5.5.1-preview.2612062110`). On Beta you also move to each finished version as soon as it is released
 - 👤 **Username**: RNX now asks for a username, both when activating and on PCs that were already activated. It can be changed in **Settings**. If there is no connection, it is saved and registered later
 - 🌐 **Online service**: usernames are stored on an RNX server (Supabase), and the app makes a minimal request every 3 hours to keep it running. Details in the privacy policy; the server SQL is in the `supabase` folder
