@@ -318,13 +318,19 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 ## ⚖️ License
 
-RNX Cache Cleaner is free software under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify it, and any distributed modified version must also be released under GPL-3.0 with its source code. Bundled third-party tools and fonts keep their own licenses (see Credits).
+RNX Cache Cleaner is free software under the [GNU General Public License v3.0](LICENSE): you can use, study, share and modify it, and any distributed modified version must also be released under GPL-3.0 with its source code. **Any copy, modified version or work based on it must credit the original project**, as set out in [NOTICE](NOTICE) (GPL section 7(b)). The server SQL is in [supabase](supabase). Bundled third-party tools and fonts keep their own licenses (see Credits).
 
 ---
 
 ## 📜 Changelog
 
-### v5.4.8 (current)
+### v5.5.0 (current)
+- 🧪 **Update channels**: in **Settings → Updates** choose **Normal** (finished versions only) or **Beta** (also test versions, numbered like `5.5.1-preview.2612062110`). On Beta you also move to each finished version as soon as it is released
+- 👤 **Username**: RNX now asks for a username, both when activating and on PCs that were already activated. It can be changed in **Settings**. If there is no connection, it is saved and registered later
+- 🌐 **Online service**: usernames are stored on an RNX server (Supabase), and the app makes a minimal request every 3 hours to keep it running. Details in the privacy policy; the server SQL is in the `supabase` folder
+- 🐛 In the activation window, pressing **Enter** now activates
+
+### v5.4.8
 - 🎵 **Spicetify Marketplace themes**: installing Spicetify or the Marketplace from RNX now always sets the `marketplace` theme, so themes can be installed from the Marketplace right away (before, if another theme was set, the Marketplace asked to set `current_theme` to `marketplace` by hand)
 
 ### v5.4.7

@@ -35,7 +35,7 @@ public partial class MainWindow
         ChangelogHost.Children.Add(new TextBlock { Text = T("ch.loading"), Style = (Style)FindResource("Sub") });
         try
         {
-            var (entries, online) = await Changelog.LoadAsync(CancellationToken.None);
+            var (entries, online) = await Changelog.LoadAsync(_settings.UpdateBeta, CancellationToken.None);
             _chEntries = entries;
             _chShown = 0;
             ChangelogHost.Children.Clear();
@@ -45,8 +45,8 @@ public partial class MainWindow
             gh.Click += (_, _) => { try { Process.Start(new ProcessStartInfo(Changelog.Page) { UseShellExecute = true }); } catch { } };
             DockPanel.SetDock(gh, Dock.Right);
             top.Children.Add(gh);
-            var newer = entries.Count(e => e.Version > Updater.Current);
-            var state = newer > 0 ? T("ch.newer", newer) : T("ch.uptodate", Updater.Current.ToString(3));
+            var newer = entries.Count(e => e.Version > Updater.Current.Number);
+            var state = newer > 0 ? T("ch.newer", newer) : T("ch.uptodate", Updater.Current);
             if (!online) state += "  ·  " + T("ch.offline");
             var st = new TextBlock { Text = state, Style = (Style)FindResource("Sub"), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
             if (newer > 0) st.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
@@ -87,13 +87,13 @@ public partial class MainWindow
         var sp = new StackPanel();
         var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
         head.Children.Add(new TextBlock { Text = e.Title, Style = (Style)FindResource("H2"), FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
-        string? badge = e.Version == Updater.Current ? T("ch.installed") : e.Version > Updater.Current ? T("ch.new") : null;
+        string? badge = e.Version == Updater.Current.Number ? T("ch.installed") : e.Version > Updater.Current.Number ? T("ch.new") : null;
         if (badge is not null)
         {
             var b = new Border { CornerRadius = new CornerRadius(9), Padding = new Thickness(9, 2, 9, 3), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            b.SetResourceReference(Border.BackgroundProperty, e.Version > Updater.Current ? "Accent" : "Line2");
+            b.SetResourceReference(Border.BackgroundProperty, e.Version > Updater.Current.Number ? "Accent" : "Line2");
             var bt = new TextBlock { Text = badge, FontSize = 11.5, FontWeight = FontWeights.SemiBold };
-            if (e.Version > Updater.Current) bt.Foreground = Brushes.Black; else bt.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+            if (e.Version > Updater.Current.Number) bt.Foreground = Brushes.Black; else bt.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
             b.Child = bt;
             head.Children.Add(b);
         }

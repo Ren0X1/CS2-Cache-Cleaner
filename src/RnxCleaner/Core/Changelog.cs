@@ -11,7 +11,7 @@ namespace RnxCleaner.Core;
 /// </summary>
 public static class Changelog
 {
-    public const string Url = "https://raw.githubusercontent.com/Ren0X1/CS2-Cache-Cleaner/main/README.md";
+    private static string Url(string branch) => $"https://raw.githubusercontent.com/Ren0X1/CS2-Cache-Cleaner/{branch}/README.md";
     public const string Page = "https://github.com/Ren0X1/CS2-Cache-Cleaner#-changelog";
 
     public sealed record Entry(Version Version, string Title, List<string> Lines);
@@ -19,14 +19,24 @@ public static class Changelog
     private static string Cache => Path.Combine(AppPaths.Root, "changelog.md");
 
     /// <summary>Devuelve las entradas (la mas nueva primero) y si vienen de internet.</summary>
-    public static async Task<(List<Entry> Entries, bool Online)> LoadAsync(CancellationToken ct)
+    public static async Task<(List<Entry> Entries, bool Online)> LoadAsync(bool beta, CancellationToken ct)
     {
         string? md = null; bool online = false;
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("RNX-Cache-Cleaner/" + Updater.Current);
-            md = await http.GetStringAsync(Url, ct);
+            md = await http.GetStringAsync(Url("main"), ct);
+            if (beta)
+            {
+                // Las betas se preparan en la rama "beta": si va por delante de main, se ensena la suya
+                try
+                {
+                    var b = await http.GetStringAsync(Url("beta"), ct);
+                    if (Top(b) > Top(md)) md = b;
+                }
+                catch (HttpRequestException) { }   // sin rama beta: no hay ninguna en marcha
+            }
             online = true;
             try { Directory.CreateDirectory(AppPaths.Root); await File.WriteAllTextAsync(Cache, md, ct); } catch { }
         }
@@ -40,6 +50,8 @@ public static class Changelog
         if (list.Count == 0 && !online) list = Parse(Embedded() ?? "");
         return (list, online);
     }
+
+    private static Version Top(string md) => Parse(md).Select(e => e.Version).DefaultIfEmpty(new Version(0, 0, 0)).Max()!;
 
     private static string? Embedded()
     {

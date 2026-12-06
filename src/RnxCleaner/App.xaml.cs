@@ -71,6 +71,7 @@ public partial class App : Application
             ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
             Window aw = sna + 2 < e.Args.Length && e.Args[sna + 2] == "picker"
                 ? new ColorPickerWindow(System.Windows.Media.Color.FromRgb(0xB1, 0x74, 0xF7), _ => { })
+                : sna + 2 < e.Args.Length && e.Args[sna + 2] == "user" ? new UserWindow()
                 : new ActivationWindow();
             aw.ShowActivated = false; aw.WindowStartupLocation = WindowStartupLocation.Manual; aw.Left = -20000; aw.Top = -20000;
             aw.Show();
@@ -234,6 +235,92 @@ public partial class App : Application
                 log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
                 System.IO.Directory.CreateDirectory(dir);
                 System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "lockfix.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int sus = Array.FindIndex(e.Args, a => a.Equals("--selftest-user", StringComparison.OrdinalIgnoreCase));
+        if (sus >= 0 && sus + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var outFile = e.Args[sus + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                void C(bool c, string w) => log.AppendLine((c ? "OK   " : "FALLO ") + w);
+                string[] vals = ["User", "UserToken", "UserPending"];
+                var saved = vals.Select(UserAccount.Read).ToArray();
+                try
+                {
+                    foreach (var v in vals) UserAccount.Write(v, null);
+                    C(!UserAccount.Exists, "Sin nombre: se pide");
+                    C(!UserAccount.IsValid("ab") && !UserAccount.IsValid("a b c") && !UserAccount.IsValid("abc\n") && UserAccount.IsValid("Ren0X1"), "Reglas del nombre");
+                    var n = "zz_" + Guid.NewGuid().ToString("N")[..10];
+                    C(await UserAccount.SetAsync(n) == UserAccount.Result.Ok && UserAccount.Name == n && !UserAccount.Pending, "Registro en el servidor");
+                    C(await UserAccount.SetAsync(n + "b") == UserAccount.Result.Ok && UserAccount.Name == n + "b", "Cambio de nombre");
+                    UserAccount.Write("UserToken", null); UserAccount.Write("User", null);
+                    C(await UserAccount.SetAsync(n + "B") == UserAccount.Result.Taken && !UserAccount.Exists, "Otro PC con el mismo nombre: ocupado y no se guarda");
+                    UserAccount.Write("User", n + "b"); UserAccount.Write("UserPending", "1");
+                    await UserAccount.CompletePendingAsync();
+                    C(!UserAccount.Exists && !UserAccount.Pending, "Pendiente sin conexion que resulta ocupado: se vuelve a pedir");
+                    UserAccount.Write("User", n + "c"); UserAccount.Write("UserPending", "1");
+                    await UserAccount.CompletePendingAsync();
+                    C(UserAccount.Name == n + "c" && !UserAccount.Pending, "Pendiente libre: queda registrado");
+                    C(await Cloud.PingAsync(), "Consulta de mantenimiento");
+                }
+                catch (Exception ex) { C(false, ex.ToString()); }
+                finally { for (int i = 0; i < vals.Length; i++) UserAccount.Write(vals[i], saved[i]); }
+                C(vals.Select(UserAccount.Read).SequenceEqual(saved), "Registro de Windows restaurado");
+                System.IO.File.WriteAllText(outFile, log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int sup = Array.FindIndex(e.Args, a => a.Equals("--selftest-updates", StringComparison.OrdinalIgnoreCase));
+        if (sup >= 0 && sup + 1 < e.Args.Length)
+        {
+            // Canales de actualizacion: eleccion de version con respuestas simuladas y una consulta real (solo lectura)
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var outFile = e.Args[sup + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                static string R(string v, bool pre, bool draft = false, bool assets = true) => System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    tag_name = "v" + v, html_url = "x", body = "", prerelease = pre, draft,
+                    assets = assets ? new[] { new { name = "RNX_Cache_Cleaner.exe", browser_download_url = "x", size = 1 } } : [],
+                });
+                try
+                {
+                    AppVer V(string v) => AppVer.Parse(v)!;
+                    string P1 = "5.5.1-preview.2612062110", P2 = "5.5.1-preview.2612070900";
+                    var cur = V("5.5.0");
+                    var u = Updater.Pick("[" + R(P2, true) + "," + R(P1, true) + "," + R("5.5.0", false) + "]", cur);
+                    C(u?.Tag == "v" + P2 && u.Beta, "Beta: elige la preview mas reciente");
+                    C(Updater.Pick("[" + R(P2, true) + "," + R(P1, true) + "]", V(P1))?.Tag == "v" + P2, "Beta: de una preview a otra mas nueva");
+                    C(Updater.Pick("[" + R(P2, true) + "," + R(P1, true) + "]", V(P2)) is null, "Beta: con la ultima preview esta al dia");
+                    u = Updater.Pick("[" + R(P2, true) + "," + R("5.5.1", false) + "]", V(P2));
+                    C(u?.Tag == "v5.5.1" && !u.Beta, "Beta: cuando la 5.5.1 sale de beta, se pasa a la final");
+                    C(Updater.Pick("[" + R(P2, true) + "," + R("5.6.0", false) + "]", V(P1))?.Tag == "v5.6.0", "Beta: una estable mas nueva gana a la preview");
+                    C(Updater.Pick("[" + R(P2, true) + "," + R("5.5.1", false) + "]", V("5.5.1")) is null, "Con la final no se vuelve a la preview");
+                    C(Updater.Pick(R("5.5.0", false), V(P1)) is null, "Normal viniendo de una preview: no baja de version");
+                    C(Updater.Pick(R("5.5.1", false), V(P1))?.Tag == "v5.5.1", "Normal viniendo de una preview: ofrece la final");
+                    C(V(P1).ToString() == P1 && V("v5.5.0").ToString() == "5.5.0" && V("5.5.0+abc123").ToString() == "5.5.0", "Lectura y escritura de versiones");
+                    C(Updater.Pick("[" + R("9.0.0", false, draft: true) + "," + R("8.0.0", false, assets: false) + "]", cur) is null, "Ignora borradores y releases sin archivos");
+                    var st = await Updater.CheckAsync(false, CancellationToken.None);
+                    var be = await Updater.CheckAsync(true, CancellationToken.None);
+                    log.AppendLine($"GitHub real: actual {Updater.Current}, normal {st?.Tag ?? "al dia"}, beta {be?.Tag ?? "al dia"}");
+                    C(st is null || !st.Beta, "GitHub real: el canal normal no trae betas");
+                    var (entries, online) = await Changelog.LoadAsync(true, CancellationToken.None);
+                    C(online && entries.Count > 0, $"Novedades en canal beta sin rama beta: usa main ({entries.FirstOrDefault()?.Title})");
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(outFile, log.ToString());
             }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
             return;
         }
@@ -766,6 +853,17 @@ public partial class App : Application
             ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (new ActivationWindow().ShowDialog() != true) { Shutdown(); return; }
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+        }
+
+        // Nombre de usuario obligatorio, tambien en los PCs que ya estaban activados. Con Windows (/bandeja) y en los
+        // modos automaticos no se interrumpe: se pide al abrir la ventana.
+        if (auto is null && !trayStart && !UserAccount.Exists)
+        {
+            Loc.Set(Shared.Language);
+            ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            if (!EnsureUser()) { Shutdown(); return; }
             ShutdownMode = ShutdownMode.OnMainWindowClose;
         }
 

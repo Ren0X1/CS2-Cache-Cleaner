@@ -52,7 +52,7 @@ public sealed class ActivationWindow : Window
         _code.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
         _code.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
         _code.TextChanged += (_, _) => { _go!.IsEnabled = Digits.Length == 6 && Activation.LockSeconds == 0; _msg!.Text = ""; };
-        _code.KeyDown += (_, e) => { if (e.Key == Key.Enter && _go!.IsEnabled) Activate(); };
+        _code.KeyDown += (_, e) => { if (e.Key == Key.Enter && _go!.IsEnabled) TryActivate(); };
         DataObject.AddPastingHandler(_code, (_, e) =>
         {
             if (e.DataObject.GetData(DataFormats.UnicodeText) is string t) { e.CancelCommand(); _code.Text = new string(t.Where(char.IsDigit).Take(6).ToArray()); _code.CaretIndex = _code.Text.Length; }

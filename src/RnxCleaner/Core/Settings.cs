@@ -119,6 +119,9 @@ public sealed class Settings
     public string Palette { get; set; } = "ambar";
     public string ThemeMode { get; set; } = "system";
 
+    /// <summary>Canal de actualizaciones: false = normal (solo versiones finales), true = beta (tambien las de prueba).</summary>
+    public bool UpdateBeta { get; set; }
+
     /// <summary>false hasta que el usuario pasa la pantalla de primer arranque.</summary>
     public bool FirstRunDone { get; set; }
 
@@ -149,6 +152,7 @@ public sealed class Settings
         public string? Language { get; set; }
         public string? Palette { get; set; }
         public string? ThemeMode { get; set; }
+        public bool? UpdateBeta { get; set; }
         public string? LastMode { get; set; }
         public bool? BackupToDrive { get; set; }
         public string? DriveFolder { get; set; }
@@ -200,7 +204,7 @@ public sealed class Settings
 
     public string ExportPortable() => JsonSerializer.Serialize(new Portable
     {
-        Language = Language, Palette = Palette, ThemeMode = ThemeMode, LastMode = LastMode,
+        Language = Language, Palette = Palette, ThemeMode = ThemeMode, UpdateBeta = UpdateBeta, LastMode = LastMode,
         BackupToDrive = BackupToDrive, DriveFolder = DriveFolder, BackupMaxMB = BackupMaxMB,
         BackupExclude = BackupExclude, CustomSelection = CustomSelection, RestorePoint = RestorePoint,
         FontSize = FontSize, VibranceEnabled = VibranceEnabled, VibranceDefault = VibranceDefault,
@@ -220,6 +224,7 @@ public sealed class Settings
         if (p.Language is { } l) Language = l;
         if (p.Palette is { } pa) Palette = pa;
         if (p.ThemeMode is { } tm) ThemeMode = tm;
+        if (p.UpdateBeta is { } ub) UpdateBeta = ub;
         if (p.LastMode is { } lm) LastMode = lm;
         if (p.BackupToDrive is { } bd) BackupToDrive = bd;
         if (p.DriveFolder is { } df) DriveFolder = df;

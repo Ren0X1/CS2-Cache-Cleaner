@@ -12,9 +12,9 @@ using static RnxCleaner.Core.Loc;
 
 namespace RnxCleaner.Core;
 
-public sealed record UpdateInfo(Version Version, string Tag, string PageUrl, string Notes,
+public sealed record UpdateInfo(AppVer Version, string Tag, string PageUrl, string Notes,
                                 string? MsiUrl, long MsiSize, string? MsiSha256,
-                                string? ExeUrl, long ExeSize, string? ExeSha256);
+                                string? ExeUrl, long ExeSize, string? ExeSha256, bool Beta);
 
 /// <summary>
 /// Autoactualizacion desde las releases de GitHub.
@@ -32,7 +32,7 @@ public static partial class Updater
 {
     private const string Repo = "Ren0X1/CS2-Cache-Cleaner";
 
-    public static Version Current { get; } = Normalize(Assembly.GetExecutingAssembly().GetName().Version ?? new Version(0, 0, 0));
+    public static AppVer Current { get; } = AppVer.Running();
 
     private static readonly HttpClient Http = CreateClient();
 
@@ -44,26 +44,32 @@ public static partial class Updater
         return h;
     }
 
-    private static Version Normalize(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
-
-    [GeneratedRegex(@"(\d+)\.(\d+)(?:\.(\d+))?")]
-    private static partial Regex VersionRx();
-
-    /// <summary>Devuelve la release si es mas nueva que la que esta corriendo; null si no hay nada nuevo.</summary>
-    public static async Task<UpdateInfo?> CheckAsync(CancellationToken ct)
+    /// <summary>
+    /// Devuelve la release si es mas nueva que la que esta corriendo; null si no hay nada nuevo.
+    /// Canal normal: la ultima release final (GitHub deja fuera las pre-releases). Canal beta: la version mas alta
+    /// de todas, final o de prueba: quien esta en una preview recibe la final en cuanto sale (ver AppVer).
+    /// </summary>
+    public static async Task<UpdateInfo?> CheckAsync(bool beta, CancellationToken ct)
     {
-        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases/latest");
+        using var req = new HttpRequestMessage(HttpMethod.Get, $"https://api.github.com/repos/{Repo}/releases{(beta ? "?per_page=20" : "/latest")}");
         using var resp = await Http.SendAsync(req, ct);
         if (!resp.IsSuccessStatusCode) return null;
-        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-        var root = doc.RootElement;
+        return Pick(await resp.Content.ReadAsStringAsync(ct), Current);
+    }
 
+    /// <summary>La release mas nueva que "current" de la respuesta de GitHub (una release o una lista).</summary>
+    internal static UpdateInfo? Pick(string json, AppVer current)
+    {
+        using var doc = JsonDocument.Parse(json);
+        var all = doc.RootElement.ValueKind == JsonValueKind.Array ? doc.RootElement.EnumerateArray().ToList() : [doc.RootElement];
+        return all.Select(r => Read(r, current)).Where(u => u is not null).MaxBy(u => u!.Version);
+    }
+
+    private static UpdateInfo? Read(JsonElement root, AppVer current)
+    {
+        if (root.TryGetProperty("draft", out var dr) && dr.GetBoolean()) return null;
         var tag = root.GetProperty("tag_name").GetString() ?? "";
-        var m = VersionRx().Match(tag);
-        if (!m.Success) return null;
-        var latest = new Version(int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value),
-                                 m.Groups[3].Success ? int.Parse(m.Groups[3].Value) : 0);
-        if (latest <= Current) return null;
+        if (AppVer.Parse(tag) is not { } latest || latest.CompareTo(current) <= 0) return null;
 
         string? msiUrl = null, exeUrl = null, msiSha = null, exeSha = null;
         long msiSize = 0, exeSize = 0;
@@ -78,9 +84,11 @@ public static partial class Updater
             if (name.EndsWith(".msi", StringComparison.OrdinalIgnoreCase)) { msiUrl = url; msiSize = size; msiSha = sha; }
             else if (name.Equals("RNX_Cache_Cleaner.exe", StringComparison.OrdinalIgnoreCase)) { exeUrl = url; exeSize = size; exeSha = sha; }
         }
+        if (msiUrl is null && exeUrl is null) return null;   // release a medio publicar
         return new UpdateInfo(latest, tag, root.GetProperty("html_url").GetString() ?? "",
             root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "",
-            msiUrl, msiSize, msiSha, exeUrl, exeSize, exeSha);
+            msiUrl, msiSize, msiSha, exeUrl, exeSize, exeSha,
+            root.TryGetProperty("prerelease", out var pre) && pre.GetBoolean());
     }
 
     /// <summary>

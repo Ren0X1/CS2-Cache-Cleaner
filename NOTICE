@@ -1,0 +1,21 @@
+RNX Cache Cleaner
+Copyright (C) 2025-2026 Ren0X1 (RNX Systems)
+https://github.com/Ren0X1/CS2-Cache-Cleaner
+
+This program is licensed under the GNU General Public License, version 3 (see LICENSE).
+
+Additional terms under section 7(b) of the GNU GPL version 3:
+
+If you convey this program, a modified version of it, or a work based on any part of it
+(including the SQL in the "supabase" folder), you must preserve this attribution. It must
+appear, legibly, both
+
+  1. in this NOTICE file or an equivalent file distributed with the work, and
+  2. in the Appropriate Legal Notices displayed by the work, if it has a user interface
+     (for example, its "About" or credits section),
+
+with at least this text:
+
+  "Based on RNX Cache Cleaner by Ren0X1 - https://github.com/Ren0X1/CS2-Cache-Cleaner"
+
+Modified versions must be marked as changed and must not be presented as the original.

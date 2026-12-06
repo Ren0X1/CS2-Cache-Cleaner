@@ -1327,8 +1327,15 @@ public partial class MainWindow : Window
         UpdateNotesBox.Visibility = notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void UserChange_Click(object sender, RoutedEventArgs e)
+    {
+        new UserWindow { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
+        RenderSettings();
+    }
+
     private void RenderSettings()
     {
+        SetUser.Text = UserAccount.Name is not { } user ? "-" : UserAccount.Pending ? T("usr.pending", user) : user;
         bool customReg = !string.IsNullOrWhiteSpace(_settings.RegPath);
         RegState.Text = customReg ? T("set.custom", Path.GetFileName(_settings.RegPath)) : T("set.reg.default");
         RegState.ToolTip = customReg ? _settings.RegPath : null;
@@ -1338,6 +1345,16 @@ public partial class MainWindow : Window
         WinColorsToggle.IsChecked = _settings.WinColors;
         AutostartToggle.IsChecked = _settings.Autostart && Scheduler.AutostartExists();
         RenderSchedule();
+
+        SetChannel.Children.Clear();
+        foreach (var beta in new[] { false, true })
+        {
+            var rb = new RadioButton { Style = (Style)FindResource("SegItem"), Content = T(beta ? "set.upd.beta" : "set.upd.stable"), IsChecked = beta == _settings.UpdateBeta, GroupName = "setchannel" };
+            var b = beta;
+            rb.Click += (_, _) => SetUpdateChannel(b);
+            SetChannel.Children.Add(rb);
+        }
+        SetChannelSub.Text = T(_settings.UpdateBeta ? "set.upd.beta.sub" : "set.upd.stable.sub");
 
         SetLangs.Children.Clear();
         foreach (var k in Langs)
@@ -1365,6 +1382,19 @@ public partial class MainWindow : Window
             rb.Click += (_, _) => SetThemeMode(mode);
             SetLooks.Children.Add(rb);
         }
+    }
+
+    private async void SetUpdateChannel(bool beta)
+    {
+        if (beta == _settings.UpdateBeta) return;
+        _settings.UpdateBeta = beta;
+        _settings.Save();
+        Logger.Info(T("lg.upd.channel", T(beta ? "set.upd.beta" : "set.upd.stable")));
+        // El aviso que hubiera era del otro canal
+        _update = null;
+        UpdateBanner.Visibility = Visibility.Collapsed;
+        RenderSettings();
+        await CheckUpdatesAsync(silent: false);
     }
 
     private string? PickFile(string filter, string? current)
@@ -1690,13 +1720,16 @@ public partial class MainWindow : Window
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            _update = await Updater.CheckAsync(cts.Token);
+            bool beta = _settings.UpdateBeta;
+            var found = await Updater.CheckAsync(beta, cts.Token);
+            if (beta != _settings.UpdateBeta) return;   // se cambio de canal mientras se miraba
+            _update = found;
             if (_update is null)
             {
                 if (!silent) ShowToast(T("toast.upToDate", Updater.Current));
                 return;
             }
-            UpdateTitle.Text = T("upd.title", _update.Version);
+            UpdateTitle.Text = T("upd.title", _update.Version) + (_update.Beta ? " · " + T("set.upd.beta") : "");
             UpdateSub.Text = T("upd.sub", Updater.Current);
             ShowUpdateNotes(Updater.WhatsNew(_update.Notes));
             UpdateBar.Visibility = Visibility.Collapsed;

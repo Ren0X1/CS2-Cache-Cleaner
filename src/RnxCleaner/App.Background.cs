@@ -67,6 +67,7 @@ public partial class App
         {
             _ = Task.Run(NvidiaDriver.CleanWork);
             WatchNvidiaDriver();
+            KeepCloudAlive();
         }
     }
 
@@ -95,6 +96,22 @@ public partial class App
         var bad = disks.Where(d => d.Issues.Count > 0).ToList();
         DiskAlerts = bad.Count > 0 ? bad : null;
         DiskAlertsChanged?.Invoke();
+    }
+
+    // ---- Servidor de RNX: una consulta minima cada 3 h mientras RNX este abierta (el plan gratuito se pausa sin uso)
+    private static async void KeepCloudAlive()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(20));
+        while (!Exiting)
+        {
+            try
+            {
+                await Cloud.PingAsync();
+                await UserAccount.CompletePendingAsync();
+            }
+            catch (Exception ex) { Logger.Detail("CLOUD: " + ex.Message); }
+            await Task.Delay(TimeSpan.FromHours(3));
+        }
     }
 
     // ---- Aviso de driver nuevo de NVIDIA (solo dentro de la app): al abrir y cada 12 h mientras RNX siga abierta
@@ -178,9 +195,22 @@ public partial class App
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
 
+    private static bool _askingUser;
+
+    /// <summary>El nombre de usuario es obligatorio para abrir la ventana. false si se cierra sin ponerlo.</summary>
+    internal static bool EnsureUser()
+    {
+        if (SnapMode || UserAccount.Exists) return true;
+        if (_askingUser) return false;
+        _askingUser = true;
+        try { return new UserWindow { Topmost = true }.ShowDialog() == true; }
+        finally { _askingUser = false; }
+    }
+
     public static void ShowMain()
     {
         if (Current?.MainWindow is not { } w) return;
+        if (!w.IsVisible && !EnsureUser()) return;
         w.Show();
         bool wasMin = w.WindowState == WindowState.Minimized;
         if (wasMin) w.WindowState = WindowState.Normal;
