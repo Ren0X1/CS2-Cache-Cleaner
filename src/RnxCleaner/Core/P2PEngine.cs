@@ -164,7 +164,8 @@ public sealed partial class P2PEngine : IDisposable
         foreach (var p in _peers.Except(want).ToList()) if (await CliAsync(ct, "connector", "remove", p) is not null) _peers.Remove(p);
     }
 
-    public sealed record Link(string Ip, bool Direct, double? Ms);
+    /// <summary>Via: IP del miembro por el que pasa, si no es directa.</summary>
+    public sealed record Link(string Ip, bool Direct, double? Ms, string? Via = null);
 
     /// <summary>A quien llega este PC ahora mismo. null si el motor no responde.</summary>
     public async Task<List<Link>?> LinksAsync(CancellationToken ct)
@@ -180,7 +181,16 @@ public sealed partial class P2PEngine : IDisposable
                 if (S("cost") == "Local" || S("ipv4").Length == 0) continue;
                 l.Add(new Link(S("ipv4"), S("cost") == "p2p", double.TryParse(S("lat_ms"), NumberStyles.Float, CultureInfo.InvariantCulture, out var ms) ? ms : null));
             }
-            return l;
+            if (l.All(x => x.Direct) || await CliAsync(ct, "-o", "json", "route") is not { } routes) return l;
+            using var r = JsonDocument.Parse(routes);
+            var via = new Dictionary<string, string>();
+            foreach (var e in r.RootElement.EnumerateArray())
+            {
+                // Vienen como 10.77.2.3/24; el motor usa la ruta de menor latencia
+                string S(string n) => e.TryGetProperty(n, out var v) ? v.ToString().Split('/')[0] : "";
+                if (System.Net.IPAddress.TryParse(S("next_hop_ipv4_lat_first"), out var hop)) via[S("ipv4")] = hop.ToString();
+            }
+            return [.. l.Select(x => x.Direct ? x : x with { Via = via.GetValueOrDefault(x.Ip) })];
         }
         catch (JsonException) { return null; }
     }

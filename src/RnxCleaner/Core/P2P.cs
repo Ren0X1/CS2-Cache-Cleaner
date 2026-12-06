@@ -12,10 +12,10 @@ namespace RnxCleaner.Core;
 public static class P2P
 {
     public const string Adapter = "RNX P2P";
-    private const string Rule = "RNX P2P Block";
+    private const string Rule = "RNX P2P Block", RouterRule = "RNX P2P Router";
 
     public enum Phase { Off, Busy, On }
-    public sealed record Member(string Name, string Ip, bool Me, bool Owner, bool Online, bool Linked = false, bool Direct = false, double? Ms = null);
+    public sealed record Member(string Name, string Ip, bool Me, bool Owner, bool Online, bool Linked = false, bool Direct = false, double? Ms = null, string? Via = null);
     public sealed record Room(int Num, string Name, string Owner, bool Mine, long Left, int Online);
 
     public static Phase State { get; private set; }
@@ -30,6 +30,10 @@ public static class P2P
     /// <summary>true: los demas pueden conectar con este PC desde fuera. null: aun no se sabe.</summary>
     public static bool? Reachable { get; private set; }
     public static bool ServerDown { get; private set; }
+    /// <summary>Se esta intentando abrir el puerto del router a peticion del usuario.</summary>
+    public static bool Fixing { get; private set; }
+    /// <summary>Por que no se ha podido abrir (clave de texto), tras pedirlo el usuario.</summary>
+    public static string? FixFailed { get; private set; }
 
     public static event Action? Changed;
     /// <summary>La sala se ha terminado sola (caducada, cerrada o fallo del motor): clave del texto.</summary>
@@ -48,6 +52,7 @@ public static class P2P
     private static int _port;
     private static string _auth = "", _secret = "", _network = "";
     private static DateTime _mapped;
+    private static string _whyNot = "";
 
     internal static (string Auth, string Secret) Derive(string room, string password)
     {
@@ -147,8 +152,9 @@ public static class P2P
         _loop = null;
         _auth = _secret = _network = Ip = RoomName = "";
         Members = [];
-        IsOwner = ServerDown = false;
+        IsOwner = ServerDown = Fixing = false;
         Reachable = null;
+        FixFailed = null;
         Set(Phase.Off);
     }
 
@@ -168,11 +174,14 @@ public static class P2P
     }
 
     /// <summary>Solo para las capturas internas: datos de ejemplo, sin conectar nada.</summary>
-    internal static void Demo()
+    internal static void Demo(int count = 5, bool reachable = true, string? failed = null)
     {
-        RoomName = "Viernes LAN"; Ip = "10.77.2.1"; IsOwner = true; Expires = DateTime.Now.AddHours(21.4); Reachable = true;
-        Members = [new("Alex", "10.77.2.1", true, true, true), new("Marcos", "10.77.2.2", false, false, true, true, true, 23), new("Lucia", "10.77.2.3", false, false, true, true, false, 61),
+        FixFailed = failed;
+        RoomName = "Viernes LAN"; Ip = "10.77.2.1"; IsOwner = true; Expires = DateTime.Now.AddHours(21.4); Reachable = reachable;
+        Members = [new("Alex", "10.77.2.1", true, true, true), new("Marcos", "10.77.2.2", false, false, true, true, true, 23), new("Lucia", "10.77.2.3", false, false, true, true, false, 61, "10.77.2.2"),
                    new("Dani", "10.77.2.4", false, false, true), new("Pablo", "10.77.2.5", false, false, false)];
+        if (count < 5) Members = Members[..count];
+        for (int i = 6; i <= count; i++) Members.Add(new("UsuarioDePrueba" + i, "10.77.2." + i, false, false, true, true, i % 3 != 0, 20 + i, i % 3 != 0 ? null : "10.77.2." + (i - 1)));
         Set(Phase.On);
     }
 
@@ -190,7 +199,7 @@ public static class P2P
             var ip = m.GetProperty("ip").GetString()!;
             old.TryGetValue(ip, out var o);
             return new Member(m.GetProperty("name").GetString()!, ip, m.GetProperty("me").GetBoolean(), m.GetProperty("owner").GetBoolean(),
-                m.GetProperty("online").GetBoolean(), o?.Linked ?? false, o?.Direct ?? false, o?.Ms);
+                m.GetProperty("online").GetBoolean(), o?.Linked ?? false, o?.Direct ?? false, o?.Ms, o?.Via);
         })];
     }
 
@@ -207,6 +216,37 @@ public static class P2P
         catch (Exception ex) when (!ct.IsCancellationRequested) { Logger.Detail("UPNP: " + ex.Message); }
     }
 
+    /// <summary>Boton "Arreglar": lo hace el bucle de la sala, para no chocar con sus propias consultas al router.</summary>
+    public static void FixRouter()
+    {
+        if (State != Phase.On || Fixing) return;
+        FixFailed = null;
+        Fixing = true;
+        Changed?.Invoke();
+    }
+
+    private static async Task ReopenPortAsync(CancellationToken ct)
+    {
+        // El firewall puede tirar la respuesta del router: se admite solo para RNX, solo desde el router y solo mientras se busca
+        if (Upnp.Lan() is { } lan && Environment.ProcessPath is { } exe)
+            try
+            {
+                await NetTweaks.PowerShellAsync($"Remove-NetFirewallRule -DisplayName '{RouterRule}' -ErrorAction SilentlyContinue; " +
+                    $"New-NetFirewallRule -DisplayName '{RouterRule}' -Direction Inbound -Action Allow -Profile Any -Enabled True -Protocol UDP -RemoteAddress {lan.Gateway} -Program '{exe.Replace("'", "''")}' | Out-Null", ct);
+            }
+            catch (Exception ex) when (!ct.IsCancellationRequested) { Logger.Detail("P2P: " + ex.Message); }
+        try
+        {
+            _router = null;
+            await OpenPortAsync(ct);
+        }
+        finally
+        {
+            try { await NetTweaks.PowerShellAsync($"Remove-NetFirewallRule -DisplayName '{RouterRule}' -ErrorAction SilentlyContinue", CancellationToken.None); }
+            catch (Exception ex) { Logger.Detail("P2P: " + ex.Message); }
+        }
+    }
+
     private static async Task<JsonElement> SyncAsync(CancellationToken ct)
     {
         bool open = _mapped != default;
@@ -216,6 +256,8 @@ public static class P2P
         string? ext = null;
         if (open) try { ext = (await _router!.ExternalIpAsync(ct))?.ToString(); } catch (Exception) when (!ct.IsCancellationRequested) { }
         Reachable = ext is not null && ext == j.GetProperty("public_ip").GetString();
+        if (Reachable == true) FixFailed = null;
+        _whyNot = _router is null ? "p2p.fix.none" : ext is null ? "p2p.fix.refused" : "p2p.fix.shared";
         return j;
     }
 
@@ -228,7 +270,9 @@ public static class P2P
             {
                 await Task.Delay(3000, ct);
                 if (!Engine.Running) { Finish("p2p.end.engine"); return; }
-                if (DateTime.UtcNow >= nextSync)
+                bool fix = Fixing;
+                if (fix) await ReopenPortAsync(ct);
+                if (fix || DateTime.UtcNow >= nextSync)
                 {
                     nextSync = DateTime.UtcNow.AddSeconds(20);
                     if (_mapped != default && DateTime.UtcNow - _mapped > TimeSpan.FromMinutes(25)) await OpenPortAsync(ct);
@@ -248,18 +292,24 @@ public static class P2P
                     }
                     catch (Failure) { ServerDown = true; }   // los PCs ya conectados siguen conectados
                 }
+                if (fix)
+                {
+                    Fixing = false;
+                    FixFailed = Reachable == true || ServerDown ? null : _whyNot;
+                    Logger.Info("P2P: UPnP " + (Reachable == true ? "OK" : _whyNot));
+                }
                 if (DateTime.Now >= Expires) { Finish("p2p.end.room"); return; }
                 if (await Engine.LinksAsync(ct) is { } links)
                 {
                     var by = links.GroupBy(l => l.Ip).ToDictionary(g => g.Key, g => g.First());
                     Members = [.. Members.Select(m => by.TryGetValue(m.Ip, out var l)
-                        ? m with { Linked = true, Direct = l.Direct, Ms = l.Ms }
-                        : m with { Linked = false, Direct = false, Ms = null })];
+                        ? m with { Linked = true, Direct = l.Direct, Ms = l.Ms, Via = l.Via }
+                        : m with { Linked = false, Direct = false, Ms = null, Via = null })];
                 }
                 Changed?.Invoke();
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
-            catch (Exception ex) { Logger.Detail("P2P: " + ex.Message); }
+            catch (Exception ex) { Fixing = false; Logger.Detail("P2P: " + ex.Message); Changed?.Invoke(); }
         }
     }
 
@@ -285,5 +335,5 @@ public static class P2P
 
     /// <summary>Quita los bloqueos y las reglas que EasyTier crea para el adaptador y su programa.</summary>
     public static Task UnprotectAsync() => NetTweaks.PowerShellAsync(
-        $"Get-NetFirewallRule -DisplayName '{Rule}*','EasyTier {Adapter} - *','EasyTier {P2PEngine.Folder}\\*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
+        $"Get-NetFirewallRule -DisplayName '{Rule}*','{RouterRule}','EasyTier {Adapter} - *','EasyTier {P2PEngine.Folder}\\*' -ErrorAction SilentlyContinue | Remove-NetFirewallRule");
 }

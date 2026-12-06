@@ -53,6 +53,12 @@ public partial class MainWindow : Window
 
         StepsList.ItemsSource = _steps;
         VersionText.Text = $"v{Updater.Current}";
+        if (Updater.Current.Preview is not null)
+        {
+            PreviewText.Text = VersionText.Text;
+            PreviewText.Visibility = Visibility.Visible;
+            VersionText.Visibility = Visibility.Collapsed;
+        }
         Title = "RNX Cache Cleaner";
         _mode = _settings.LastMode switch { "quick" => RunMode.Quick, "full" => RunMode.Full, _ => RunMode.Todo };
 
@@ -1795,6 +1801,10 @@ public partial class MainWindow : Window
             case "custom": NavCustom.IsChecked = true; break;
             case "mods": NavWinMods.IsChecked = true; await Task.Delay(2500); break;
             case "p2p": NavP2P.IsChecked = true; await Task.Delay(800); break;
+            case "p2prooms": NavP2P.IsChecked = true; _p2pRooms = [new(2, "Viernes LAN", "Alex", true, 76980, 4), new(3, "Minecraft Survival", "Nerea", false, 57900, 3), new(4, "Age of Empires", "Iker", false, 34860, 2)]; RenderP2PRooms(); await Task.Delay(800); break;
+            case "p2pon1": case "p2pon2": case "p2pon9": case "p2pon12": P2P.Demo(int.Parse(page["p2pon".Length..])); NavP2P.IsChecked = true; await Task.Delay(800); break;
+            case "p2pfix": P2P.Demo(2, false); NavP2P.IsChecked = true; await Task.Delay(800); break;
+            case "p2pfixno": P2P.Demo(1, false, "p2p.fix.none"); NavP2P.IsChecked = true; await Task.Delay(800); break;
             case "p2pon": P2P.Demo(); NavP2P.IsChecked = true; await Task.Delay(800); break;
             case "drop": NavDrop.IsChecked = true; await Task.Delay(800); break;
             case "dropon": NavDrop.IsChecked = true; await DropToggleAsync(); await Task.Delay(1500); break;

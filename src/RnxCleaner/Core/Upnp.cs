@@ -38,17 +38,19 @@ public sealed class Upnp
     {
         if (Lan() is not { } lan) return null;
         using var u = new UdpClient(new IPEndPoint(lan.Local, 0));
-        foreach (var st in new[] { "urn:schemas-upnp-org:device:InternetGatewayDevice:1", "urn:schemas-upnp-org:device:InternetGatewayDevice:2" })
-            await u.SendAsync(Encoding.ASCII.GetBytes($"M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {st}\r\n\r\n"),
-                new IPEndPoint(IPAddress.Parse("239.255.255.250"), 1900), ct);
+        // Por la red de casa, aunque haya otros adaptadores (maquinas virtuales, VPN)
+        u.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.MulticastInterface, lan.Local.GetAddressBytes());
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(6000);
+        limit.CancelAfter(9000);
+        _ = AskAsync(u, limit.Token);
         var seen = new HashSet<string>();
         try
         {
             while (true)
             {
-                var r = await u.ReceiveAsync(limit.Token);
+                UdpReceiveResult r;
+                try { r = await u.ReceiveAsync(limit.Token); }
+                catch (SocketException) { await Task.Delay(50, limit.Token); continue; }
                 // Solo el router de esta red, y solo una direccion que sea la suya
                 if (!r.RemoteEndPoint.Address.Equals(lan.Gateway)) continue;
                 var m = Regex.Match(Encoding.ASCII.GetString(r.Buffer), @"^LOCATION:\s*(\S+)", RegexOptions.IgnoreCase | RegexOptions.Multiline);
@@ -74,6 +76,26 @@ public sealed class Upnp
         catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
     }
 
+    /// <summary>
+    /// Pregunta varias veces: por Wi-Fi los mensajes a toda la red se pierden a menudo. No preguntar ademas a la IP del router:
+    /// comprobado que entonces dejan de llegar las respuestas (contesta desde otro puerto y el firewall las descarta).
+    /// </summary>
+    private static async Task AskAsync(UdpClient u, CancellationToken ct)
+    {
+        var all = new IPEndPoint(IPAddress.Parse("239.255.255.250"), 1900);
+        try
+        {
+            foreach (var wait in new[] { 0, 700, 1300, 2000 })
+            {
+                await Task.Delay(wait, ct);
+                foreach (var st in new[] { "urn:schemas-upnp-org:device:InternetGatewayDevice:1", "urn:schemas-upnp-org:device:InternetGatewayDevice:2", "upnp:rootdevice" })
+                    try { await u.SendAsync(Encoding.ASCII.GetBytes($"M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: {st}\r\n\r\n"), all, ct); }
+                    catch (SocketException) { }
+            }
+        }
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException) { }
+    }
+
     private async Task<string?> SoapAsync(string action, CancellationToken ct, params (string Name, object Value)[] args)
     {
         var body = "<?xml version=\"1.0\"?><s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body>"
@@ -82,7 +104,10 @@ public sealed class Upnp
         using var rq = new HttpRequestMessage(HttpMethod.Post, _control) { Content = new StringContent(body, Encoding.UTF8, "text/xml") };
         rq.Headers.TryAddWithoutValidation("SOAPAction", $"\"{_service}#{action}\"");
         using var r = await Http.SendAsync(rq, ct);
-        return r.IsSuccessStatusCode ? await r.Content.ReadAsStringAsync(ct) : null;
+        var text = await r.Content.ReadAsStringAsync(ct);
+        if (r.IsSuccessStatusCode) return text;
+        Logger.Detail($"UPNP: {action} {(int)r.StatusCode} {Regex.Match(text, @"<errorCode>\s*(\d+)").Groups[1].Value}");
+        return null;
     }
 
     public async Task<IPAddress?> ExternalIpAsync(CancellationToken ct)

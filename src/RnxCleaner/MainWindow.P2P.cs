@@ -18,7 +18,9 @@ public partial class MainWindow
     private string _p2pShownStep = "";
     private TextBox? _p2pName;
     private PasswordBox? _p2pPass;
-    private TextBlock? _p2pMsg, _p2pInfo, _p2pReach;
+    private TextBlock? _p2pMsg, _p2pReach;
+    private WrapPanel? _p2pLegend;
+    private Button? _p2pFix;
     private ProgressBar? _p2pBar;
     private StackPanel? _p2pList;
     private List<P2P.Room>? _p2pRooms;
@@ -92,7 +94,12 @@ public partial class MainWindow
         await LoadP2PRoomsAsync();
     }
 
-    private void P2PMsg(string text) { if (_p2pMsg is not null) _p2pMsg.Text = text; }
+    private void P2PMsg(string text) 
+    {
+        if (_p2pMsg is null) return;
+        _p2pMsg.Text = text;
+        _p2pMsg.Visibility = text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     /// <summary>Si solo cambian los datos, no se rehace la pagina entera.</summary>
     private void UpdateP2P()
@@ -127,7 +134,11 @@ public partial class MainWindow
         _p2pShown = P2P.State;
         _p2pShownStep = P2P.Step;
         P2PHost.Children.Clear();
-        _p2pBar = null; _p2pName = null; _p2pPass = null; _p2pMsg = _p2pInfo = _p2pReach = null;
+        _p2pBar = null; _p2pName = null; _p2pPass = null; _p2pMsg = _p2pReach = null;
+        _p2pList = null; _p2pMap = null; _p2pMapFrame = null; _p2pLegend = null;
+        P2PActions.Children.Clear();
+        P2PTitle.Text = "P2P";
+        P2PSub.Text = T("p2p.sub");
 
         if (P2P.State == P2P.Phase.Busy)
         {
@@ -155,10 +166,6 @@ public partial class MainWindow
         var form = new StackPanel();
         form.Children.Add(DropText(T("p2p.form"), 15, "Ink", true));
         form.Children.Add(DropText(T("p2p.form.sub"), 12.5, "Muted", false, 4));
-        var g = new Grid { Margin = new Thickness(0, 16, 0, 0) };
-        g.ColumnDefinitions.Add(new ColumnDefinition());
-        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
-        g.ColumnDefinitions.Add(new ColumnDefinition());
         _p2pName = new TextBox { MaxLength = 32, Text = _p2pLastName };
         _p2pName.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
         _p2pPass = new PasswordBox { MaxLength = 64 };
@@ -166,35 +173,49 @@ public partial class MainWindow
         _p2pPass.KeyDown += (_, e) => { if (e.Key == Key.Enter) _ = P2PEnterAsync(false); };
         _p2pName.TextChanged += (_, _) => P2PMsg("");
         _p2pPass.PasswordChanged += (_, _) => P2PMsg("");
-        g.Children.Add(P2PField(T("p2p.name"), _p2pName));
+        var nf = P2PField(T("p2p.name"), _p2pName);
+        nf.Margin = new Thickness(0, 16, 0, 0);
+        form.Children.Add(nf);
         var pf = P2PField(T("p2p.pass"), _p2pPass);
-        Grid.SetColumn(pf, 2);
-        g.Children.Add(pf);
-        form.Children.Add(g);
-        var foot = new DockPanel { Margin = new Thickness(0, 16, 0, 0) };
-        var btns = new StackPanel { Orientation = Orientation.Horizontal };
-        btns.Children.Add(DropBtn(T("p2p.create"), false, () => _ = P2PEnterAsync(true)));
-        btns.Children.Add(DropBtn(T("p2p.join"), true, () => _ = P2PEnterAsync(false)));
-        DockPanel.SetDock(btns, Dock.Right);
-        foot.Children.Add(btns);
-        _p2pMsg = DropText(_p2pLastMsg, 13, "Warn");
-        _p2pMsg.VerticalAlignment = VerticalAlignment.Center;
-        foot.Children.Add(_p2pMsg);
-        form.Children.Add(foot);
-        P2PHost.Children.Add(DropCard(form));
+        pf.Margin = new Thickness(0, 14, 0, 0);
+        form.Children.Add(pf);
+        var btns = new System.Windows.Controls.Primitives.UniformGrid { Rows = 1, Margin = new Thickness(0, 18, 0, 0) };
+        var join = DropBtn(T("p2p.join"), true, () => _ = P2PEnterAsync(false), 0);
+        join.Margin = new Thickness(0, 0, 5, 0);
+        var create = DropBtn(T("p2p.create"), false, () => _ = P2PEnterAsync(true), 5);
+        btns.Children.Add(join);
+        btns.Children.Add(create);
+        form.Children.Add(btns);
+        _p2pMsg = DropText("", 13, "Warn", false, 12);
+        form.Children.Add(_p2pMsg);
+        P2PMsg(_p2pLastMsg);
 
         // ---- Salas abiertas
-        var lh = new DockPanel { Margin = new Thickness(0, 22, 0, 8) };
+        var open = new StackPanel();
+        var lh = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
         var rf = new Button { Style = (Style)FindResource("GhostButton"), Content = T("p2p.refresh"), Padding = new Thickness(10, 4, 10, 4), FontSize = 12 };
         rf.Click += (_, _) => _ = LoadP2PRoomsAsync();
         DockPanel.SetDock(rf, Dock.Right);
         lh.Children.Add(rf);
-        lh.Children.Add(new TextBlock { Text = T("p2p.rooms"), Style = (Style)FindResource("Overline"), VerticalAlignment = VerticalAlignment.Center });
-        P2PHost.Children.Add(lh);
+        var lt = DropText(T("p2p.rooms"), 15, "Ink", true);
+        lt.VerticalAlignment = VerticalAlignment.Center;
+        lh.Children.Add(lt);
+        open.Children.Add(lh);
         _p2pList = new StackPanel();
-        P2PHost.Children.Add(_p2pList);
+        open.Children.Add(_p2pList);
+
+        var g = new Grid();
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+        g.ColumnDefinitions.Add(new ColumnDefinition());
+        var card = DropCard(form);
+        card.VerticalAlignment = VerticalAlignment.Top;
+        g.Children.Add(card);
+        Grid.SetColumn(open, 2);
+        g.Children.Add(open);
+        P2PHost.Children.Add(g);
         RenderP2PRooms();
-        P2PHost.Children.Add(DropText(T("p2p.note"), 12.5, "Muted", false, 14));
+        P2PHost.Children.Add(DropText(T("p2p.note"), 12.5, "Muted", false, 20));
     }
 
     private Border P2PRow(UIElement child)
@@ -233,63 +254,55 @@ public partial class MainWindow
 
     private void RenderP2POn()
     {
-        var top = new StackPanel();
-        var head = new DockPanel();
-        var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        if (P2P.IsOwner) btns.Children.Add(DropBtn(T("p2p.close"), false, () => _ = P2PLeaveAsync(true)));
-        btns.Children.Add(DropBtn(T("p2p.leave"), true, () => _ = P2PLeaveAsync(false)));
-        DockPanel.SetDock(btns, Dock.Right);
-        head.Children.Add(btns);
-        var hs = new StackPanel();
-        var title = new StackPanel { Orientation = Orientation.Horizontal };
-        title.Children.Add(new Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 1, 9, 0), VerticalAlignment = VerticalAlignment.Center, Fill = new SolidColorBrush(P2PGreen) });
-        title.Children.Add(DropText(P2P.RoomName, 15, "Ink", true));
-        hs.Children.Add(title);
-        _p2pInfo = DropText("", 12.5, "Muted", false, 4);
-        hs.Children.Add(_p2pInfo);
-        head.Children.Add(hs);
-        top.Children.Add(head);
-        var sep = new Border { Height = 1, Margin = new Thickness(0, 16, 0, 16) };
-        sep.SetResourceReference(Border.BackgroundProperty, "Line2");
-        top.Children.Add(sep);
+        P2PTitle.Text = P2P.RoomName;
+        if (P2P.IsOwner) P2PActions.Children.Add(DropBtn(T("p2p.close"), false, () => _ = P2PLeaveAsync(true), 18));
+        P2PActions.Children.Add(DropBtn(T("p2p.leave"), true, () => _ = P2PLeaveAsync(false)));
 
-        var ipRow = new DockPanel();
-        var copy = DropBtn(T("p2p.copy"), false, () => { try { Clipboard.SetText(P2P.Ip); ShowToast(T("p2p.copied")); } catch { } }, 18);
-        DockPanel.SetDock(copy, Dock.Right);
-        ipRow.Children.Add(copy);
-        var ips = new StackPanel();
-        ips.Children.Add(DropText(T("p2p.ip"), 12.5, "Muted"));
-        var ip = DropText(P2P.Ip, 24, "Ink", true, 2);
-        ip.FontFamily = (FontFamily)FindResource("Mono");
-        ips.Children.Add(ip);
-        ipRow.Children.Add(ips);
-        top.Children.Add(ipRow);
-        _p2pReach = DropText("", 12.5, "Muted", false, 12);
-        top.Children.Add(_p2pReach);
-        P2PHost.Children.Add(DropCard(top));
-
-        P2PHost.Children.Add(new TextBlock { Text = T("p2p.members"), Style = (Style)FindResource("Overline"), Margin = new Thickness(0, 22, 0, 8) });
+        P2PHost.Children.Add(BuildP2PMap());
+        _p2pLegend = P2PLegend();
+        P2PHost.Children.Add(_p2pLegend);
         _p2pList = new StackPanel();
         P2PHost.Children.Add(_p2pList);
-        P2PHost.Children.Add(DropText(T("p2p.use"), 12.5, "Muted", false, 14));
+        var rr = new DockPanel { Margin = new Thickness(0, 16, 0, 0) };
+        _p2pFix = DropBtn(T("p2p.fix"), false, P2P.FixRouter, 18);
+        DockPanel.SetDock(_p2pFix, Dock.Right);
+        rr.Children.Add(_p2pFix);
+        _p2pReach = DropText("", 12.5, "Muted");
+        _p2pReach.VerticalAlignment = VerticalAlignment.Center;
+        rr.Children.Add(_p2pReach);
+        P2PHost.Children.Add(rr);
+        P2PHost.Children.Add(DropText(T("p2p.use"), 12.5, "Muted", false, 6));
         RenderP2PRoom();
     }
 
     private void RenderP2PRoom()
     {
-        if (_p2pList is null || _p2pInfo is null || _p2pReach is null) return;
-        _p2pInfo.Text = T("p2p.left", P2PTime(P2P.Expires - DateTime.Now));
-        _p2pReach.Text = P2P.ServerDown ? T("p2p.serverdown") : T(P2P.Reachable switch { true => "p2p.reach.yes", false => "p2p.reach.no", _ => "p2p.reach.wait" });
-        _p2pReach.SetResourceReference(TextBlock.ForegroundProperty, P2P.ServerDown || P2P.Reachable == false ? "Warn" : "Muted");
+        if (_p2pList is null || _p2pLegend is null || _p2pMapFrame is null || _p2pReach is null || _p2pFix is null) return;
+        P2PSub.Text = T("p2p.left", P2PTime(P2P.Expires - DateTime.Now)) + ". " + T("p2p.clickcopy");
+        // Si ya hay alguien conectado, no poder recibir conexiones no es un problema: se dice sin alarmar
+        bool linked = P2P.Members.Any(m => m.Linked), closed = P2P.Reachable == false;
+        _p2pReach.Text = P2P.ServerDown ? T("p2p.serverdown") : P2P.Fixing ? T("p2p.fix.wait")
+            : closed && P2P.FixFailed is { } why ? T(why, Upnp.Lan()?.Gateway.ToString() ?? "192.168.1.1")
+            : T(closed ? (linked ? "p2p.reach.linked" : "p2p.reach.no") : P2P.Reachable == true ? "p2p.reach.yes" : "p2p.reach.wait");
+        _p2pReach.SetResourceReference(TextBlock.ForegroundProperty, P2P.ServerDown || closed && !linked && !P2P.Fixing ? "Warn" : "Muted");
+        _p2pFix.Visibility = closed && !P2P.ServerDown ? Visibility.Visible : Visibility.Collapsed;
+        _p2pFix.IsEnabled = !P2P.Fixing;
 
         _p2pList.Children.Clear();
+        bool map = P2P.Members.Count <= P2PMapMax + 1;
+        _p2pMapFrame.Visibility = _p2pLegend.Visibility = map ? Visibility.Visible : Visibility.Collapsed;
+        if (map) { DrawP2PMap(); return; }
         foreach (var m in P2P.Members)
         {
             var d = new DockPanel();
-            string state = m.Me ? T("p2p.you") : m.Linked ? (m.Ms is { } ms ? $"{ms:0} ms · " : "") + T(m.Direct ? "p2p.direct" : "p2p.relay") : T(m.Online ? "p2p.linking" : "p2p.offline");
+            string state = m.Me ? T("p2p.you") : m.Linked ? (m.Ms is { } ms ? $"{ms:0} ms · " : "") + P2PRoute(m) : T(m.Online ? "p2p.linking" : "p2p.offline");
             var st = DropText(state, 12.5, "Muted");
             st.VerticalAlignment = VerticalAlignment.Center;
             st.Margin = new Thickness(14, 0, 0, 0);
+            var mip = m.Ip;
+            var copy = DropBtn(T("p2p.copy"), false, () => CopyP2PIp(mip), 14);
+            DockPanel.SetDock(copy, Dock.Right);
+            d.Children.Add(copy);
             DockPanel.SetDock(st, Dock.Right);
             d.Children.Add(st);
             var dot = new Ellipse { Width = 8, Height = 8, Margin = new Thickness(0, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };

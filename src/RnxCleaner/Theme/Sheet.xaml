@@ -108,6 +108,24 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Tarjeta de un miembro en el mapa P2P -->
+    <Style x:Key="NodeButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
+        <Setter Property="Height" Value="Auto"/>
+        <Setter Property="Padding" Value="14,9"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="b" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- Boton pequeno de la barra lateral (idioma, color, tema) -->
     <Style x:Key="FootButton" TargetType="Button" BasedOn="{StaticResource BaseButton}">
         <Setter Property="Foreground" Value="{DynamicResource Nav}"/>

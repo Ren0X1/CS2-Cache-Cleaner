@@ -56,8 +56,8 @@
                             <RadioButton x:Name="NavFonts" Content="{c:L nav.sub.fonts}" Tag="&#xE8D2;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                             <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         </StackPanel>
+                        <RadioButton x:Name="NavP2P" Content="P2P" Tag="&#xE716;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                     </StackPanel>
-                    <RadioButton x:Name="NavP2P" Content="P2P" Tag="&#xE716;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
                     <ToggleButton x:Name="NavDisplayGroup" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
                     <StackPanel x:Name="NavDisplayItems" Visibility="Collapsed">
                         <RadioButton x:Name="NavCustomRes" Content="{c:L nav.customres}" Tag="&#xE740;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
@@ -94,6 +94,8 @@
                 </ScrollViewer>
                 <StackPanel Grid.Row="4" Margin="4,0">
                     <Button x:Name="CheckUpdatesBtn" Style="{StaticResource LinkButton}" Content="{c:L app.updates}" Click="CheckUpdates_Click" Margin="6,0,0,8" HorizontalAlignment="Left"/>
+                    <!-- Las versiones de prueba son largas: van en su propia linea -->
+                    <TextBlock x:Name="PreviewText" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource Faint}" TextTrimming="CharacterEllipsis" Margin="6,0,0,8"/>
                     <DockPanel>
                         <TextBlock x:Name="VersionText" Text="v5.1" FontSize="12" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="6,0,0,0"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -972,8 +974,13 @@
 
                     <ScrollViewer x:Name="PageP2P" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="36,34,36,28">
-                            <TextBlock Text="P2P" Style="{StaticResource H1}"/>
-                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L p2p.sub}"/>
+                            <DockPanel Margin="0,0,0,22">
+                                <StackPanel x:Name="P2PActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
+                                <StackPanel>
+                                    <TextBlock x:Name="P2PTitle" Text="P2P" Style="{StaticResource H1}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="P2PSub" Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </DockPanel>
                             <StackPanel x:Name="P2PHost"/>
                         </StackPanel>
                     </ScrollViewer>

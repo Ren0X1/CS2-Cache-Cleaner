@@ -326,9 +326,9 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 ## 📜 Changelog
 
 ### v5.5.1 (beta)
-- 🌐 **P2P rooms**: new **P2P** tab to play over a local network with friends from different homes. Create a room with a password and each member gets an address like `10.77.2.3` (room 2, member 3). You see who is connected and their ping
+- 🌐 **P2P rooms**: new **Games → P2P** page to play over a local network with friends from different homes. Create a room with a password and each member gets an address like `10.77.2.3` (room 2, member 3). A map shows who is connected, their ping and whether the connection is direct or goes through another member
 - 🔒 Traffic is encrypted and goes between the members' PCs, not through the RNX server. The password never leaves your PC, and shared folders and remote desktop are blocked for the room
-- ⏱️ Rooms are deleted after 24 hours. At least one member needs a router that accepts connections (RNX opens the port by itself with UPnP and closes it when you leave)
+- ⏱️ Rooms are deleted after 24 hours. At least one member needs a router that accepts connections (RNX opens the port by itself with UPnP and closes it when you leave; if it fails, the **Fix** button tries again and tells you the reason)
 - 🎮 In the game, connect to the IP address of the member hosting the match: LAN games are not always listed automatically
 
 ### v5.5.0 (current)
