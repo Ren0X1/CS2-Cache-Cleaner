@@ -25,6 +25,17 @@ The app asks for a username, which is stored on a server hosted by Supabase:
 - The username and the key are kept in the Windows registry of your PC (`HKLM\SOFTWARE\RNX Cache Cleaner`).
 - To have your username deleted, contact the developer (see below).
 
+## P2P rooms (optional)
+
+If you create or join a room in the **P2P** tab:
+
+- **What the server stores:** the room name and who created it (visible to other RNX users), a hash of a key derived from the password, and for each member their username, their address in the room, public IP address, local IP address, port and last connection time. A member's data is deleted on leaving, or within about 20 minutes of losing the connection. Rooms are deleted after 24 hours.
+- **The password never leaves your PC.** The key that encrypts the room's traffic is derived from it on your PC and is not sent either.
+- **The traffic does not go through the RNX server.** It travels encrypted between the members' PCs, sometimes through another member of the same room.
+- **Other members of the room can find out your public IP address**, which is needed to connect directly.
+- The first time, the app downloads [EasyTier](https://github.com/EasyTier/EasyTier) from GitHub. EasyTier contacts public STUN servers to find out how your connection reaches the internet, so those servers see your IP address.
+- While you are in a room, the app asks your router to open one port (UPnP) and closes it when you leave.
+
 ## Everything else
 
 - Apart from the online service described above, the app runs **locally**. It does not collect analytics or usage statistics.
@@ -43,4 +54,4 @@ Questions: open an issue at <https://github.com/Ren0X1/CS2-Cache-Cleaner/issues>
 
 ### Resumen en español
 
-La copia de seguridad en Google Drive es opcional y está desactivada por defecto. Solo usa el permiso `drive.file`: la app únicamente ve los archivos que crea ella misma, sube los ZIP de tu configuración de Steam a **tu propio** Drive y nada pasa por servidores del desarrollador. El token de sesión se queda en tu PC. Puedes desconectarla desde la app o en <https://myaccount.google.com/permissions>. La app no recoge estadísticas de uso. El nombre de usuario se guarda en un servidor de Supabase junto con el hash de una clave aleatoria de tu PC y las fechas de registro y último uso; la IP se guarda alrededor de un día como máximo al registrar el nombre, solo para evitar abusos. Mientras la app está abierta hace una consulta mínima cada 3 horas, sin tu nombre ni tu clave. Para borrar tu usuario, contacta con el desarrollador.
+La copia de seguridad en Google Drive es opcional y está desactivada por defecto. Solo usa el permiso `drive.file`: la app únicamente ve los archivos que crea ella misma, sube los ZIP de tu configuración de Steam a **tu propio** Drive y nada pasa por servidores del desarrollador. El token de sesión se queda en tu PC. Puedes desconectarla desde la app o en <https://myaccount.google.com/permissions>. La app no recoge estadísticas de uso. El nombre de usuario se guarda en un servidor de Supabase junto con el hash de una clave aleatoria de tu PC y las fechas de registro y último uso; la IP se guarda alrededor de un día como máximo al registrar el nombre, solo para evitar abusos. Mientras la app está abierta hace una consulta mínima cada 3 horas, sin tu nombre ni tu clave. En las salas P2P el servidor guarda la sala (24 horas) y la IP y el puerto de cada miembro mientras está dentro; la contraseña no sale de tu PC, el tráfico va cifrado entre los PCs y los demás miembros pueden conocer tu IP pública. Para borrar tu usuario, contacta con el desarrollador.

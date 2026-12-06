@@ -79,14 +79,19 @@ public static partial class UserAccount
         catch (Exception ex) { Logger.Detail("USER: " + ex.Message); return Result.Offline; }
     }
 
+    /// <summary>Solo las pruebas internas: usuario en memoria, sin tocar el de este PC.</summary>
+    internal static Dictionary<string, string?>? Fake;
+
     internal static string? Read(string value)
     {
+        if (Fake is not null) return Fake.GetValueOrDefault(value);
         try { using var k = Registry.LocalMachine.OpenSubKey(Key); return k?.GetValue(value) as string; }
         catch { return null; }
     }
 
     internal static void Write(string value, string? data)
     {
+        if (Fake is not null) { Fake[value] = data; return; }
         using var k = Registry.LocalMachine.CreateSubKey(Key, true);
         if (data is null) k.DeleteValue(value, false); else k.SetValue(value, data, RegistryValueKind.String);
     }

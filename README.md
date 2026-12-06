@@ -305,6 +305,7 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 - [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) by Orbmu2k (bundled).
 - Custom resolutions use the same registry approach as [Scaled Resolution Editor](https://monitortests.com/scaled-resolution-editor) by ToastyX.
+- P2P network: [EasyTier](https://github.com/EasyTier/EasyTier) (LGPL-3.0), downloaded from its official release the first time it is used.
 - **Bebas Neue** font by Dharma Type, under the SIL Open Font License 1.1 (bundled).
 - Digital Vibrance works like [vibranceGUI](https://github.com/juv/vibranceGUI) by juv (rewritten from scratch).
 - Microsoft Store fix: `fixStoreIssues.cmd` from [AtlasOS](https://github.com/Atlas-OS/Atlas) (bundled unchanged).
@@ -323,6 +324,12 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 ---
 
 ## 📜 Changelog
+
+### v6.0.0 (beta)
+- 🌐 **P2P rooms**: new **P2P** tab to play over a local network with friends from different homes. Create a room with a password and each member gets an address like `10.77.2.3` (room 2, member 3). You see who is connected and their ping
+- 🔒 Traffic is encrypted and goes between the members' PCs, not through the RNX server. The password never leaves your PC, and shared folders and remote desktop are blocked for the room
+- ⏱️ Rooms are deleted after 24 hours. At least one member needs a router that accepts connections (RNX opens the port by itself with UPnP and closes it when you leave)
+- 🎮 In the game, connect to the IP address of the member hosting the match: LAN games are not always listed automatically
 
 ### v5.5.0 (current)
 - 🧪 **Update channels**: in **Settings → Updates** choose **Normal** (finished versions only) or **Beta** (also test versions, numbered like `5.5.1-preview.2612062110`). On Beta you also move to each finished version as soon as it is released

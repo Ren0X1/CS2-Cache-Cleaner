@@ -57,6 +57,7 @@
                             <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         </StackPanel>
                     </StackPanel>
+                    <RadioButton x:Name="NavP2P" Content="P2P" Tag="&#xE716;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked"/>
                     <ToggleButton x:Name="NavDisplayGroup" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
                     <StackPanel x:Name="NavDisplayItems" Visibility="Collapsed">
                         <RadioButton x:Name="NavCustomRes" Content="{c:L nav.customres}" Tag="&#xE740;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
@@ -966,6 +967,14 @@
                             <TextBlock Text="RNX Drop" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L drop.sub}"/>
                             <StackPanel x:Name="DropHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageP2P" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="P2P" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L p2p.sub}"/>
+                            <StackPanel x:Name="P2PHost"/>
                         </StackPanel>
                     </ScrollViewer>
 

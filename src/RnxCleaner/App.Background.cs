@@ -246,6 +246,7 @@ public partial class App
         try { Shared.HudEnabled = Shared.HudEnabled; StopHudForExit(); } catch { }
         try { StopClockForExit(); } catch { }
         try { PhoneDrop.StopForExit(); } catch { }
+        try { P2P.StopForExit(); } catch { }
         try { if (_tray is not null) { _tray.Visible = false; _tray.Dispose(); } } catch { }
         base.OnExit(e);
     }

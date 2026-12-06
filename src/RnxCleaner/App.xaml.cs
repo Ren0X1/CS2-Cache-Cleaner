@@ -239,6 +239,117 @@ public partial class App : Application
             return;
         }
 
+        int spp = Array.FindIndex(e.Args, a => a.Equals("--selftest-p2p", StringComparison.OrdinalIgnoreCase));
+        if (spp >= 0 && spp + 1 < e.Args.Length)
+        {
+            // Motor P2P sin administrador: sin adaptador de red, sin tocar el firewall y sin abrir puertos en el router
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = e.Args[spp + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                void C(bool c, string w) => log.AppendLine((c ? "OK   " : "FALLO ") + w);
+                using var a = new P2PEngine(); using var b = new P2PEngine(); using var x = new P2PEngine();
+                try
+                {
+                    var ct = CancellationToken.None;
+                    P2PEngine.Folder = System.IO.Path.Combine(dir, "engine");
+                    double last = 0;
+                    await P2PEngine.PrepareAsync(new Progress<double>(v => last = v), ct);
+                    C(System.IO.Directory.GetFiles(P2PEngine.Folder).Length == 4, $"Motor descargado y comprobado: {string.Join(", ", System.IO.Directory.GetFiles(P2PEngine.Folder).Select(System.IO.Path.GetFileName))}");
+                    var k = P2P.Derive("Sala Uno", "secreto1");
+                    C(k == P2P.Derive(" sala uno ", "secreto1") && k.Auth != k.Secret && k.Auth != P2P.Derive("Sala Uno", "secreto2").Auth && k.Auth.Length == 64, "Claves derivadas de la contrasena");
+                    int pa = P2PEngine.FreePort(), pb = P2PEngine.FreePort();
+                    var lan = Upnp.Lan()!.Value.Local;
+                    a.Start("rnx-selftest", k.Secret, "10.77.250.1", "ana", pa, [], adapter: false);
+                    b.Start("rnx-selftest", k.Secret, "10.77.250.2", "beto", pb, [], adapter: false);
+                    x.Start("rnx-selftest", P2P.Derive("Sala Uno", "otra-clave").Secret, "10.77.250.3", "intruso", P2PEngine.FreePort(), [$"tcp://{lan}:{pa}", $"udp://{lan}:{pa}"], adapter: false);
+                    await Task.Delay(3000);
+                    C((await b.LinksAsync(ct))?.Count == 0, "Sin direcciones no hay conexion");
+                    await b.SetPeersAsync([$"udp://{lan}:{pa}", $"tcp://{lan}:{pa}", "--mala", "tcp://x:1 --y"], ct);
+                    await Task.Delay(9000);
+                    var la = await a.LinksAsync(ct); var lb = await b.LinksAsync(ct);
+                    C(lb is [{ Ip: "10.77.250.1", Direct: true }] && la is [{ Ip: "10.77.250.2" }], $"Direccion anadida en caliente: se conectan ({lb?.FirstOrDefault()?.Ms} ms)");
+                    C((await x.LinksAsync(ct))?.Count == 0 && la?.Any(l => l.Ip.EndsWith(".3")) == false, "Con otra contrasena no se entra en la red");
+                    a.Stop();
+                    C(!a.Running && b.Running, "Al parar uno, el otro sigue");
+                    System.IO.File.AppendAllText(System.IO.Path.Combine(P2PEngine.Folder, "easytier-cli.exe"), "x");
+                    bool refused = false;
+                    try { a.Start("n", "s", "10.77.250.1", "ana", pa, [], adapter: false); } catch (InvalidOperationException) { refused = true; }
+                    C(refused, "Con un archivo modificado no arranca");
+                    var r = await Upnp.FindAsync(ct);
+                    C(true, r is null ? "Router: sin UPnP" : $"Router con UPnP; IP externa leida: {await r.ExternalIpAsync(ct) is not null} (no se abre ningun puerto)");
+                }
+                catch (Exception ex) { C(false, ex.ToString()); }
+                a.Stop(); b.Stop(); x.Stop();
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "p2p.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int spf = Array.FindIndex(e.Args, a => a.Equals("--selftest-p2pfull", StringComparison.OrdinalIgnoreCase));
+        if (spf >= 0 && spf + 1 < e.Args.Length)
+        {
+            // Recorrido completo en este PC (administrador): servidor, adaptador, firewall, puerto del router y salida
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var outFile = e.Args[spf + 1];
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); System.IO.File.WriteAllText(outFile, log.ToString()); }
+                static Task<string> PS(string s) => NetTweaks.PowerShellAsync(s, CancellationToken.None);
+                using var other = new P2PEngine();
+                var ct = CancellationToken.None;
+                string tag = Guid.NewGuid().ToString("N")[..8], room = "zz sala " + tag, pass = "clave-" + tag;
+                var token2 = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+                UserAccount.Fake = [];
+                const string rules = "@(Get-NetFirewallRule -DisplayName 'RNX P2P Block*','EasyTier RNX P2P*','EasyTier C:\\Program Files\\RNX*' -ErrorAction SilentlyContinue).Count";
+                try
+                {
+                    C(await UserAccount.SetAsync("zz_a" + tag) == UserAccount.Result.Ok, "Usuario de prueba 1");
+                    C((await Cloud.CallAsync("rnx_register", new { p_token = token2, p_name = "zz_b" + tag })).GetProperty("ok").GetBoolean(), "Usuario de prueba 2");
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    await P2P.EnterAsync(room, pass, true);
+                    C(P2P.State == P2P.Phase.On && P2P.Ip.StartsWith("10.77.") && P2P.Ip.EndsWith(".1") && P2P.IsOwner, $"Sala creada en {sw.Elapsed.TotalSeconds:0} s, IP {P2P.Ip}");
+                    C(P2P.Reachable == true, $"Puerto abierto en el router y accesible: {P2P.Reachable}");
+                    await Task.Delay(3000);
+                    var ad = (await PS("(Get-NetIPAddress -InterfaceAlias 'RNX P2P' -AddressFamily IPv4 -ErrorAction SilentlyContinue | ForEach-Object { $_.IPAddress + '/' + $_.PrefixLength }) -join ','")).Trim();
+                    C(ad.Contains(P2P.Ip + "/24"), "Adaptador de red: " + ad);
+                    C((await PS("(Get-NetFirewallRule -DisplayName 'RNX P2P Block*' | ForEach-Object { $_.Action }) -join ','")).Trim() == "Block,Block", "Bloqueo de carpetas compartidas y escritorio remoto");
+                    C((await PS("[bool](Get-NetRoute -DestinationPrefix '0.0.0.0/0' -InterfaceAlias 'RNX P2P' -ErrorAction SilentlyContinue)")).Trim() == "False", "Internet no pasa por la sala");
+                    var k = P2P.Derive(room, pass);
+                    C((await Cloud.CallAsync("p2p_join", new { p_token = token2, p_name = room, p_key = P2P.Derive(room, "mala-clave").Auth })).GetProperty("error").GetString() == "bad_password", "Contrasena incorrecta: rechazada");
+                    var j = await Cloud.CallAsync("p2p_join", new { p_token = token2, p_name = room.ToUpperInvariant(), p_key = k.Auth });
+                    var ip2 = j.GetProperty("ip").GetString()!;
+                    C(ip2 == P2P.Ip[..^1] + "2", "Segundo miembro: " + ip2);
+                    int port2 = P2PEngine.FreePort();
+                    j = await Cloud.CallAsync("p2p_sync", new { p_token = token2, p_public_port = (int?)null, p_lan_ip = Upnp.Lan()!.Value.Local.ToString(), p_lan_port = port2 });
+                    var peers = j.GetProperty("peers").EnumerateArray().Select(p => p.GetString()!).ToList();
+                    C(peers.Count == 2, $"El servidor reparte {peers.Count} direcciones del primero");
+                    other.Start("rnx-" + j.GetProperty("room").GetString(), k.Secret, ip2, "zz_b", port2, peers, adapter: false);
+                    for (int i = 0; i < 12 && !P2P.Members.Any(m => m.Linked); i++) await Task.Delay(3000);
+                    C(P2P.Members.Count == 2 && P2P.Members[1].Linked, $"Conectados: {string.Join(" | ", P2P.Members.Select(m => $"{m.Name} {m.Ip} enlace={m.Linked} directa={m.Direct} {m.Ms} ms"))}");
+                    using (var ping = new System.Net.NetworkInformation.Ping())
+                        log.AppendLine("INFO ping a " + ip2 + ": " + (await ping.SendPingAsync(ip2, 2000)).Status);
+                    await P2P.LeaveAsync(true);
+                    other.Stop();
+                    C(P2P.State == P2P.Phase.Off, "Sala cerrada");
+                    C((await Cloud.CallAsync("p2p_sync", new { p_token = token2 })).GetProperty("error").GetString() == "not_member", "Al cerrarla, el otro miembro queda fuera");
+                    await Task.Delay(1500);
+                    C((await PS("[bool](Get-NetAdapter -Name 'RNX P2P' -IncludeHidden -ErrorAction SilentlyContinue)")).Trim() == "False", "Adaptador quitado");
+                    var left = (await PS(rules)).Trim();
+                    C(left == "0", "Reglas del firewall quitadas (quedan " + left + ")");
+                }
+                catch (Exception ex) { C(false, ex.ToString()); }
+                finally { other.Stop(); await P2P.LeaveAsync(true); }
+                log.AppendLine("FIN");
+                System.IO.File.WriteAllText(outFile, log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int sus = Array.FindIndex(e.Args, a => a.Equals("--selftest-user", StringComparison.OrdinalIgnoreCase));
         if (sus >= 0 && sus + 1 < e.Args.Length)
         {
