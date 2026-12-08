@@ -15,13 +15,12 @@ namespace RnxCleaner;
 /// </summary>
 public partial class App
 {
-    [DllImport("user32.dll")] private static extern bool RegisterHotKey(IntPtr hwnd, int id, uint mods, uint vk);
-    [DllImport("user32.dll")] private static extern bool UnregisterHotKey(IntPtr hwnd, int id);
+    [DllImport("user32.dll", SetLastError = true)] private static extern bool RegisterRawInputDevices(RawDevice[] devices, uint count, uint size);
+    [DllImport("user32.dll")] private static extern uint GetRawInputData(IntPtr raw, uint command, out RawKey data, ref uint size, uint header);
+    [DllImport("user32.dll")] private static extern short GetAsyncKeyState(int vk);
+    [DllImport("user32.dll", EntryPoint = "keybd_event")] private static extern void KeybdEvent(byte vk, byte scan, uint flags, UIntPtr extra);   // solo la prueba interna
     [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, out uint pid);
-
-    private const int HotkeyId = 0x524E;   // "RN"
-    private const uint MOD_NOREPEAT = 0x4000;
 
     private static HwndSource? _hotkeyWnd;
     private static HudWindow? _hudWin;
@@ -202,12 +201,16 @@ public partial class App
         StartHud();
     }
 
-    private static void StopHudForExit() { StopHud(); if (_hotkeyWnd is not null) { UnregisterHotKey(_hotkeyWnd.Handle, HotkeyId); _hotkeyWnd.Dispose(); } }
+    private static void StopHudForExit() { StopHud(); if (_hotkeyWnd is not null) { ListenKeyboard(false); _hotkeyWnd.Dispose(); } }
 
     // ------------------------------------------------------------------
     //  Tecla global para mostrar / ocultar
     // ------------------------------------------------------------------
-    /// <summary>Registra la tecla del HUD. false si otra aplicacion ya la usa.</summary>
+    /// <summary>
+    /// Escucha la tecla del HUD con Raw Input: solo se entera de que se ha pulsado, asi que la tecla sigue llegando al
+    /// programa o al juego (RegisterHotKey se la quedaba y no se podia escribir con ella). Sin ganchos de teclado.
+    /// false si Windows no lo permite.
+    /// </summary>
     public static bool RegisterHudHotkey()
     {
         if (_hotkeyWnd is null)
@@ -216,23 +219,53 @@ public partial class App
             _hotkeyWnd = new HwndSource(p);
             _hotkeyWnd.AddHook(HotkeyHook);
         }
-        UnregisterHotKey(_hotkeyWnd.Handle, HotkeyId);
-        if (!Shared.HudEnabled || Shared.HudHotkeyVk == 0) return true;
-        bool ok = RegisterHotKey(_hotkeyWnd.Handle, HotkeyId, (uint)Shared.HudHotkeyMods | MOD_NOREPEAT, (uint)Shared.HudHotkeyVk);
-        if (!ok) Logger.Warn(T("lg.hud.keyBusy", HotkeyText(Shared.HudHotkeyMods, Shared.HudHotkeyVk)));
+        bool on = Shared.HudEnabled && Shared.HudHotkeyVk != 0;
+        // Recien asignada sigue pulsada: no cuenta hasta que se suelte
+        _hudKeyDown = on && Held(Shared.HudHotkeyVk);
+        bool ok = ListenKeyboard(on);
+        if (!on) return true;
+        if (!ok) Logger.Warn(T("lg.hud.keyFail", HotkeyText(Shared.HudHotkeyMods, Shared.HudHotkeyVk)));
         return ok;
     }
 
+    private static bool ListenKeyboard(bool on)
+    {
+        // Teclado (pagina 1, uso 6). INPUTSINK: tambien con otro programa delante
+        var d = new RawDevice { Page = 1, Usage = 6, Flags = on ? 0x100u : 0x1u, Target = on ? _hotkeyWnd!.Handle : IntPtr.Zero };
+        return RegisterRawInputDevices([d], 1, (uint)Marshal.SizeOf<RawDevice>());
+    }
+
+    private static bool _hudKeyDown;
+    private static bool Held(int vk) => (GetAsyncKeyState(vk) & 0x8000) != 0;
+
     private static IntPtr HotkeyHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        const int WM_HOTKEY = 0x0312;
-        if (msg == WM_HOTKEY && wParam.ToInt32() == HotkeyId)
-        {
-            Shared.HudVisible = !Shared.HudVisible;
-            Shared.Save();
-            handled = true;
-        }
+        const int WM_INPUT = 0x00FF;
+        if (msg != WM_INPUT) return IntPtr.Zero;
+        uint size = (uint)Marshal.SizeOf<RawKey>();
+        if (GetRawInputData(lParam, 0x10000003 /* RID_INPUT */, out var k, ref size, (uint)Marshal.OffsetOf<RawKey>(nameof(RawKey.MakeCode))) is 0 or uint.MaxValue) return IntPtr.Zero;
+        // Solo interesa la tecla elegida; las demas ni se miran ni se guardan
+        if (k.Type != 1 || k.VKey != Shared.HudHotkeyVk || !Shared.HudEnabled) return IntPtr.Zero;
+        bool down = (k.Flags & 1) == 0, first = down && !_hudKeyDown;
+        _hudKeyDown = down;
+        if (!first) return IntPtr.Zero;   // al soltarla o al dejarla pulsada
+        int mods = (Held(0x12) ? 1 : 0) | (Held(0x11) ? 2 : 0) | (Held(0x10) ? 4 : 0) | (Held(0x5B) || Held(0x5C) ? 8 : 0);
+        if (mods != Shared.HudHotkeyMods) return IntPtr.Zero;
+        Shared.HudVisible = !Shared.HudVisible;
+        if (!SnapMode) Shared.Save();
         return IntPtr.Zero;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RawDevice { public ushort Page, Usage; public uint Flags; public IntPtr Target; }
+
+    /// <summary>RAWINPUT de teclado: cabecera y datos.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct RawKey
+    {
+        public uint Type, Size; public IntPtr Device, WParam;
+        public ushort MakeCode, Flags, Reserved, VKey; public uint Message, Extra;
+        private readonly ulong _spare;
     }
 
     public static string HotkeyText(int mods, int vk)

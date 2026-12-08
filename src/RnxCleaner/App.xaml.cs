@@ -261,6 +261,67 @@ public partial class App : Application
             return;
         }
 
+        // Tecla del HUD: lo muestra u oculta y ademas se escribe. Solo pulsa teclas con la ventana de prueba delante
+        int shk = Array.FindIndex(e.Args, a => a.Equals("--selftest-hudkey", StringComparison.OrdinalIgnoreCase));
+        if (shk >= 0 && shk + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var file = e.Args[shk + 1];
+            var box = new System.Windows.Controls.TextBox();
+            var win = new Window { Title = "RNX test", Width = 300, Height = 100, Topmost = true, Content = box, WindowStartupLocation = WindowStartupLocation.CenterScreen };
+            win.Loaded += async (_, _) =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                try
+                {
+                    for (int i = 0; i < 20 && GetForegroundWindow() != new System.Windows.Interop.WindowInteropHelper(win).Handle; i++)
+                    {
+                        win.WindowState = WindowState.Minimized;
+                        win.WindowState = WindowState.Normal;
+                        win.Activate();
+                        await System.Threading.Tasks.Task.Delay(500);
+                    }
+                    box.Focus();
+                    await System.Threading.Tasks.Task.Delay(300);
+                    async System.Threading.Tasks.Task Key(byte vk, bool up)
+                    {
+                        if (GetForegroundWindow() != new System.Windows.Interop.WindowInteropHelper(win).Handle) throw new InvalidOperationException("la ventana de prueba no esta delante");
+                        KeybdEvent(vk, 0, up ? 2u : 0u, UIntPtr.Zero);
+                        await System.Threading.Tasks.Task.Delay(120);
+                    }
+                    Shared.HudEnabled = true; Shared.HudVisible = false; Shared.HudHotkeyVk = 'K'; Shared.HudHotkeyMods = 0;
+                    C(RegisterHudHotkey(), "Windows acepta escuchar la tecla");
+                    await Key((byte)'K', false); await Key((byte)'K', false); await Key((byte)'K', false); await Key((byte)'K', true);
+                    C(Shared.HudVisible, "Pulsarla muestra el HUD una sola vez aunque se deje pulsada");
+                    C(box.Text.Equals("kkk", StringComparison.OrdinalIgnoreCase), "Y se escribe: " + box.Text);
+                    await Key((byte)'K', false); await Key((byte)'K', true);
+                    C(!Shared.HudVisible && box.Text.Length == 4, "Otra pulsacion lo oculta y tambien se escribe: " + box.Text);
+                    await Key((byte)'J', false); await Key((byte)'J', true);
+                    C(!Shared.HudVisible, "Otra tecla no hace nada");
+                    await Key(0x10, false); await Key((byte)'K', false); await Key((byte)'K', true); await Key(0x10, true);
+                    C(!Shared.HudVisible, "Con Shift no cuenta si la tecla asignada no lo lleva");
+                    Shared.HudHotkeyMods = 4;
+                    RegisterHudHotkey();
+                    await Key(0x10, false); await Key((byte)'K', false); await Key((byte)'K', true); await Key(0x10, true);
+                    C(Shared.HudVisible, "Combinacion Shift + K");
+                    Shared.HudHotkeyVk = 0;
+                    RegisterHudHotkey();
+                    await Key((byte)'K', false); await Key((byte)'K', true);
+                    C(Shared.HudVisible, "Sin tecla asignada no hace nada");
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex.Message); }
+                finally { KeybdEvent(0x10, 0, 2, UIntPtr.Zero); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(file, log.ToString());
+                Shutdown();
+            };
+            win.Show();
+            return;
+        }
+
         int slf = Array.FindIndex(e.Args, a => a.Equals("--selftest-lockfix", StringComparison.OrdinalIgnoreCase));
         if (slf >= 0 && slf + 1 < e.Args.Length)
         {

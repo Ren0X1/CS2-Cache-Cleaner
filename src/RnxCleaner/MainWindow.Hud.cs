@@ -173,7 +173,7 @@ public partial class MainWindow
         _settings.HudHotkeyVk = KeyInterop.VirtualKeyFromKey(key);
         _settings.Save();
         bool ok = App.RegisterHudHotkey();
-        ShowToast(ok ? T("hud.toast.key", App.HotkeyText(mods, _settings.HudHotkeyVk)) : T("hud.toast.keyBusy", App.HotkeyText(mods, _settings.HudHotkeyVk)));
+        ShowToast(ok ? T("hud.toast.key", App.HotkeyText(mods, _settings.HudHotkeyVk)) : T("hud.toast.keyFail", App.HotkeyText(mods, _settings.HudHotkeyVk)));
         RenderHud();
     }
 

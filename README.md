@@ -327,7 +327,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.0 (current)
+### v5.6.1 (current)
+- ⌨️ **HUD key**: the key that shows or hides the HUD can now be used normally as well. Before, RNX kept it and you could not type with it in other programs
+
+### v5.6.0
 - 🎵 **Apps inside Spotify** (Windows → Spicetify): install, update or remove **Eternal Jukebox** (plays a song endlessly), **Better Local Files** (your music files by songs, albums and artists) and **Playlist Maker** (visual playlist editor) with one click
 - 💬 **Discord Phoenix and Sunbird** (new page Windows → Discord): install, update, open or uninstall Discord's new native client and Sunbird, which opens it and adds plugins. Your usual Discord is not changed
 - 🔒 Phoenix is downloaded from Discord's own server and Sunbird from its official GitHub release, both checked with SHA-256
