@@ -315,6 +315,7 @@ public partial class MainWindow : Window
             RadioButton r when r == NavSettings => PageSettings,
             RadioButton r when r == NavLook => PageLook,
             RadioButton r when r == NavWinSpice => PageSpice,
+            RadioButton r when r == NavWinDiscord => PageDiscord,
             RadioButton r when r == NavDrop => PageDrop,
             RadioButton r when r == NavP2P => PageP2P,
             RadioButton r when r == NavWalls => PageWalls,
@@ -332,6 +333,7 @@ public partial class MainWindow : Window
         if (sender == NavClock) LoadMods();
         if (sender == NavWalls) LoadWalls();
         if (sender == NavWinSpice) _ = LoadSpiceAsync();
+        if (sender == NavWinDiscord) _ = LoadPhoenixAsync();
         if (sender == NavDrop) LoadDrop();
         if (sender == NavP2P) LoadP2P();
         if (sender == NavChangelog) _ = LoadChangelogAsync();
@@ -353,7 +355,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDrop, PageP2P, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDiscord, PageDrop, PageP2P, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -1873,6 +1875,9 @@ public partial class MainWindow : Window
             case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
+            case "spicebottom": NavWinSpice.IsChecked = true; await Task.Delay(7000); PageSpice.ScrollToEnd(); await Task.Delay(400); break;
+            case "discord": NavWinDiscord.IsChecked = true; await Task.Delay(4000); break;
+            case "discordnew": NavWinDiscord.IsChecked = true; await Task.Delay(4000); _dx = _dx! with { Version = null, SunbirdVersion = null }; RenderPhoenix(); await Task.Delay(400); break;
             case "changelog": NavChangelog.IsChecked = true; await Task.Delay(4000); break;
             case "clock": NavClock.IsChecked = true; await Task.Delay(1500); break;
             case "walls": NavWalls.IsChecked = true; await Task.Delay(9000); break;

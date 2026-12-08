@@ -305,6 +305,8 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 
 - [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) by Orbmu2k (bundled).
 - Custom resolutions use the same registry approach as [Scaled Resolution Editor](https://monitortests.com/scaled-resolution-editor) by ToastyX.
+- Apps for Spotify: [spicetify-apps](https://github.com/Pithaya/spicetify-apps) by Pithaya, downloaded from its [distribution repository](https://github.com/Pithaya/spicetify-apps-dist).
+- Discord plugins: [Sunbird](https://github.com/sunbird-tools/sunbird) (EUPL-1.2), downloaded from its official release. Not affiliated with Discord or RNX.
 - P2P network: [EasyTier](https://github.com/EasyTier/EasyTier) (LGPL-3.0), downloaded from its official release the first time it is used.
 - **Bebas Neue** font by Dharma Type, under the SIL Open Font License 1.1 (bundled).
 - Digital Vibrance works like [vibranceGUI](https://github.com/juv/vibranceGUI) by juv (rewritten from scratch).
@@ -325,7 +327,13 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.5.1 (current)
+### v5.6.0 (current)
+- 🎵 **Apps inside Spotify** (Windows → Spicetify): install, update or remove **Eternal Jukebox** (plays a song endlessly), **Better Local Files** (your music files by songs, albums and artists) and **Playlist Maker** (visual playlist editor) with one click
+- 💬 **Discord Phoenix and Sunbird** (new page Windows → Discord): install, update, open or uninstall Discord's new native client and Sunbird, which opens it and adds plugins. Your usual Discord is not changed
+- 🔒 Phoenix is downloaded from Discord's own server and Sunbird from its official GitHub release, both checked with SHA-256
+- ⚠️ Phoenix is an unreleased alpha, and Sunbird is a third-party mod that Discord's terms do not allow: your account could be penalised. RNX tells you before installing it
+
+### v5.5.1
 - 🌐 **P2P rooms**: new **Games → P2P** page to play over a local network with friends from different homes. Create a room with a password and each member gets an address like `10.77.2.3` (room 2, member 3). A map shows who is connected, their ping and whether the connection is direct or goes through another member
 - 🔒 Traffic is encrypted and goes between the members' PCs, not through the RNX server. The password never leaves your PC, and shared folders and remote desktop are blocked for the room
 - ⏱️ Rooms are deleted after 24 hours. At least one member needs a router that accepts connections (RNX opens the port by itself with UPnP and closes it when you leave; if it fails, the **Fix** button tries again and tells you the reason)

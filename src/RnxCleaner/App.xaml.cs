@@ -208,6 +208,59 @@ public partial class App : Application
             return;
         }
 
+        // Phoenix en una carpeta de prueba (no toca el instalado); de Sunbird y las apps de Spicetify solo la descarga
+        int sdx = Array.FindIndex(e.Args, a => a.Equals("--selftest-phoenix", StringComparison.OrdinalIgnoreCase));
+        if (sdx >= 0 && sdx + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var dir = System.IO.Path.GetFullPath(e.Args[sdx + 1]);
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                var ct = CancellationToken.None;
+                System.IO.Directory.CreateDirectory(dir);
+                try
+                {
+                    var real = await Phoenix.ReadAsync(ct);
+                    log.AppendLine($"en este PC: phoenix={real.Version} recomendada={real.Latest?.Version} sunbird={real.SunbirdVersion} abierto={Phoenix.Running}");
+                    Phoenix.Local = System.IO.Path.Combine(dir, "local");
+                    C(Phoenix.Allowed("https://canary.dl2.discordapp.net/distro/phoenix/canary/win/x64/1/full.distro"), "Direccion de Discord admitida");
+                    foreach (var bad in new[] { "http://a.dl2.discordapp.net/distro/phoenix/x", "https://dl2.discordapp.net.evil.com/distro/phoenix/x", "https://evil.com/distro/phoenix/x", "https://a.dl2.discordapp.net/otra/x", "https://u@a.dl2.discordapp.net/distro/phoenix/x" })
+                        C(!Phoenix.Allowed(bad), "Direccion rechazada: " + bad);
+                    var st = await Phoenix.ReadAsync(ct);
+                    C(!st.Installed && !st.SunbirdInstalled && !Phoenix.Running, "Carpeta de prueba vacia: nada instalado ni abierto");
+                    await Phoenix.InstallAsync(null, ct);
+                    st = await Phoenix.ReadAsync(ct);
+                    C(st.Installed && st.Version == st.Latest!.Version && !st.UpdateAvailable, "Phoenix instalado: " + st.Version);
+                    C((st with { Version = "0.0.9" }).UpdateAvailable && !(st with { Version = "99.0" }).UpdateAvailable, "Solo se actualiza hacia delante");
+                    var home = System.IO.Path.GetDirectoryName(Phoenix.App)!;
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(Phoenix.App, "viejo.txt"), "x");
+                    System.IO.File.WriteAllText(System.IO.Path.Combine(home, "session.json"), "x");
+                    await Phoenix.InstallAsync(null, ct);
+                    C(Phoenix.Client() is not null && !System.IO.File.Exists(System.IO.Path.Combine(Phoenix.App, "viejo.txt")), "Reinstalar sustituye la version anterior");
+                    C(System.IO.Directory.GetFileSystemEntries(home).Length == 2, "Sin restos: " + string.Join(", ", System.IO.Directory.GetFileSystemEntries(home).Select(System.IO.Path.GetFileName)));
+                    await Phoenix.UninstallAsync(ct);
+                    C(Phoenix.Client() is null && System.IO.File.Exists(System.IO.Path.Combine(home, "session.json")), "Desinstalar quita el programa y conserva la sesion");
+                    var sb = await Phoenix.DownloadSunbirdAsync(ct);
+                    C(sb.Length > 100_000 && sb[0] == 'M' && sb[1] == 'Z', $"Lanzador de Sunbird descargado y comprobado ({sb.Length} bytes)");
+                    foreach (var a in Spicetify.CustomApps)
+                    {
+                        var f = System.IO.Path.Combine(dir, "apps", a.Id);
+                        await Spicetify.DownloadAppAsync(a, f, ct);
+                        await Spicetify.DownloadAppAsync(a, f, ct);
+                        C(System.IO.File.Exists(System.IO.Path.Combine(f, "index.js")) && System.IO.File.Exists(System.IO.Path.Combine(f, "manifest.json")), "Aplicacion de Spicetify: " + a.Id);
+                    }
+                }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(System.IO.Path.Combine(dir, "phoenix.txt"), log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int slf = Array.FindIndex(e.Args, a => a.Equals("--selftest-lockfix", StringComparison.OrdinalIgnoreCase));
         if (slf >= 0 && slf + 1 < e.Args.Length)
         {

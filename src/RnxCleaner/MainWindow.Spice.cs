@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using RnxCleaner.Core;
 
 using static RnxCleaner.Core.Loc;
@@ -130,6 +131,9 @@ public partial class MainWindow
 
         if (st.CliInstalled && st.SpotifyInstalled)
         {
+            // ---- Aplicaciones dentro de Spotify
+            SpiceHost.Children.Add(SpiceApps(st));
+
             // ---- Reaplicar solo
             var auto = new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 16, 0, 0) };
             var tg = new CheckBox { Style = (Style)FindResource("Toggle"), IsChecked = _settings.SpiceAuto };
@@ -172,6 +176,54 @@ public partial class MainWindow
             SpiceHost.Children.Add(box);
         }
         SpiceHost.Children.Add(new TextBlock { Text = T("sp.credit"), Style = (Style)FindResource("Sub"), FontSize = 11.5, Margin = new Thickness(0, 18, 0, 0), TextWrapping = TextWrapping.Wrap });
+    }
+
+    private readonly Dictionary<string, BitmapImage> _spPreviews = [];
+
+    private Border SpiceApps(Spicetify.Status st)
+    {
+        var body = new StackPanel();
+        body.Children.Add(new TextBlock { Text = T("sp.apps"), Style = (Style)FindResource("H2") });
+        body.Children.Add(new TextBlock { Text = T("sp.apps.sub"), Style = (Style)FindResource("Sub"), Margin = new Thickness(0, 4, 0, 4), TextWrapping = TextWrapping.Wrap });
+        foreach (var app in Spicetify.CustomApps)
+        {
+            bool on = st.Apps.Contains(app.Id);
+            body.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 12, 0, 12), Background = (Brush)FindResource("Line2") });
+            var row = new DockPanel();
+            if (!_spPreviews.TryGetValue(app.Id, out var img))
+            {
+                img = new BitmapImage();
+                img.BeginInit();
+                img.UriSource = new Uri(app.Preview);
+                img.DecodePixelWidth = 300;
+                img.EndInit();
+                _spPreviews[app.Id] = img;
+                img.DownloadFailed += (_, _) => _spPreviews.Remove(app.Id);   // sin red: se vuelve a intentar la proxima vez
+            }
+            row.Children.Add(new Border { Width = 150, Height = 84, CornerRadius = new CornerRadius(8), Margin = new Thickness(0, 0, 16, 0), Background = new ImageBrush(img) { Stretch = Stretch.UniformToFill } });
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+            void Btn(string text, bool primary, Func<IProgress<string>, CancellationToken, Task<Unelevated.Result>> act)
+            {
+                var b = new Button { Style = (Style)FindResource(primary ? "PrimaryButton" : "GhostButton"), Content = text, Margin = new Thickness(8, 0, 0, 0), IsEnabled = !_spBusy };
+                b.Click += async (_, _) => await SpiceDo($"{app.Name}: {text}", act);
+                btns.Children.Add(b);
+            }
+            if (on)
+            {
+                Btn(T("sp.b.appupd"), false, (p, ct) => Spicetify.InstallAppAsync(app, p, ct));
+                Btn(T("sp.b.appdel"), false, (p, ct) => Spicetify.RemoveAppAsync(app, p, ct));
+            }
+            else Btn(T("sp.b.appadd"), true, (p, ct) => Spicetify.InstallAppAsync(app, p, ct));
+            DockPanel.SetDock(btns, Dock.Right);
+            row.Children.Add(btns);
+            var t = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            t.Children.Add(new TextBlock { Text = app.Name, FontWeight = FontWeights.SemiBold, FontSize = 14 });
+            t.Children.Add(new TextBlock { Text = T("sp.app." + app.Id), Style = (Style)FindResource("Sub"), FontSize = 12.5, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap });
+            if (on) t.Children.Add(new TextBlock { Text = T("sp.v.market"), FontSize = 12.5, Margin = new Thickness(0, 3, 0, 0), Foreground = new SolidColorBrush(Color.FromRgb(0x3F, 0xB9, 0x50)) });
+            row.Children.Add(t);
+            body.Children.Add(row);
+        }
+        return new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 16, 0, 0), Child = body };
     }
 
     private FrameworkElement SpRow(string label, string value, string brush)

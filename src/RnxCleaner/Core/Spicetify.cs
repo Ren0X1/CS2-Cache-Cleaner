@@ -36,7 +36,7 @@ public static class Spicetify
     public enum Patch { NoSpotify, NotApplied, Applied, NeedsReapply }
 
     public sealed record Status(bool SpotifyInstalled, string? SpotifyVersion, bool StoreSpotify, string? CliVersion, string? Latest,
-                                Patch State, bool Marketplace, string? Theme)
+                                Patch State, bool Marketplace, string? Theme, string[] Apps)
     {
         public bool CliInstalled => CliVersion is not null;
         public bool UpdateAvailable => CliVersion is not null && Latest is not null && V(Latest) > V(CliVersion);
@@ -59,8 +59,10 @@ public static class Spicetify
         try { latest = await LatestAsync(ct); } catch { }
         var ini = File.Exists(Config) ? await File.ReadAllLinesAsync(Config, ct) : [];
         string? Ini(string key) => ini.Select(l => l.Split('=', 2)).Where(p => p.Length == 2 && p[0].Trim() == key).Select(p => p[1].Trim()).FirstOrDefault();
-        var market = (Ini("custom_apps") ?? "").Split('|', ' ').Contains("marketplace") && Directory.Exists(Path.Combine(UserData, "CustomApps", "marketplace"));
-        return new Status(spotify, spVer, store, cli, latest, PatchState(), market, Ini("current_theme"));
+        var on = (Ini("custom_apps") ?? "").Split('|', ' ');
+        bool Has(string app) => on.Contains(app) && Directory.Exists(Path.Combine(UserData, "CustomApps", app));
+        var market = Has("marketplace");
+        return new Status(spotify, spVer, store, cli, latest, PatchState(), market, Ini("current_theme"), [.. CustomApps.Select(a => a.Id).Where(Has)]);
     }
 
     /// <summary>Spotify parcheado = la interfaz esta descomprimida (Apps\xpui) y no hay xpui.spa original.
@@ -186,6 +188,64 @@ public static class Spicetify
         // Los temas que ya tuviera se pueden volver a poner desde el propio Marketplace.
         await RunAsync(ct, "config custom_apps spicetify-marketplace- -q", "config custom_apps marketplace", "config inject_css 1 replace_colors 1", "config current_theme marketplace");
         Logger.Ok(T("lg.spice.market"));
+    }
+
+    // ------------------------------------------------------------------
+    //  Aplicaciones dentro de Spotify (github.com/Pithaya/spicetify-apps-dist: una rama por aplicacion)
+    // ------------------------------------------------------------------
+    public sealed record CustomApp(string Id, string Name)
+    {
+        public string Preview => $"https://raw.githubusercontent.com/Pithaya/spicetify-apps-dist/dist/{Id}/preview.png";
+    }
+
+    public static readonly CustomApp[] CustomApps =
+    [
+        new("eternal-jukebox", "Eternal Jukebox"),
+        new("better-local-files", "Better Local Files"),
+        new("playlist-maker", "Playlist Maker"),
+    ];
+
+    /// <summary>Descarga la ultima version y la deja en "folder". La que hubiera no se toca hasta tener la nueva completa.</summary>
+    internal static async Task DownloadAppAsync(CustomApp app, string folder, CancellationToken ct)
+    {
+        using var zip = new ZipArchive(new MemoryStream(await Http.GetByteArrayAsync($"https://github.com/Pithaya/spicetify-apps-dist/archive/refs/heads/dist/{app.Id}.zip", ct)));
+        var tmp = Path.Combine(Path.GetTempPath(), "rnx_spiceapp_" + Guid.NewGuid().ToString("N")[..10]);
+        try
+        {
+            zip.ExtractToDirectory(tmp);
+            var src = Directory.GetDirectories(tmp).Single();   // GitHub lo mete todo en una carpeta
+            if (!File.Exists(Path.Combine(src, "manifest.json")) || !File.Exists(Path.Combine(src, "index.js"))) throw new InvalidDataException(app.Name);
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+            Directory.CreateDirectory(folder);
+            CopyDir(src, folder);
+        }
+        finally { try { Directory.Delete(tmp, true); } catch { } }
+    }
+
+    public static async Task<Unelevated.Result> InstallAppAsync(CustomApp app, IProgress<string>? progress, CancellationToken ct)
+    {
+        progress?.Report(T("sp.p.app", app.Name));
+        await DownloadAppAsync(app, Path.Combine(UserData, "CustomApps", app.Id), ct);
+        var r = await RunAsync(ct, "config custom_apps " + app.Id);
+        if (r.ExitCode != 0) return r;
+        Logger.Ok(T("lg.spice.app", app.Name));
+        return await ApplyAppsAsync(progress, ct);
+    }
+
+    public static async Task<Unelevated.Result> RemoveAppAsync(CustomApp app, IProgress<string>? progress, CancellationToken ct)
+    {
+        var r = await RunAsync(ct, $"config custom_apps {app.Id}-");
+        if (r.ExitCode != 0) return r;
+        var dir = Path.Combine(UserData, "CustomApps", app.Id);
+        if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        Logger.Ok(T("lg.spice.appdel", app.Name));
+        return await ApplyAppsAsync(progress, ct);
+    }
+
+    private static Task<Unelevated.Result> ApplyAppsAsync(IProgress<string>? progress, CancellationToken ct)
+    {
+        progress?.Report(T("sp.p.apply"));
+        return PatchState() == Patch.Applied ? RunAsync(ct, "apply") : ReapplyAsync(ct);
     }
 
     /// <summary>Deja Spotify original y borra Spicetify por completo (programa, datos y PATH).</summary>
