@@ -306,7 +306,6 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 - [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) by Orbmu2k (bundled).
 - Custom resolutions use the same registry approach as [Scaled Resolution Editor](https://monitortests.com/scaled-resolution-editor) by ToastyX.
 - Apps for Spotify: [spicetify-apps](https://github.com/Pithaya/spicetify-apps) by Pithaya, downloaded from its [distribution repository](https://github.com/Pithaya/spicetify-apps-dist).
-- Discord plugins: [Sunbird](https://github.com/sunbird-tools/sunbird) (EUPL-1.2), downloaded from its official release. Not affiliated with Discord or RNX.
 - P2P network: [EasyTier](https://github.com/EasyTier/EasyTier) (LGPL-3.0), downloaded from its official release the first time it is used.
 - **Bebas Neue** font by Dharma Type, under the SIL Open Font License 1.1 (bundled).
 - Digital Vibrance works like [vibranceGUI](https://github.com/juv/vibranceGUI) by juv (rewritten from scratch).
@@ -327,7 +326,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.1 (current)
+### v5.6.2 (current)
+- 💬 **Discord Phoenix and Sunbird removed**: Discord's new client is now official, so the Windows → Discord page is gone. Install Discord from discord.com. RNX does not remove copies installed with earlier versions
+
+### v5.6.1
 - ⌨️ **HUD key**: the key that shows or hides the HUD can now be used normally as well. Before, RNX kept it and you could not type with it in other programs
 
 ### v5.6.0
