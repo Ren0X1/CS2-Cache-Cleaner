@@ -50,6 +50,7 @@ public partial class MainWindow : Window
         Loc.Set(_settings.Language);
         InitializeComponent();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
+        if (!SnapMode) FitToScreen();
 
         StepsList.ItemsSource = _steps;
         VersionText.Text = $"v{Updater.Current}";
@@ -353,6 +354,22 @@ public partial class MainWindow : Window
         if (sender == NavWinApps) LoadWindows("apps");
         if (sender == NavWinStartup) LoadWindows("startup");
         if (sender == NavWinTasks) LoadWindows("tasks");
+    }
+
+    /// <summary>
+    /// Tamaño inicial segun la pantalla: 1240x800 en 1440p (el de referencia), proporcional en otras resoluciones, nunca
+    /// por debajo de 1060x700 si cabe ni por encima del 92% del area util. En portatiles pequeños baja tambien el minimo.
+    /// </summary>
+    private void FitToScreen()
+    {
+        var wa = SystemParameters.WorkArea;   // en unidades de WPF: ya tiene en cuenta el escalado de Windows
+        if (wa.Width < 200 || wa.Height < 200) return;
+        double maxW = wa.Width * 0.92, maxH = wa.Height * 0.92;
+        MinWidth = Math.Min(1060, maxW);
+        MinHeight = Math.Min(700, maxH);
+        double scale = Math.Min(wa.Width / 2560, wa.Height / 1392);
+        Width = Math.Round(Math.Clamp(1240 * scale, MinWidth, maxW));
+        Height = Math.Round(Math.Clamp(800 * scale, MinHeight, maxH));
     }
 
     private void ShowPage(FrameworkElement page)
@@ -1879,6 +1896,8 @@ public partial class MainWindow : Window
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
             case "steamach": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
+            case "steamachwide": Width = 1700; NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
+            case "steamachscroll": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(1500); for (int k = 0; k < 6; k++) { PageSteamAch.ScrollToEnd(); await Task.Delay(700); } Logger.Info($"SNAP juegos en la cuadricula: {_saGrid?.Children.Count} de {_saFiltered.Count}"); await Task.Delay(3000); break;
             case "steamgame": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); if (_saGames?.FirstOrDefault(g => g.Id == 252490) is { } rg) await OpenSteamGameAsync(rg); await Task.Delay(5000); break;
             case "steamgamebottom": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); if (_saGames?.FirstOrDefault(g => g.Id == 252490) is { } rg2) await OpenSteamGameAsync(rg2); _saView = "locked"; RenderSteamAch(); await Task.Delay(5000); PageSteamAch.ScrollToVerticalOffset(330); await Task.Delay(1500); break;
             case "steamcards": NavSteamCards.IsChecked = true; await Task.Delay(3000); break;

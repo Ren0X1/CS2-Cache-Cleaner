@@ -15,7 +15,7 @@ public partial class MainWindow
 {
     private List<SteamStats.Game>? _saGames;
     private string _saSearch = "", _saAchSearch = "", _saStatus = "", _saView = "all";
-    private int _saShown = 60;
+    private int _saShown;
     private bool _saBusy, _saStatEdit;
     private SteamStats.Session? _saSession;
     private SteamStats.GameData? _saData;
@@ -23,7 +23,6 @@ public partial class MainWindow
     private readonly Dictionary<string, double> _saStatPending = [];
     private CancellationTokenSource? _saBulkCts;
     private readonly Dictionary<string, BitmapImage> _saImg = [];
-    private WrapPanel? _saGrid;
 
     private static string SteamErr(Exception ex) => ex is SteamStats.SteamError se
         ? se.Code switch
@@ -125,22 +124,51 @@ public partial class MainWindow
         if (_saGames is null || _saGames.Count == 0) return;
 
         // ---- Lista de juegos
-        var search = SaSearchBox(_saSearch, T("sa.search.games"), t => { _saSearch = t; _saShown = 60; FillSteamGrid(); });
+        var search = SaSearchBox(_saSearch, T("sa.search.games"), t => { _saSearch = t; FillSteamGrid(); });
         search.Margin = new Thickness(0, 20, 0, 12);
         SteamAchHost.Children.Add(search);
-        _saGrid = new WrapPanel();
+        _saGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = SaColumns(), Margin = new Thickness(-6, -6, -6, 0), VerticalAlignment = VerticalAlignment.Top };
         SteamAchHost.Children.Add(_saGrid);
+        _saMore = new TextBlock { Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
+        _saMore.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+        SteamAchHost.Children.Add(_saMore);
+        if (!_saHooked)
+        {
+            _saHooked = true;
+            // Columnas segun el ancho de la ventana, y mas juegos al llegar abajo
+            SteamAchHost.SizeChanged += (_, _) => { if (_saGrid is not null) _saGrid.Columns = SaColumns(); };
+            PageSteamAch.ScrollChanged += (_, e) =>
+            {
+                if (_saData is null && _saGrid is not null && _saShown < _saFiltered.Count && PageSteamAch.VerticalOffset + PageSteamAch.ViewportHeight > PageSteamAch.ExtentHeight - 700)
+                    AddSteamTiles(60);
+            };
+        }
         FillSteamGrid();
     }
+
+    private System.Windows.Controls.Primitives.UniformGrid? _saGrid;
+    private TextBlock? _saMore;
+    private bool _saHooked;
+    private List<SteamStats.Game> _saFiltered = [];
+
+    /// <summary>Tantas columnas como quepan con portadas de al menos 200 px.</summary>
+    private int SaColumns() => Math.Max(2, (int)((SteamAchHost.ActualWidth > 0 ? SteamAchHost.ActualWidth : 900) + 12) / (200 + 12));
 
     private void FillSteamGrid()
     {
         if (_saGrid is null || _saGames is null) return;
         _saGrid.Children.Clear();
-        var list = _saGames.Where(g => _saSearch.Length == 0 || g.Name.Contains(_saSearch, StringComparison.CurrentCultureIgnoreCase) || g.Id.ToString() == _saSearch).ToList();
-        foreach (var g in list.Take(_saShown))
+        _saShown = 0;
+        _saFiltered = _saGames.Where(g => _saSearch.Length == 0 || g.Name.Contains(_saSearch, StringComparison.CurrentCultureIgnoreCase) || g.Id.ToString() == _saSearch).ToList();
+        AddSteamTiles(Math.Max(60, SaColumns() * 8));
+    }
+
+    private void AddSteamTiles(int count)
+    {
+        if (_saGrid is null) return;
+        foreach (var g in _saFiltered.Skip(_saShown).Take(count))
         {
-            var b = new Border { Width = 236, Margin = new Thickness(0, 0, 12, 12), CornerRadius = new CornerRadius(8), Padding = new Thickness(8), BorderThickness = new Thickness(1),
+            var b = new Border { Margin = new Thickness(6), CornerRadius = new CornerRadius(8), Padding = new Thickness(8), BorderThickness = new Thickness(1),
                                  Cursor = _saBulkCts is null ? Cursors.Hand : Cursors.Arrow, ToolTip = g.Name };
             b.SetResourceReference(Border.BackgroundProperty, "Scope");
             b.SetResourceReference(Border.BorderBrushProperty, "Edge");
@@ -148,9 +176,11 @@ public partial class MainWindow
             b.MouseLeave += (_, _) => b.SetResourceReference(Border.BorderBrushProperty, "Edge");
             b.MouseLeftButtonUp += async (_, _) => { if (_saBulkCts is null) await OpenSteamGameAsync(g); };
             var st = new StackPanel();
+            // Portada con la proporcion de las de Steam (231x87) a cualquier ancho
             var ph = new Border { Height = 82, CornerRadius = new CornerRadius(5), ClipToBounds = true };
+            ph.SizeChanged += (_, e) => { if (e.WidthChanged) ph.Height = Math.Round(e.NewSize.Width * 87 / 231); };
             ph.SetResourceReference(Border.BackgroundProperty, "Line2");
-            if (SaImage(g.Image, 440) is { } img) ph.Child = new Image { Source = img, Stretch = Stretch.UniformToFill };
+            if (SaImage(g.Image, 460) is { } img) ph.Child = new Image { Source = img, Stretch = Stretch.UniformToFill };
             st.Children.Add(ph);
             var name = new TextBlock { Text = g.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 2), TextTrimming = TextTrimming.CharacterEllipsis };
             name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
@@ -158,13 +188,12 @@ public partial class MainWindow
             b.Child = st;
             _saGrid.Children.Add(b);
         }
-        if (list.Count > _saShown)
+        _saShown = Math.Min(_saFiltered.Count, _saShown + count);
+        if (_saMore is not null)
         {
-            var more = new Button { Style = (Style)FindResource("GhostButton"), Content = T("sa.b.more", list.Count - _saShown), Margin = new Thickness(0, 4, 0, 0), VerticalAlignment = VerticalAlignment.Top };
-            more.Click += (_, _) => { _saShown += 120; FillSteamGrid(); };
-            _saGrid.Children.Add(more);
+            _saMore.Text = _saFiltered.Count == 0 ? T("sa.nomatch") : T("sa.shown", _saShown, _saFiltered.Count);
+            _saMore.Visibility = _saFiltered.Count == 0 || _saShown < _saFiltered.Count ? Visibility.Visible : Visibility.Collapsed;
         }
-        if (list.Count == 0) _saGrid.Children.Add(Note(T("sa.nomatch"), "Muted"));
     }
 
     private FrameworkElement SaSearchBox(string text, string hintText, Action<string> changed)
