@@ -267,10 +267,7 @@ public partial class MainWindow
         var btn = new Button { Style = (Style)FindResource("PrimaryButton"), Content = T("walls.search"), Margin = new Thickness(8, 0, 0, 0) };
         btn.Click += (_, _) => go(search.Text);
         search.KeyDown += (_, e) => { if (e.Key == Key.Enter) go(search.Text); };
-        var hint = new TextBlock { Text = hintText, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-                                   Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
-        hint.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
-        search.TextChanged += (_, _) => hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var hint = Placeholder(search, hintText);
         var box = new Grid();
         box.Children.Add(search); box.Children.Add(hint);
         var row = new DockPanel { Margin = new Thickness(0, 0, 0, 12), LastChildFill = false };

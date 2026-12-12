@@ -330,6 +330,8 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 ### v5.6.3 (current)
 - 🏆 **Steam achievements** (Games → Steam → Achievements): unlock or lock the achievements of any game you own, unlock all of them in every game with one button, and edit statistics. Protected achievements (in red) are only granted by the game's own servers, so they are skipped and cannot be changed. Written in C# inside RNX; it uses the Steam installed on your PC and nothing else
 - 🃏 **Steam trading cards** (Games → Steam → Trading cards): gets the card drops you have left by leaving those games running in Steam, one at a time or up to 30 at once, like Idle Master. Sign in with the Steam app QR code; RNX never sees your password and the session is saved encrypted with your Windows account
+- 🖥️ **Window size**: RNX now opens at a size that fits your screen. It no longer opens too big on small laptops, and it is larger on big screens
+- 🔎 **Search boxes**: the hint text is now aligned with what you type
 
 ### v5.6.2
 - 💬 **Discord Phoenix and Sunbird removed**: Discord's new client is now official, so the Windows → Discord page is gone. Install Discord from discord.com. RNX does not remove copies installed with earlier versions

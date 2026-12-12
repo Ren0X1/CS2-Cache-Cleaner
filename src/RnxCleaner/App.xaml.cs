@@ -46,6 +46,49 @@ public partial class App : Application
             return;
         }
 
+        // Texto de ayuda de los buscadores alineado con lo escrito: --selftest-hint <informe.txt>
+        int shi = Array.FindIndex(e.Args, a => a.Equals("--selftest-hint", StringComparison.OrdinalIgnoreCase));
+        if (shi >= 0 && shi + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var file = System.IO.Path.GetFullPath(e.Args[shi + 1]);
+            var log = new System.Text.StringBuilder();
+            (int l, int t, int r, int b) Ink(System.Windows.FrameworkElement el)
+            {
+                el.Measure(new Size(400, 60)); el.Arrange(new Rect(0, 0, 400, 60)); el.UpdateLayout();
+                var rtb = new System.Windows.Media.Imaging.RenderTargetBitmap(400, 60, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+                rtb.Render(el);
+                var px = new byte[400 * 60 * 4]; rtb.CopyPixels(px, 400 * 4, 0);
+                int l = 999, t = 999, r = -1, b = -1;
+                for (int y = 0; y < 60; y++) for (int x = 0; x < 400; x++)
+                    { int i = (y * 400 + x) * 4; if (px[i] == 255 && px[i + 1] == 0 && px[i + 2] == 0) { l = Math.Min(l, x); t = Math.Min(t, y); r = Math.Max(r, x); b = Math.Max(b, y); } }
+                return (l, t, r, b);
+            }
+            var red = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0, 0, 255));
+            Resources["Faint"] = red; Resources["Ink"] = red;
+            System.Windows.FrameworkElement Make(bool typed, double pad)
+            {
+                var tb = new System.Windows.Controls.TextBox { Text = typed ? "Buscar juego" : "", Padding = new Thickness(pad, 7, pad, 7), Width = 320, HorizontalAlignment = HorizontalAlignment.Left, VerticalContentAlignment = VerticalAlignment.Center, Foreground = red, CaretBrush = System.Windows.Media.Brushes.Transparent };
+                var g = new System.Windows.Controls.Grid { Width = 400, Height = 60, Background = System.Windows.Media.Brushes.White };
+                g.Children.Add(tb);
+                if (!typed) g.Children.Add(RnxCleaner.MainWindow.Placeholder(tb, "Buscar juego"));
+                return g;
+            }
+            bool allOk = true;
+            foreach (var pad in new[] { 10.0, 6.0, 14.0 })
+            {
+                var a1 = Ink(Make(false, pad)); var a2 = Ink(Make(true, pad));
+                bool same = Math.Abs(a1.l - a2.l) <= 1 && Math.Abs(a1.t - a2.t) <= 1 && Math.Abs(a1.r - a2.r) <= 1 && Math.Abs(a1.b - a2.b) <= 1;
+                allOk &= same;
+                log.AppendLine($"Relleno {pad}: ayuda {a1}  escrito {a2}  {(same ? "OK" : "FALLO")}");
+            }
+            log.AppendLine(allOk ? "TODO OK" : "HAY FALLOS");
+            System.IO.File.WriteAllText(file, log.ToString());
+            Shutdown();
+            return;
+        }
+
         // Matrices QR para compararlas con una libreria de referencia: --selftest-qr <salida.txt>
         int sqr = Array.FindIndex(e.Args, a => a.Equals("--selftest-qr", StringComparison.OrdinalIgnoreCase));
         if (sqr >= 0 && sqr + 1 < e.Args.Length)

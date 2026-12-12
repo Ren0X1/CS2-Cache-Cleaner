@@ -196,6 +196,22 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Texto de ayuda de una caja de texto, en el mismo sitio, tamaño y letra que lo que se escribe
+    /// (borde de 1 px + el relleno de la caja, que el tema aplica dos veces: al borde y al texto, + 2 px de WPF).
+    /// </summary>
+    internal static TextBlock Placeholder(TextBox box, string text)
+    {
+        var hint = new TextBlock { Text = text, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis,
+                                   Margin = new Thickness(1 + box.Padding.Left * 2 + 2, 0, box.Padding.Right * 2 + 3, 0),
+                                   Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
+        hint.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+        hint.SetBinding(TextBlock.FontSizeProperty, new System.Windows.Data.Binding(nameof(TextBox.FontSize)) { Source = box });
+        hint.SetBinding(TextBlock.FontFamilyProperty, new System.Windows.Data.Binding(nameof(TextBox.FontFamily)) { Source = box });
+        box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        return hint;
+    }
+
     private FrameworkElement SaSearchBox(string text, string hintText, Action<string> changed)
     {
         var search = new TextBox { Text = text, Padding = new Thickness(10, 7, 10, 7), MaxWidth = 420, HorizontalAlignment = HorizontalAlignment.Left, MinWidth = 320, VerticalContentAlignment = VerticalAlignment.Center };
@@ -203,12 +219,10 @@ public partial class MainWindow
         search.SetResourceReference(ForegroundProperty, "Ink");
         search.SetResourceReference(BorderBrushProperty, "Edge");
         search.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
-        var hint = new TextBlock { Text = hintText, IsHitTestVisible = false, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
-                                   Visibility = text.Length == 0 ? Visibility.Visible : Visibility.Collapsed };
-        hint.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
+        var hint = Placeholder(search, hintText);
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += (_, _) => { timer.Stop(); changed(search.Text.Trim()); };
-        search.TextChanged += (_, _) => { hint.Visibility = search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; timer.Stop(); timer.Start(); };
+        search.TextChanged += (_, _) => { timer.Stop(); timer.Start(); };
         var box = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
         box.Children.Add(search); box.Children.Add(hint);
         return box;
