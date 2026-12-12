@@ -76,6 +76,7 @@
                         <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.win.mods}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
                         <RadioButton x:Name="NavDrop" Content="{c:L nav.drop}" Tag="&#xE8EA;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinSpice" Content="Spicetify" Tag="&#xE8D6;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavWinTerm" Content="Terminal" Tag="&#xE756;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinTweaks" Content="{c:L nav.win.tweaks}" Tag="&#xE9F5;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinApps" Content="{c:L nav.win.apps}" Tag="&#xE71D;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinStartup" Content="{c:L nav.win.startup}" Tag="&#xE7E8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
@@ -764,6 +765,12 @@
                                         <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L dev.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" Text="{c:L dev.sub}"/></StackPanel>
                                     </DockPanel>
                                 </Border>
+                                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                                    <DockPanel>
+                                        <Button x:Name="OfficeLicenseBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="OfficeLicense_Click" Content="{c:L ol.btn}"/>
+                                        <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L ol.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L ol.sub}"/></StackPanel>
+                                    </DockPanel>
+                                </Border>
 
                                 <!-- Open NAT para Call of Duty antiguos (antes: T6-Open-Nat-Script) -->
                                 <TextBlock Text="{c:L nat.section}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
@@ -966,6 +973,14 @@
                             <TextBlock Text="Spotify · Spicetify" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L sp.sub}"/>
                             <StackPanel x:Name="SpiceHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageCmder" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="Terminal · Cmder" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L cm.sub}"/>
+                            <StackPanel x:Name="CmderHost"/>
                         </StackPanel>
                     </ScrollViewer>
 

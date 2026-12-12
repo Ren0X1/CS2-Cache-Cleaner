@@ -46,6 +46,56 @@ public partial class App : Application
             return;
         }
 
+        // Cmder + Windows Terminal en una carpeta y un settings.json dados, sin tocar variables ni fuentes del equipo:
+        // --selftest-cmder <informe.txt> <carpeta> <settings.json>
+        int sci = Array.FindIndex(e.Args, a => a.Equals("--selftest-cmder", StringComparison.OrdinalIgnoreCase));
+        if (sci >= 0 && sci + 3 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            string rep = System.IO.Path.GetFullPath(e.Args[sci + 1]), root = System.IO.Path.GetFullPath(e.Args[sci + 2]), wt = System.IO.Path.GetFullPath(e.Args[sci + 3]);
+            var log = new System.Text.StringBuilder();
+            bool ok = true;
+            void Check(string what, bool cond) { log.AppendLine((cond ? "OK    " : "FALLO ") + what); ok &= cond; }
+            try
+            {
+                var opts = new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true };
+                System.Text.Json.Nodes.JsonNode? before = System.IO.File.Exists(wt) ? System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(wt), null, opts) : null;
+                var steps = new System.Collections.Concurrent.ConcurrentQueue<string>();
+                Task.Run(() => RnxCleaner.Core.Cmder.InstallAsync(root, wt, false, new Progress<string>(steps.Enqueue), CancellationToken.None, makeDefault: false)).GetAwaiter().GetResult();
+                log.AppendLine("Pasos: " + string.Join(", ", steps));
+                Check("init.bat", System.IO.File.Exists(System.IO.Path.Combine(root, "vendor", "init.bat")));
+                Check("Cmder.exe", System.IO.File.Exists(System.IO.Path.Combine(root, "Cmder.exe")));
+                Check("fastfetch.exe en bin", System.IO.File.Exists(System.IO.Path.Combine(root, "bin", "fastfetch.exe")));
+                var up = System.IO.Path.Combine(root, "config", "user_profile.cmd");
+                Check("user_profile.cmd con fastfetch", System.IO.File.Exists(up) && System.IO.File.ReadAllText(up).Contains("fastfetch"));
+                var after = System.Text.Json.Nodes.JsonNode.Parse(System.IO.File.ReadAllText(wt), null, opts)!;
+                var list = after["profiles"]!["list"]!.AsArray();
+                var mine = list.FirstOrDefault(p => (string?)p!["guid"] == RnxCleaner.Core.Cmder.ProfileGuid);
+                Check("perfil Cmder creado", mine is not null);
+                log.AppendLine("Perfil: " + mine?.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
+                if (before is not null)
+                {
+                    var others = new System.Text.Json.Nodes.JsonArray(list.Where(p => (string?)p!["guid"] != RnxCleaner.Core.Cmder.ProfileGuid).Select(p => p!.DeepClone()).ToArray());
+                    Check("los demas perfiles siguen igual", System.Text.Json.Nodes.JsonNode.DeepEquals(before["profiles"]!["list"], others));
+                    Check("perfil predeterminado sin cambiar", (string?)before["defaultProfile"] == (string?)after["defaultProfile"]);
+                    Check("resto de ajustes igual", System.Text.Json.Nodes.JsonNode.DeepEquals(before["profiles"]!["defaults"], after["profiles"]!["defaults"]) && System.Text.Json.Nodes.JsonNode.DeepEquals(before["schemes"], after["schemes"]));
+                }
+                // fastfetch tal y como lo lanza el perfil
+                var psi = new System.Diagnostics.ProcessStartInfo("cmd.exe", $"/d /c \"\"{up}\"\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8 };
+                psi.Environment["CMDER_ROOT"] = root;
+                psi.Environment["PATH"] = Environment.GetEnvironmentVariable("SystemRoot") + "\\System32"; // sin tte: salida directa
+                using var pr = System.Diagnostics.Process.Start(psi)!;
+                var outp = pr.StandardOutput.ReadToEnd(); pr.WaitForExit(30000);
+                Check("fastfetch muestra el sistema", outp.Contains("OS", StringComparison.Ordinal) && outp.Contains("CPU", StringComparison.Ordinal));
+            }
+            catch (Exception ex) { log.AppendLine("EXCEPCION " + ex); ok = false; }
+            log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+            System.IO.File.WriteAllText(rep, log.ToString());
+            Shutdown();
+            return;
+        }
+
         // Texto de ayuda de los buscadores alineado con lo escrito: --selftest-hint <informe.txt>
         int shi = Array.FindIndex(e.Args, a => a.Equals("--selftest-hint", StringComparison.OrdinalIgnoreCase));
         if (shi >= 0 && shi + 1 < e.Args.Length)

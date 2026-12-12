@@ -316,6 +316,7 @@ public partial class MainWindow : Window
             RadioButton r when r == NavSettings => PageSettings,
             RadioButton r when r == NavLook => PageLook,
             RadioButton r when r == NavWinSpice => PageSpice,
+            RadioButton r when r == NavWinTerm => PageCmder,
             RadioButton r when r == NavDrop => PageDrop,
             RadioButton r when r == NavP2P => PageP2P,
             RadioButton r when r == NavSteamAch => PageSteamAch,
@@ -335,6 +336,7 @@ public partial class MainWindow : Window
         if (sender == NavClock) LoadMods();
         if (sender == NavWalls) LoadWalls();
         if (sender == NavWinSpice) _ = LoadSpiceAsync();
+        if (sender == NavWinTerm) _ = LoadCmderAsync();
         if (sender == NavDrop) LoadDrop();
         if (sender == NavP2P) LoadP2P();
         if (sender != NavSteamAch && _saData is not null && _saPending.Count == 0 && _saStatPending.Count == 0) CloseSteamGame();
@@ -375,7 +377,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -1895,6 +1897,7 @@ public partial class MainWindow : Window
             case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
+            case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "steamach": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
             case "steamachwide": Width = 1700; NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
             case "steamachscroll": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(1500); for (int k = 0; k < 6; k++) { PageSteamAch.ScrollToEnd(); await Task.Delay(700); } Logger.Info($"SNAP juegos en la cuadricula: {_saGrid?.Children.Count} de {_saFiltered.Count}"); await Task.Delay(3000); break;

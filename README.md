@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.3 (current)
+### v5.6.4 (current)
+- 💻 **Terminal** (Windows → Terminal): installs Cmder inside Windows Terminal with the RNX theme, the Fira Code font and fastfetch when it opens. It always starts in your user folder and your other profiles are not changed
+- 🧾 **Reset Office license** (Windows → Mods and fixes): removes the Office licenses and saved accounts with Microsoft's official script, downloaded from Microsoft when you use it
+
+### v5.6.3
 - 🏆 **Steam achievements** (Games → Steam → Achievements): unlock or lock the achievements of any game you own, unlock all of them in every game with one button, and edit statistics. Protected achievements (in red) are only granted by the game's own servers, so they are skipped and cannot be changed. Written in C# inside RNX; it uses the Steam installed on your PC and nothing else
 - 🃏 **Steam trading cards** (Games → Steam → Trading cards): gets the card drops you have left by leaving those games running in Steam, one at a time or up to 30 at once, like Idle Master. Sign in with the Steam app QR code; RNX never sees your password and the session is saved encrypted with your Windows account
 - 🖥️ **Window size**: RNX now opens at a size that fits your screen. It no longer opens too big on small laptops, and it is larger on big screens
