@@ -328,7 +328,7 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 ## 📜 Changelog
 
 ### v5.6.4 (current)
-- 💻 **Terminal** (Windows → Terminal): installs Cmder inside Windows Terminal with the RNX theme, the Fira Code font and fastfetch when it opens. It always starts in your user folder and your other profiles are not changed
+- 💻 **Terminal** (Windows → Terminal): installs Cmder inside Windows Terminal with three profiles (Cmder, Cmder Bash and Cmder PowerShell), the RNX theme, the Fira Code font and fastfetch when it opens. It always starts in your user folder and your other profiles are not changed
 - 🧾 **Reset Office license** (Windows → Mods and fixes): removes the Office licenses and saved accounts with Microsoft's official script, downloaded from Microsoft when you use it
 
 ### v5.6.3

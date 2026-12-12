@@ -46,6 +46,26 @@ public partial class App : Application
             return;
         }
 
+        // Lo mismo que el boton "Instalar Cmder" (sin interfaz): --cmder-install <informe.txt>
+        int cii = Array.FindIndex(e.Args, a => a.Equals("--cmder-install", StringComparison.OrdinalIgnoreCase));
+        if (cii >= 0 && cii + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var rep = System.IO.Path.GetFullPath(e.Args[cii + 1]);
+            string result;
+            try
+            {
+                var steps = new System.Collections.Concurrent.ConcurrentQueue<string>();
+                var root = Task.Run(() => RnxCleaner.Core.Cmder.InstallAsync(null, null, true, new Progress<string>(steps.Enqueue), CancellationToken.None)).GetAwaiter().GetResult();
+                result = $"OK {root}{Environment.NewLine}Pasos: {string.Join(", ", steps)}{Environment.NewLine}{RnxCleaner.Core.Cmder.Read()}";
+            }
+            catch (Exception ex) { result = "FALLO " + ex; }
+            System.IO.File.WriteAllText(rep, result);
+            Shutdown();
+            return;
+        }
+
         // Cmder + Windows Terminal en una carpeta y un settings.json dados, sin tocar variables ni fuentes del equipo:
         // --selftest-cmder <informe.txt> <carpeta> <settings.json>
         int sci = Array.FindIndex(e.Args, a => a.Equals("--selftest-cmder", StringComparison.OrdinalIgnoreCase));
@@ -73,10 +93,23 @@ public partial class App : Application
                 var list = after["profiles"]!["list"]!.AsArray();
                 var mine = list.FirstOrDefault(p => (string?)p!["guid"] == RnxCleaner.Core.Cmder.ProfileGuid);
                 Check("perfil Cmder creado", mine is not null);
+                foreach (var g in new[] { RnxCleaner.Core.Cmder.BashGuid, RnxCleaner.Core.Cmder.PowerShellGuid })
+                    Check("perfil " + g, list.Any(p => (string?)p!["guid"] == g));
+                Check("user_profile.sh y .ps1 con fastfetch", System.IO.File.ReadAllText(System.IO.Path.Combine(root, "config", "user_profile.sh")).Contains("fastfetch") && System.IO.File.ReadAllText(System.IO.Path.Combine(root, "config", "user_profile.ps1")).Contains("fastfetch"));
+                foreach (var g in new[] { RnxCleaner.Core.Cmder.BashGuid, RnxCleaner.Core.Cmder.PowerShellGuid })
+                    log.AppendLine("Perfil: " + list.FirstOrDefault(p => (string?)p!["guid"] == g)?["commandline"]);
+                // Bash de Cmder con su arranque (cmder.sh + user_profile.sh)
+                var bpsi = new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(root, "vendor", "git-for-windows", "bin", "bash.exe"), "--login -c true") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8 };
+                bpsi.Environment["CMDER_ROOT"] = root;
+                using (var bp = System.Diagnostics.Process.Start(bpsi)!) { var bo = bp.StandardOutput.ReadToEnd(); bp.WaitForExit(60000); Check("Bash muestra fastfetch", bo.Contains("CPU", StringComparison.Ordinal)); }
+                // PowerShell de Cmder con su arranque (profile.ps1 + user_profile.ps1)
+                var ppsi = new System.Diagnostics.ProcessStartInfo("powershell.exe", $"-ExecutionPolicy Bypass -NoLogo -NoProfile -Command \"Invoke-Expression '. ''{root}\\vendor\\profile.ps1'''\"") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = System.Text.Encoding.UTF8 };
+                ppsi.Environment["CMDER_ROOT"] = root;
+                using (var pp = System.Diagnostics.Process.Start(ppsi)!) { var po = pp.StandardOutput.ReadToEnd(); pp.WaitForExit(60000); Check("PowerShell muestra fastfetch", po.Contains("CPU", StringComparison.Ordinal)); }
                 log.AppendLine("Perfil: " + mine?.ToJsonString(new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
                 if (before is not null)
                 {
-                    var others = new System.Text.Json.Nodes.JsonArray(list.Where(p => (string?)p!["guid"] != RnxCleaner.Core.Cmder.ProfileGuid).Select(p => p!.DeepClone()).ToArray());
+                    var others = new System.Text.Json.Nodes.JsonArray(list.Where(p => !new[] { RnxCleaner.Core.Cmder.ProfileGuid, RnxCleaner.Core.Cmder.BashGuid, RnxCleaner.Core.Cmder.PowerShellGuid }.Contains((string?)p!["guid"])).Select(p => p!.DeepClone()).ToArray());
                     Check("los demas perfiles siguen igual", System.Text.Json.Nodes.JsonNode.DeepEquals(before["profiles"]!["list"], others));
                     Check("perfil predeterminado sin cambiar", (string?)before["defaultProfile"] == (string?)after["defaultProfile"]);
                     Check("resto de ajustes igual", System.Text.Json.Nodes.JsonNode.DeepEquals(before["profiles"]!["defaults"], after["profiles"]!["defaults"]) && System.Text.Json.Nodes.JsonNode.DeepEquals(before["schemes"], after["schemes"]));
