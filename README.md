@@ -327,7 +327,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.5 (current)
+### v5.6.6 (current)
+- 🔧 **Remote desktop**: the RustDesk service now starts again after it was stopped, also when it was stopped from the RustDesk tray icon. RNX starts and stops it the same way RustDesk does
+
+### v5.6.5
 - ⏹️ **Remote desktop**: button to stop the RustDesk service when you do not need it. While stopped it does not start with Windows and nobody can connect; start it again with one click
 
 ### v5.6.4

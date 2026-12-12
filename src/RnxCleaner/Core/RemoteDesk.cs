@@ -104,8 +104,9 @@ public static class RemoteDesk
             if (!ServiceRunning())
             {
                 step.Report("service");
-                await RunAsync("--install-service", ct, 60);
+                await RunDetachedAsync("--install-service", ct, 90);
                 for (int i = 0; i < 30 && !ServiceRunning(); i++) await Task.Delay(1000, ct);
+                if (!ServiceRunning()) throw new IOException("El servicio no ha arrancado");
             }
         }
         finally { try { File.Delete(tmp); } catch { } }
@@ -127,15 +128,33 @@ public static class RemoteDesk
     }
 
     /// <summary>
-    /// Arranca o para el servicio de RustDesk. Parado queda en inicio manual: no arranca con Windows y nadie puede
-    /// conectarse a este PC hasta que se vuelva a arrancar (o se abra RustDesk y se acepte a mano).
+    /// Arranca o para el servicio igual que RustDesk: su "Detener servicio" (tambien el del icono de la bandeja)
+    /// no lo para, lo borra (--uninstall-service) y lo marca como parado; arrancar lo vuelve a crear
+    /// (--install-service). Parado no arranca con Windows y nadie puede conectarse a este PC.
     /// </summary>
     public static async Task SetServiceAsync(bool on, CancellationToken ct)
     {
-        await ScAsync($"config RustDesk start= {(on ? "auto" : "demand")}", ct);
-        await ScAsync(on ? "start RustDesk" : "stop RustDesk", ct);
-        for (int i = 0; i < 20 && ServiceRunning() != on; i++) await Task.Delay(500, ct);
+        if (on && ServiceExists())
+        {
+            // Existe pero esta parado (por ejemplo desde services.msc): basta con arrancarlo
+            await ScAsync("config RustDesk start= auto", ct);
+            await ScAsync("start RustDesk", ct);
+        }
+        else if (on || ServiceExists()) await RunDetachedAsync(on ? "--install-service" : "--uninstall-service", ct, 90);
+        for (int i = 0; i < 40 && ServiceRunning() != on; i++) await Task.Delay(500, ct);
         if (ServiceRunning() != on) throw new IOException(on ? "El servicio no ha arrancado" : "El servicio no se ha parado");
+    }
+
+    public static bool ServiceExists()
+    {
+        try
+        {
+            using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), "query RustDesk")
+                { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+            p.StandardOutput.ReadToEnd(); p.WaitForExit(5000);
+            return p.ExitCode == 0; // 1060 = el servicio no existe
+        }
+        catch { return false; }
     }
 
     private static async Task ScAsync(string args, CancellationToken ct)
@@ -144,6 +163,18 @@ public static class RemoteDesk
             { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
         await p.StandardOutput.ReadToEndAsync(ct);
         await p.WaitForExitAsync(ct);
+    }
+
+    /// <summary>
+    /// Ordenes de servicio de RustDesk: lanzan scripts de cmd y terminan con exit(0). Sin redirigir la salida (los hijos
+    /// heredarian la tuberia y la espera no acabaria) y sin matar el arbol si tarda, para no cortar el script a medias.
+    /// </summary>
+    private static async Task RunDetachedAsync(string args, CancellationToken ct, int timeoutSec)
+    {
+        using var p = Process.Start(new ProcessStartInfo(Exe, args) { UseShellExecute = false, CreateNoWindow = true }) ?? throw new InvalidOperationException("rustdesk");
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(timeoutSec));
+        try { await p.WaitForExitAsync(cts.Token); } catch (OperationCanceledException) when (!ct.IsCancellationRequested) { }
     }
 
     /// <summary>Quita RustDesk con su propio desinstalador (registro de Windows).</summary>
