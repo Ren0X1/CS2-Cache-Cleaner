@@ -135,4 +135,11 @@ public partial class MainWindow
         catch (Exception ex) { Logger.Error(T("ol.fail", ex.Message)); ShowToast(T("ol.fail", ex.Message)); }
         finally { OfficeLicenseBtn.IsEnabled = true; }
     }
+
+    // ---- Juegos → CS2: parametros de lanzamiento recomendados
+    private void Cs2LaunchCopy_Click(object s, RoutedEventArgs e)
+    {
+        try { Clipboard.SetText(Cs2LaunchBox.Text); ShowToast(T("cs2.launch.copied")); }
+        catch (Exception ex) { ShowToast(ex.Message); }
+    }
 }

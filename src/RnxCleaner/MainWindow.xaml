@@ -277,6 +277,17 @@
                                 </StackPanel>
                             </Border>
 
+                            <TextBlock Text="{c:L cs2.launch.title}" Style="{StaticResource Overline}"/>
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,22">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Margin="12,0,0,0" Click="Cs2LaunchCopy_Click" Content="{c:L cs2.launch.copy}"/>
+                                        <TextBox x:Name="Cs2LaunchBox" IsReadOnly="True" FontFamily="Consolas" Padding="10,7,10,7" Text="-console -refresh 240 +mat_queue_mode 2 -high +fps_max inf -nojoy -novid"/>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,10,0,0" TextWrapping="Wrap" Text="{c:L cs2.launch.sub}"/>
+                                </StackPanel>
+                            </Border>
+
                             <TextBlock Text="{c:L cs2.mods}" Style="{StaticResource Overline}"/>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
