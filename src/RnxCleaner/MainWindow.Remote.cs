@@ -64,6 +64,8 @@ public partial class MainWindow
         {
             if (st.UpdateAvailable) Btn(actions, T("rd.b.update", st.Latest!), true, () => RemoteInstallAsync(true));
             Btn(actions, T("rd.b.open"), !st.UpdateAvailable, () => RemoteLaunchAsync(""));
+            if (st.ServiceRunning) Btn(actions, T("rd.b.stop"), false, () => RemoteDo(T("rd.p.stopping"), ct => RemoteDesk.SetServiceAsync(false, ct), T("rd.stopped")));
+            else Btn(actions, T("rd.b.start"), true, () => RemoteDo(T("rd.p.starting"), ct => RemoteDesk.SetServiceAsync(true, ct), T("rd.started")));
             Btn(actions, T("rd.b.uninstall"), false, async () =>
             {
                 if (!await Confirm("RUSTDESK", T("rd.un.t"), T("rd.un.x"), T("rd.b.uninstall"), T("dlg.cancel"))) return;

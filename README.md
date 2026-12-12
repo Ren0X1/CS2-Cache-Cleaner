@@ -327,7 +327,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.4 (current)
+### v5.6.5 (current)
+- ⏹️ **Remote desktop**: button to stop the RustDesk service when you do not need it. While stopped it does not start with Windows and nobody can connect; start it again with one click
+
+### v5.6.4
 - 💻 **Terminal** (Windows → Terminal): installs Cmder inside Windows Terminal with three profiles (Cmder, Cmder Bash and Cmder PowerShell), the RNX theme, the Fira Code font and fastfetch when it opens. It always starts in your user folder and your other profiles are not changed
 - 🖥️ **Remote desktop** (Windows → Remote desktop): installs RustDesk from its official release and shows your ID, sets a fixed password and connects to a friend's PC by ID
 - 🎯 **CS2 launch options**: the recommended launch options with a copy button

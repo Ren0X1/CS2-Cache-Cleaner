@@ -126,6 +126,26 @@ public static class RemoteDesk
         if (code != 0) throw new IOException("rustdesk --password: " + code);
     }
 
+    /// <summary>
+    /// Arranca o para el servicio de RustDesk. Parado queda en inicio manual: no arranca con Windows y nadie puede
+    /// conectarse a este PC hasta que se vuelva a arrancar (o se abra RustDesk y se acepte a mano).
+    /// </summary>
+    public static async Task SetServiceAsync(bool on, CancellationToken ct)
+    {
+        await ScAsync($"config RustDesk start= {(on ? "auto" : "demand")}", ct);
+        await ScAsync(on ? "start RustDesk" : "stop RustDesk", ct);
+        for (int i = 0; i < 20 && ServiceRunning() != on; i++) await Task.Delay(500, ct);
+        if (ServiceRunning() != on) throw new IOException(on ? "El servicio no ha arrancado" : "El servicio no se ha parado");
+    }
+
+    private static async Task ScAsync(string args, CancellationToken ct)
+    {
+        using var p = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "sc.exe"), args)
+            { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true })!;
+        await p.StandardOutput.ReadToEndAsync(ct);
+        await p.WaitForExitAsync(ct);
+    }
+
     /// <summary>Quita RustDesk con su propio desinstalador (registro de Windows).</summary>
     public static async Task UninstallAsync(CancellationToken ct)
     {
