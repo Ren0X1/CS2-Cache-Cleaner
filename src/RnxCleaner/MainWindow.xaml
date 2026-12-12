@@ -77,6 +77,7 @@
                         <RadioButton x:Name="NavDrop" Content="{c:L nav.drop}" Tag="&#xE8EA;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinSpice" Content="Spicetify" Tag="&#xE8D6;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinTerm" Content="Terminal" Tag="&#xE756;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        <RadioButton x:Name="NavWinRemote" Content="{c:L nav.remote}" Tag="&#xE703;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinTweaks" Content="{c:L nav.win.tweaks}" Tag="&#xE9F5;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinApps" Content="{c:L nav.win.apps}" Tag="&#xE71D;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         <RadioButton x:Name="NavWinStartup" Content="{c:L nav.win.startup}" Tag="&#xE7E8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
@@ -992,6 +993,15 @@
                             <TextBlock Text="Terminal · Cmder" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L cm.sub}"/>
                             <StackPanel x:Name="CmderHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageRemote" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L rd.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L rd.sub}"/>
+                            <StackPanel x:Name="RemoteHost"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="11.5" Margin="0,18,0,0" TextWrapping="Wrap" Text="{c:L rd.credit}"/>
                         </StackPanel>
                     </ScrollViewer>
 
