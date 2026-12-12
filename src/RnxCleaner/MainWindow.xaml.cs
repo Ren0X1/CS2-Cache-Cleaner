@@ -317,6 +317,8 @@ public partial class MainWindow : Window
             RadioButton r when r == NavWinSpice => PageSpice,
             RadioButton r when r == NavDrop => PageDrop,
             RadioButton r when r == NavP2P => PageP2P,
+            RadioButton r when r == NavSteamAch => PageSteamAch,
+            RadioButton r when r == NavSteamCards => PageSteamCards,
             RadioButton r when r == NavWalls => PageWalls,
             RadioButton r when r == NavClock => PageClock,
             RadioButton r when r == NavLog => PageLog,
@@ -334,6 +336,9 @@ public partial class MainWindow : Window
         if (sender == NavWinSpice) _ = LoadSpiceAsync();
         if (sender == NavDrop) LoadDrop();
         if (sender == NavP2P) LoadP2P();
+        if (sender != NavSteamAch && _saData is not null && _saPending.Count == 0 && _saStatPending.Count == 0) CloseSteamGame();
+        if (sender == NavSteamAch) _ = LoadSteamAchAsync();
+        if (sender == NavSteamCards) _ = LoadSteamCardsAsync();
         if (sender == NavChangelog) _ = LoadChangelogAsync();
         if (sender == NavCs2) _ = RefreshCs2StateAsync();
         if (sender == NavVideo) LoadVideo();
@@ -353,7 +358,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDrop, PageP2P, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -1873,6 +1878,11 @@ public partial class MainWindow : Window
             case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
+            case "steamach": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
+            case "steamgame": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); if (_saGames?.FirstOrDefault(g => g.Id == 252490) is { } rg) await OpenSteamGameAsync(rg); await Task.Delay(5000); break;
+            case "steamgamebottom": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); if (_saGames?.FirstOrDefault(g => g.Id == 252490) is { } rg2) await OpenSteamGameAsync(rg2); _saView = "locked"; RenderSteamAch(); await Task.Delay(5000); PageSteamAch.ScrollToVerticalOffset(330); await Task.Delay(1500); break;
+            case "steamcards": NavSteamCards.IsChecked = true; await Task.Delay(3000); break;
+            case "steamqr": NavSteamCards.IsChecked = true; await Task.Delay(1500); if (_icAcc is null) _ = StartQrAsync(); await Task.Delay(4000); break;
             case "spicebottom": NavWinSpice.IsChecked = true; await Task.Delay(7000); PageSpice.ScrollToEnd(); await Task.Delay(400); break;
             case "changelog": NavChangelog.IsChecked = true; await Task.Delay(4000); break;
             case "clock": NavClock.IsChecked = true; await Task.Delay(1500); break;

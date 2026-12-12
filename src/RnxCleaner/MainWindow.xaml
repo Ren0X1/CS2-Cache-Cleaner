@@ -56,6 +56,11 @@
                             <RadioButton x:Name="NavFonts" Content="{c:L nav.sub.fonts}" Tag="&#xE8D2;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                             <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                         </StackPanel>
+                        <ToggleButton x:Name="NavSteamGroup" Content="Steam" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Margin="16,1,0,1" Click="NavGroup_Click"/>
+                        <StackPanel x:Name="NavSteamItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavSteamAch" Content="{c:L nav.sub.ach}" Tag="&#xE734;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                            <RadioButton x:Name="NavSteamCards" Content="{c:L nav.sub.cards}" Tag="&#xE8B9;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+                        </StackPanel>
                         <RadioButton x:Name="NavP2P" Content="P2P" Tag="&#xE716;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
                     </StackPanel>
                     <ToggleButton x:Name="NavDisplayGroup" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
@@ -969,6 +974,25 @@
                             <TextBlock Text="RNX Drop" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L drop.sub}"/>
                             <StackPanel x:Name="DropHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== JUEGOS → STEAM ======== -->
+                    <ScrollViewer x:Name="PageSteamAch" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L sa.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L sa.sub}"/>
+                            <StackPanel x:Name="SteamAchHost"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="11.5" Margin="0,18,0,0" TextWrapping="Wrap" Text="{c:L sa.credit}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <ScrollViewer x:Name="PageSteamCards" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="36,34,36,28">
+                            <TextBlock Text="{c:L ic.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L ic.sub}"/>
+                            <StackPanel x:Name="SteamCardsHost"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="11.5" Margin="0,18,0,0" TextWrapping="Wrap" Text="{c:L ic.credit}"/>
                         </StackPanel>
                     </ScrollViewer>
 

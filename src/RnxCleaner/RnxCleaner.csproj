@@ -17,7 +17,7 @@
     <ApplicationIcon>Assets\rnx.ico</ApplicationIcon>
 
     <!-- Version unica del programa: la lee tambien el workflow de release -->
-    <Version>5.6.2</Version>
+    <Version>5.6.3</Version>
     <Product>RNX Cache Cleaner Pro</Product>
     <Company>RNX Systems</Company>
     <Copyright>Ren0X1</Copyright>

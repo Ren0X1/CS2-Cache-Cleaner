@@ -306,6 +306,7 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 - [NVIDIA Profile Inspector](https://github.com/Orbmu2k/nvidiaProfileInspector) by Orbmu2k (bundled).
 - Custom resolutions use the same registry approach as [Scaled Resolution Editor](https://monitortests.com/scaled-resolution-editor) by ToastyX.
 - Apps for Spotify: [spicetify-apps](https://github.com/Pithaya/spicetify-apps) by Pithaya, downloaded from its [distribution repository](https://github.com/Pithaya/spicetify-apps-dist).
+- Steam achievements: based on how [Steam Achievement Manager](https://github.com/gibbed/SteamAchievementManager) by gibbed works (zlib). Steam trading cards: based on how [Idle Master Extended](https://github.com/SebastianLy/idle_master_extended_fix) works. Both are rewritten in RNX; no code or executable from them is included.
 - P2P network: [EasyTier](https://github.com/EasyTier/EasyTier) (LGPL-3.0), downloaded from its official release the first time it is used.
 - **Bebas Neue** font by Dharma Type, under the SIL Open Font License 1.1 (bundled).
 - Digital Vibrance works like [vibranceGUI](https://github.com/juv/vibranceGUI) by juv (rewritten from scratch).
@@ -326,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.2 (current)
+### v5.6.3 (current)
+- 🏆 **Steam achievements** (Games → Steam → Achievements): unlock or lock the achievements of any game you own, unlock all of them in every game with one button, and edit statistics. Protected achievements (in red) are only granted by the game's own servers, so they are skipped and cannot be changed. Written in C# inside RNX; it uses the Steam installed on your PC and nothing else
+- 🃏 **Steam trading cards** (Games → Steam → Trading cards): gets the card drops you have left by leaving those games running in Steam, one at a time or up to 30 at once, like Idle Master. Sign in with the Steam app QR code; RNX never sees your password and the session is saved encrypted with your Windows account
+
+### v5.6.2
 - 💬 **Discord Phoenix and Sunbird removed**: Discord's new client is now official, so the Windows → Discord page is gone. Install Discord from discord.com. RNX does not remove copies installed with earlier versions
 
 ### v5.6.1

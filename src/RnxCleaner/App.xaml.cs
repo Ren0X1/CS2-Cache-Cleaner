@@ -34,6 +34,90 @@ public partial class App : Application
         base.OnStartup(e);
         AppPaths.Ensure();
 
+        // Proceso hijo de la pagina de logros de Steam: --steam-worker list | <appid> (habla por stdin/stdout)
+        int swk = Array.FindIndex(e.Args, a => a.Equals("--steam-worker", StringComparison.OrdinalIgnoreCase));
+        if (swk >= 0 && swk + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var arg = e.Args[swk + 1];
+            var th = new Thread(() => { try { SteamStats.RunWorker(arg); } finally { Dispatcher.Invoke(() => Shutdown()); } }) { IsBackground = true };
+            th.Start();
+            return;
+        }
+
+        // Matrices QR para compararlas con una libreria de referencia: --selftest-qr <salida.txt>
+        int sqr = Array.FindIndex(e.Args, a => a.Equals("--selftest-qr", StringComparison.OrdinalIgnoreCase));
+        if (sqr >= 0 && sqr + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var file = System.IO.Path.GetFullPath(e.Args[sqr + 1]);
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var sb = new System.Text.StringBuilder();
+                var texts = new List<string> { "A", "https://s.team/q/1/2817262612345678901", "hola RNX ñ €", new string('x', 120), new string('y', 200) };
+                try { texts.Add((await SteamCards.BeginQrAsync(CancellationToken.None)).Url); } catch (Exception ex) { sb.AppendLine("#QRAPI " + ex.Message); }
+                foreach (var t in texts)
+                    for (int mk = -1; mk < 8; mk++)
+                    {
+                        var m = QrCode.Encode(t, mk);
+                        int n = m.GetLength(0);
+                        var rows = new System.Text.StringBuilder();
+                        for (int y = 0; y < n; y++) { for (int x = 0; x < n; x++) rows.Append(m[y, x] ? '1' : '0'); rows.Append(','); }
+                        sb.AppendLine(Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(t)) + "|" + mk + "|" + rows);
+                    }
+                System.IO.File.WriteAllText(file, sb.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        // Prueba de los logros de Steam, solo lectura: --selftest-steam <informe.txt>
+        int sst = Array.FindIndex(e.Args, a => a.Equals("--selftest-steam", StringComparison.OrdinalIgnoreCase));
+        if (sst >= 0 && sst + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            var file = System.IO.Path.GetFullPath(e.Args[sst + 1]);
+            System.Threading.Tasks.Task.Run(async () =>
+            {
+                var log = new System.Text.StringBuilder();
+                bool ok = true;
+                void C(bool c, string w) { log.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+                try
+                {
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    var games = await SteamStats.ListGamesAsync(CancellationToken.None);
+                    C(games.Count > 0, $"Juegos con logros en la cuenta: {games.Count} ({sw.Elapsed.TotalSeconds:0.0} s)");
+                    log.AppendLine("     " + string.Join(", ", games.Take(8).Select(g => $"{g.Id} {g.Name}")));
+                    C(games.Count(g => g.Image is not null) > games.Count / 2, $"Con imagen: {games.Count(g => g.Image is not null)}");
+                    int tried = 0;
+                    foreach (var g in games.OrderByDescending(g => g.Id is 730 or 252490).ThenBy(_ => Random.Shared.Next()))
+                    {
+                        if (++tried > 4) break;
+                        try
+                        {
+                            using var s = SteamStats.Session.Open(g.Id);
+                            var d = await s.LoadAsync(CancellationToken.None);
+                            int got = d.Achievements.Count(a => a.Achieved);
+                            C(d.Achievements.Count > 0 || d.Stats.Count > 0, $"{g.Name}: {d.Achievements.Count} logros ({got} conseguidos, {d.Achievements.Count(a => a.Protected)} protegidos), {d.Stats.Count} estadisticas");
+                            foreach (var a in d.Achievements.Take(3)) log.AppendLine($"     {(a.Achieved ? "[x]" : "[ ]")} {a.Name} - {a.Desc} {(a.Unlock > 0 ? DateTimeOffset.FromUnixTimeSeconds(a.Unlock).LocalDateTime.ToString() : "")} {a.Icon}");
+                            foreach (var st in d.Stats.Take(3)) log.AppendLine($"     {st.Name} = {st.Value}");
+                            C(d.Achievements.All(a => !a.Achieved || a.Unlock > 0) || got == 0, "Fechas de los logros conseguidos");
+                            var again = await s.LoadAsync(CancellationToken.None);
+                            C(again.Achievements.Count == d.Achievements.Count, "Segunda lectura en la misma sesion");
+                        }
+                        catch (SteamStats.SteamError ex) { log.AppendLine($"AVISO {g.Name}: {ex.Code} {ex.Message}"); }
+                    }
+                }
+                catch (SteamStats.SteamError ex) { C(false, "Error de Steam: " + ex.Code + " " + ex.Message); }
+                catch (Exception ex) { C(false, "Excepcion: " + ex); }
+                log.AppendLine(ok ? "TODO OK" : "HAY FALLOS");
+                System.IO.File.WriteAllText(file, log.ToString());
+            }).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Logger.Error("Error inesperado: " + a.ExceptionObject);
 

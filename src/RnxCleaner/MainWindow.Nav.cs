@@ -18,6 +18,7 @@ public partial class MainWindow
     [
         new(NavGamesGroup, NavGamesItems, null),
         new(NavCs2Group, NavCs2Items, NavGamesGroup),
+        new(NavSteamGroup, NavSteamItems, NavGamesGroup),
         new(NavDisplayGroup, NavDisplayItems, null),
         new(NavWinGroup, NavWinItems, null),
         new(NavPersonalGroup, NavPersonalItems, null),
