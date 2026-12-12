@@ -411,7 +411,7 @@ public static class SelfTest
             Check(st.Custom && st.ByRnx && st.Family == "Arial" && Math.Abs(st.Size - 1.0) < 0.001, "Cambiar a Arial al 100 %");
             Check(!File.Exists(Path.Combine(dir, "BebasNeue-Regular.ttf")) && File.Exists(Path.Combine(dir, Path.GetFileName(arial!.Path))), "Quita la fuente anterior y copia la nueva");
             Cs2Fonts.RestoreOriginal(dir);
-            Check(!File.Exists(Path.Combine(dir, "fonts.conf")) && !File.Exists(Path.Combine(dir, Path.GetFileName(arial.Path))) && !Cs2Fonts.Read(dir).Custom, "Volver a la original quita fonts.conf y la fuente");
+            Check(!File.Exists(Path.Combine(dir, "fonts.conf")) && !File.Exists(Path.Combine(dir, Path.GetFileName(arial!.Path))) && !Cs2Fonts.Read(dir).Custom, "Volver a la original quita fonts.conf y la fuente");
             Check(File.Exists(Path.Combine(dir, "notosans-regular.ttf")), "Nunca borra las fuentes de Valve");
             Directory.Delete(dir, true);
             Check(File.ReadAllBytes(realConf).AsSpan().SequenceEqual(before) && File.Exists(Path.Combine(real!, "BebasNeue-Regular.ttf")), "Tu CS2 real sigue intacto");

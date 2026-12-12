@@ -17,5 +17,9 @@
     <IntermediateOutputPath>$(MSBuildThisFileDirectory)obj\</IntermediateOutputPath>
     <SuppressPdbOutput>true</SuppressPdbOutput>
     <Cultures>es-ES</Cultures>
+    <!-- Avisos de validacion esperados en este instalador: ICE61 (AllowSameVersionUpgrades, para que la final sustituya a las
+         previews con el mismo numero), ICE69 (accesos directos que apuntan al exe de otro componente de la misma feature) e
+         ICE91 (instalacion por usuario en LocalAppData, perUser). Ninguno es un error. -->
+    <SuppressIces>ICE61;ICE69;ICE91</SuppressIces>
   </PropertyGroup>
 </Project>

@@ -62,7 +62,7 @@ public static class LockScreen
                 Check(CreateRandomAccessStreamOnFile(Path.GetFullPath(file), 0 /* lectura */, ref iid, out stream), "CreateRandomAccessStreamOnFile");
                 Check(Slot<SetStreamFn>(statics, 9)(statics, stream, out action), "SetImageStreamAsync");   // ILockScreenStatics::SetImageStreamAsync
                 var ia = IID_IAsyncInfo;
-                Check(Marshal.QueryInterface(action, ref ia, out info), "IAsyncInfo");
+                Check(Marshal.QueryInterface(action, in ia, out info), "IAsyncInfo");
                 var status = Slot<GetIntFn>(info, 7);      // IAsyncInfo::get_Status
                 var end = DateTime.Now.AddSeconds(30);
                 while (true)
