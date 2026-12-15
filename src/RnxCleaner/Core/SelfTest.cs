@@ -784,6 +784,30 @@ oiaja" };
         await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
     }
 
+    /// <summary>--selftest-sensors: comprueba durante 25 s que el HUD ensena la lectura actual de la GPU y no una antigua (solo lee).</summary>
+    public static async Task SensorsAsync(string reportPath)
+    {
+        var sb = new StringBuilder();
+        try
+        {
+            using var sens = new HudSensors();
+            int stale = 0;
+            for (int i = 0; i < 25; i++)
+            {
+                await Task.Run(sens.Update);
+                var raw = sens.RawGpus();
+                var now = raw.FirstOrDefault(g => g.Name == sens.GpuName);
+                bool same = now.Load == sens.GpuLoad && now.Temp == sens.GpuTemp;
+                if (!same) stale++;
+                sb.AppendLine($"{(same ? "OK   " : "VIEJO")} HUD: gpu={sens.GpuLoad:0}% {sens.GpuTemp:0.0}C | real: {string.Join("; ", raw.Select(g => $"{g.Name} {g.Load:0}% {g.Temp:0.0}C vram={g.Vram:0}"))} | cpu={sens.CpuLoad:0.0}%");
+                await Task.Delay(1000);
+            }
+            sb.AppendLine(stale == 0 ? "RESULTADO: TODO OK" : $"RESULTADO: HAY FALLOS ({stale}/25 lecturas antiguas)");
+        }
+        catch (Exception ex) { sb.AppendLine("[FAIL] Excepcion: " + ex); }
+        await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
+    }
+
     private static string Netsh(string args)
     {
         var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "netsh.exe"), args)

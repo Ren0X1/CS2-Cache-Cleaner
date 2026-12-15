@@ -271,6 +271,15 @@ public partial class App : Application
             return;
         }
 
+        int sse = Array.FindIndex(e.Args, a => a.Equals("--selftest-sensors", StringComparison.OrdinalIgnoreCase));
+        if (sse >= 0 && sse + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = SelfTest.SensorsAsync(e.Args[sse + 1]).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         // Captura de la pantalla de activacion: --snap-activation <png>
         int sna = Array.FindIndex(e.Args, a => a.Equals("--snap-activation", StringComparison.OrdinalIgnoreCase));
         if (sna >= 0 && sna + 1 < e.Args.Length)

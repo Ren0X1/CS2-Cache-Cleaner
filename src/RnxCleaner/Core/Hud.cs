@@ -32,47 +32,79 @@ public sealed class HudSensors : IDisposable
         RamName = DescribeRam();
     }
 
-    /// <summary>Lee todos los sensores (tarda unas decenas de ms: llamar desde un hilo aparte).</summary>
+    private long _lastOk = Environment.TickCount64;
+    private readonly HashSet<string> _logged = [];
+
+    /// <summary>Lo que se esta leyendo ahora mismo (para el log si el driver no contesta).</summary>
+    public string Reading { get; private set; } = "";
+    /// <summary>Milisegundos desde la ultima lectura completa.</summary>
+    public long AgeMs => Environment.TickCount64 - Volatile.Read(ref _lastOk);
+
+    private sealed record Gpu(string Name, float? Load, float? Clock, float? Temp, float? VramUsed, float? VramTotal);
+
+    /// <summary>Lee todos los sensores (tarda unas decenas de ms: llamar desde un hilo aparte). Si un componente falla, los demas siguen.</summary>
     public void Update()
     {
+        var gpus = new List<Gpu>();
         foreach (var hw in _pc.Hardware)
         {
-            hw.Update();
-            foreach (var sub in hw.SubHardware) sub.Update();
-            var s = hw.Sensors.Concat(hw.SubHardware.SelectMany(x => x.Sensors)).ToList();
-            float? Find(SensorType t, params string[] names) =>
-                names.Select(n => s.FirstOrDefault(x => x.SensorType == t && x.Name.Equals(n, StringComparison.OrdinalIgnoreCase))?.Value)
-                     .FirstOrDefault(v => v is not null);
-
-            switch (hw.HardwareType)
+            Reading = hw.Name;
+            try { Read(hw, gpus); }
+            catch (Exception ex)
             {
-                case HardwareType.Cpu:
-                    CpuName = ShortCpu(hw.Name);
-                    CpuLoad = Find(SensorType.Load, "CPU Total");
-                    CpuTemp = Find(SensorType.Temperature, "CPU Package", "Core (Tctl/Tdie)", "Core (Tctl)", "Core Max", "Core Average", "CPU Cores");
-                    var clocks = s.Where(x => x.SensorType == SensorType.Clock && x.Name.StartsWith("Core #") && x.Value > 0).Select(x => x.Value!.Value).ToList();
-                    CpuClock = clocks.Count > 0 ? clocks.Max() : null;
-                    break;
-                case HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel:
-                    // Si hay varias, la que mas carga tiene (la integrada suele estar quieta)
-                    var load = Find(SensorType.Load, "GPU Core", "D3D 3D");
-                    if (GpuLoad is not null && GpuName != hw.Name && (load ?? 0) < GpuLoad) break;
-                    GpuName = ShortGpu(hw.Name);
-                    GpuLoad = load;
-                    GpuTemp = Find(SensorType.Temperature, "GPU Core", "GPU Hot Spot");
-                    GpuClock = Find(SensorType.Clock, "GPU Core");
-                    VramUsedMb = Find(SensorType.SmallData, "GPU Memory Used", "D3D Dedicated Memory Used");
-                    VramTotalMb = Find(SensorType.SmallData, "GPU Memory Total", "D3D Dedicated Memory Total");
-                    break;
-                case HardwareType.Memory:
-                    var gb = Find(SensorType.Data, "Memory Used", "Used Memory");
-                    if (gb is not null) RamUsedMb = gb * 1024;
-                    var free = Find(SensorType.Data, "Memory Available", "Available Memory");
-                    if (gb is not null && free is not null) RamTotalMb = (gb.Value + free.Value) * 1024;
-                    break;
+                if (hw.HardwareType == HardwareType.Cpu) CpuLoad = CpuClock = CpuTemp = null;
+                if (hw.HardwareType == HardwareType.Memory) RamUsedMb = null;
+                if (_logged.Add(hw.Name)) Logger.Detail($"HUD sensores ({hw.Name}): {ex.GetType().Name}: {ex.Message}");
             }
         }
+        // Con dos graficas (la integrada del procesador y la dedicada) se usa la que tiene mas memoria propia: la dedicada
+        var g = gpus.OrderByDescending(x => x.VramTotal ?? 0).ThenByDescending(x => x.Load ?? 0).FirstOrDefault();
+        if (g is not null) GpuName = g.Name;
+        (GpuLoad, GpuClock, GpuTemp, VramUsedMb, VramTotalMb) = (g?.Load, g?.Clock, g?.Temp, g?.VramUsed, g?.VramTotal);
+        Reading = "";
+        Volatile.Write(ref _lastOk, Environment.TickCount64);
     }
+
+    private void Read(IHardware hw, List<Gpu> gpus)
+    {
+        hw.Update();
+        foreach (var sub in hw.SubHardware) sub.Update();
+        var s = hw.Sensors.Concat(hw.SubHardware.SelectMany(x => x.Sensors)).ToList();
+        float? Find(SensorType t, params string[] names) =>
+            names.Select(n => s.FirstOrDefault(x => x.SensorType == t && x.Name.Equals(n, StringComparison.OrdinalIgnoreCase))?.Value)
+                 .FirstOrDefault(v => v is not null);
+
+        switch (hw.HardwareType)
+        {
+            case HardwareType.Cpu:
+                CpuName = ShortCpu(hw.Name);
+                CpuLoad = Find(SensorType.Load, "CPU Total");
+                CpuTemp = Find(SensorType.Temperature, "CPU Package", "Core (Tctl/Tdie)", "Core (Tctl)", "Core Max", "Core Average", "CPU Cores");
+                var clocks = s.Where(x => x.SensorType == SensorType.Clock && x.Name.StartsWith("Core #") && x.Value > 0).Select(x => x.Value!.Value).ToList();
+                CpuClock = clocks.Count > 0 ? clocks.Max() : null;
+                break;
+            case HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel:
+                gpus.Add(new Gpu(ShortGpu(hw.Name), Find(SensorType.Load, "GPU Core", "D3D 3D"), Find(SensorType.Clock, "GPU Core"),
+                                 Find(SensorType.Temperature, "GPU Core", "GPU Hot Spot"),
+                                 Find(SensorType.SmallData, "GPU Memory Used", "D3D Dedicated Memory Used"),
+                                 Find(SensorType.SmallData, "GPU Memory Total", "D3D Dedicated Memory Total")));
+                break;
+            case HardwareType.Memory:
+                var gb = Find(SensorType.Data, "Memory Used", "Used Memory");
+                if (gb is not null) RamUsedMb = gb * 1024;
+                var free = Find(SensorType.Data, "Memory Available", "Available Memory");
+                if (gb is not null && free is not null) RamTotalMb = (gb.Value + free.Value) * 1024;
+                break;
+        }
+    }
+
+    /// <summary>Lo ultimo leido de cada GPU, sin elegir ninguna (para la prueba interna).</summary>
+    internal List<(string Name, float? Load, float? Temp, float? Vram)> RawGpus() =>
+        _pc.Hardware.Where(h => h.HardwareType is HardwareType.GpuNvidia or HardwareType.GpuAmd or HardwareType.GpuIntel).Select(h =>
+        {
+            float? V(SensorType t, params string[] names) => names.Select(n => h.Sensors.FirstOrDefault(x => x.SensorType == t && x.Name == n)?.Value).FirstOrDefault(v => v is not null);
+            return (ShortGpu(h.Name), V(SensorType.Load, "GPU Core", "D3D 3D"), V(SensorType.Temperature, "GPU Core", "GPU Hot Spot"), V(SensorType.SmallData, "GPU Memory Total", "D3D Dedicated Memory Total"));
+        }).ToList();
 
     private static string ShortCpu(string n) =>
         n.Replace("(R)", "").Replace("(TM)", "").Replace("Intel Core ", "").Replace("AMD ", "").Replace(" Processor", "")

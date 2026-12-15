@@ -27,7 +27,8 @@ public partial class App
     private static HudSensors? _sensors;
     private static FpsMonitor? _fps;
     private static DispatcherTimer? _hudTimer;
-    private static volatile bool _sensorRun;
+    private static CancellationTokenSource? _sensorStop;   // uno por hilo: al reiniciar el HUD el hilo viejo siempre termina
+    private static bool _sensorStale;
     private static Thread? _sensorThread;
     private static int _gamePid;
 
@@ -54,16 +55,21 @@ public partial class App
         {
             HudHistory.Ignored = new(Shared.HudHistoryIgnore, StringComparer.OrdinalIgnoreCase);
             try { _fps = new FpsMonitor(); } catch (Exception ex) { Logger.Detail("HUD FPS: " + ex.Message); }
-            _sensorRun = true;
+            var stop = (_sensorStop = new CancellationTokenSource()).Token;
+            var previous = _sensorThread;
+            _sensorStale = false;
             _sensorThread = new Thread(() =>
             {
+                HudSensors? mine = null;
                 try
                 {
-                    _sensors = new HudSensors();
-                    while (_sensorRun) { _sensors.Update(); Thread.Sleep(1000); }
+                    previous?.Join(TimeSpan.FromSeconds(10));
+                    if (stop.IsCancellationRequested) return;
+                    _sensors = mine = new HudSensors();
+                    while (!stop.IsCancellationRequested) { mine.Update(); stop.WaitHandle.WaitOne(1000); }
                 }
                 catch (Exception ex) { Logger.Detail("HUD sensores: " + ex.Message); }
-                finally { _sensors?.Dispose(); _sensors = null; }
+                finally { mine?.Dispose(); if (_sensors == mine) _sensors = null; }
             }) { IsBackground = true, Name = "RNX HUD sensores" };
             _sensorThread.Start();
 
@@ -99,7 +105,7 @@ public partial class App
         HudHistory.Flush();
         _hudTimer.Stop();
         _hudTimer = null;
-        _sensorRun = false;
+        _sensorStop?.Cancel();
         try { _fps?.Dispose(); } catch { }
         _fps = null;
         _hudWin?.Close();
@@ -123,11 +129,20 @@ public partial class App
     private static HudData Snapshot()
     {
         var s = _sensors;
+        var (cpu, ram, gpu) = (s?.CpuName ?? "CPU", s?.RamName ?? "RAM", s?.GpuName ?? "GPU");
+        // Si el driver no contesta se ensena "—", nunca un dato antiguo como si fuera el actual
+        bool stale = s is { AgeMs: > 6000 };
+        if (stale != _sensorStale)
+        {
+            _sensorStale = stale;
+            Logger.Detail(stale ? $"HUD sensores: sin respuesta de {s!.Reading}" : "HUD sensores: vuelven a responder");
+        }
+        if (stale) s = null;
         var f = _fps?.Read() ?? (0, 0, 0, 0, 0, []);
         return new HudData(
-            s?.CpuName ?? "CPU", s?.CpuLoad, s?.CpuClock, s?.CpuTemp,
-            s?.RamName ?? "RAM", s?.RamUsedMb, s?.RamTotalMb ?? 0,
-            s?.GpuName ?? "GPU", s?.GpuLoad, s?.GpuClock, s?.GpuTemp, s?.VramUsedMb, s?.VramTotalMb,
+            cpu, s?.CpuLoad, s?.CpuClock, s?.CpuTemp,
+            ram, s?.RamUsedMb, s?.RamTotalMb ?? 0,
+            gpu, s?.GpuLoad, s?.GpuClock, s?.GpuTemp, s?.VramUsedMb, s?.VramTotalMb,
             FpsMonitor.ProcessName(_gamePid), f.Fps, f.Avg, f.Low1, f.Low01, f.FrameMs, f.Graph);
     }
 

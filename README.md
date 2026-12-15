@@ -327,7 +327,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.6 (current)
+### v5.6.7 (current)
+- 🌡️ **Performance HUD**: GPU usage, temperature, clock and memory no longer stay stuck at the highest value. On PCs with two graphics cards (integrated and dedicated) the HUD shows the dedicated one. If a sensor stops responding the HUD shows “—” instead of an old value and writes it to the log
+
+### v5.6.6
 - 🔧 **Remote desktop**: the RustDesk service now starts again after it was stopped, also when it was stopped from the RustDesk tray icon. RNX starts and stops it the same way RustDesk does
 
 ### v5.6.5
