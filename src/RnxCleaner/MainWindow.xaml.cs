@@ -304,6 +304,7 @@ public partial class MainWindow : Window
             RadioButton r when r == NavCs2 => PageCs2,
             RadioButton r when r == NavBackup => PageBackup,
             RadioButton r when r == NavServers => PageServers,
+            RadioButton r when r == NavCs2Server => PageCs2Server,
             RadioButton r when r == NavVideo => PageVideo,
             RadioButton r when r == NavFonts => PageFonts,
             RadioButton r when r == NavVibrance => PageVibrance,
@@ -340,6 +341,7 @@ public partial class MainWindow : Window
         if (sender == NavWinTerm) _ = LoadCmderAsync();
         if (sender == NavWinRemote) _ = LoadRemoteAsync();
         if (sender == NavDrop) LoadDrop();
+        if (sender == NavCs2Server) _ = LoadCs2ServerAsync();
         if (sender == NavP2P) LoadP2P();
         if (sender != NavSteamAch && _saData is not null && _saPending.Count == 0 && _saStatPending.Count == 0) CloseSteamGame();
         if (sender == NavSteamAch) _ = LoadSteamAchAsync();
@@ -379,7 +381,7 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         page.Opacity = 0;
         page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
@@ -1895,6 +1897,14 @@ public partial class MainWindow : Window
             case "videobottom": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToEnd(); break;
             case "custombottom": NavCustom.IsChecked = true; await Task.Delay(400); CustomScroll.ScrollToEnd(); break;
             case "cs2": NavCs2.IsChecked = true; break;
+            case "cs2server": NavCs2Server.IsChecked = true; await Task.Delay(1500); break;
+            case "cs2serverbots": NavCs2Server.IsChecked = true; await Task.Delay(1500); PageCs2Server.ScrollToVerticalOffset(760); await Task.Delay(300); break;
+            case "cs2serverbottom": NavCs2Server.IsChecked = true; await Task.Delay(1500); PageCs2Server.ScrollToEnd(); await Task.Delay(300); break;
+            case "empty":
+                NavWinMods.IsChecked = true; await Task.Delay(800);
+                _ei = [.. Enumerable.Range(1, 40).Select(n => new EmptyItems.Item($@"D:\Fotos\Viaje {n}\{(n % 3 == 0 ? "nota.txt" : "Sin revelar")}", n % 3 != 0, n > 30))];
+                RenderEmpty(); EiStatus(T("ei.found", 27, 13)); await Task.Delay(300);
+                EiScanBtn.BringIntoView(new Rect(0, -20, 10, 620)); await Task.Delay(400); break;
             case "settings": NavSettings.IsChecked = true; break;
             case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
             case "look": NavLook.IsChecked = true; break;

@@ -35,7 +35,7 @@ public partial class MainWindow
         switch (mode)
         {
             case "tweaks":
-                _wtState = await Task.Run(() => WinTweaks.Visible.ToDictionary(t => t.Id, t => WinTweaks.IsApplied(t)));
+                _wtState = await Task.Run(() => { try { WinTweaks.FixOldValues(); } catch (Exception ex) { Logger.Detail("WINDOWS: " + ex.Message); } return WinTweaks.Visible.ToDictionary(t => t.Id, t => WinTweaks.IsApplied(t)); });
                 SyncTweakSettings();
                 if (_winMode == "tweaks") RenderTweaks();
                 break;
@@ -162,6 +162,15 @@ public partial class MainWindow
         var dp = new DockPanel();
         DockPanel.SetDock(toggle, Dock.Right);
         dp.Children.Add(toggle);
+        // Aplicado con RNX pero cambiado despues (por Windows, otra app o una version nueva del ajuste): se puede deshacer lo guardado
+        bool partial = !on && WinTweaks.CanUndo(t);
+        if (partial)
+        {
+            var undo = new Button { Content = T("ws.undo"), Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Center, IsEnabled = !_winBusy };
+            undo.Click += async (_, _) => await ToggleTweakAsync(t, false);
+            DockPanel.SetDock(undo, Dock.Right);
+            dp.Children.Add(undo);
+        }
         var left = new StackPanel { Margin = new Thickness(0, 0, 18, 0) };
         var line = new StackPanel { Orientation = Orientation.Horizontal };
         line.Children.Add(new TextBlock { Text = T("wt." + t.Id), FontWeight = FontWeights.SemiBold, FontSize = 14, VerticalAlignment = VerticalAlignment.Center });
@@ -169,7 +178,7 @@ public partial class MainWindow
         left.Children.Add(line);
         left.Children.Add(new TextBlock { Text = T("wt." + t.Id + ".d"), Style = (Style)FindResource("Sub"), FontSize = 12.5, Margin = new Thickness(0, 3, 0, 0), TextWrapping = TextWrapping.Wrap });
         var state = new TextBlock { FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 4, 0, 0),
-                                    Text = on ? (byRnx ? T("ws.state.rnx") : T("ws.state.on")) : T("ws.state.off") };
+                                    Text = on ? (byRnx ? T("ws.state.rnx") : T("ws.state.on")) : T(partial ? "ws.state.partial" : "ws.state.off") };
         state.SetResourceReference(TextBlock.ForegroundProperty, on ? "Accent" : "Muted");
         left.Children.Add(state);
         dp.Children.Add(left);
@@ -180,7 +189,7 @@ public partial class MainWindow
     {
         if (_winBusy) return;
         if (enable && t.Risk == TweakRisk.Risky &&
-            !await Confirm(T("ws.risk.risky").ToUpper(Culture), T("ws.risky.t", T("wt." + t.Id)), T("ws.risky.x"), T("ws.apply"), T("dlg.cancel")))
+            !await Confirm(T("ws.risk.risky").ToUpper(Culture), T("ws.risky.t", T("wt." + t.Id)), T(t.Id == "hvci" ? "ws.hvci.x" : "ws.risky.x"), T("ws.apply"), T("dlg.cancel")))
         { RenderTweaks(); return; }
         if (!enable && !WinTweaks.CanUndo(t))
         {
@@ -202,7 +211,7 @@ public partial class MainWindow
         finally { _winBusy = false; RenderTweaks(); }
     }
 
-    private static bool NeedsRestart(WinTweaks.Tweak t) => t.Cat is TweakCat.Gpu or TweakCat.Services || t.Id is "svchost" or "priority" or "mmcss" or "hibernate" or "telemetry" or "autologger";
+    private static bool NeedsRestart(WinTweaks.Tweak t) => t.Cat is TweakCat.Gpu or TweakCat.Services || t.Id is "svchost" or "priority" or "mmcss" or "hibernate" or "telemetry" or "autologger" or "wdi" or "nic" or "webview" or "hvci" or "bitlocker";
 
     private async void ApplySafe_Click(object s, RoutedEventArgs e)
     {

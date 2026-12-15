@@ -327,7 +327,14 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.7 (current)
+### v5.6.8 (current)
+- **Local CS2 server** (Games → CS2 → Local server): download, start, stop, update, move and delete your own warm-up server. It lives in its own folder, so its mods never touch the CS2 you play online with. Mode, map (Workshop too), bots, difficulty, aim, grenades, weapon, health and ammo per kill, sounds, password, port and extra commands are all set from RNX, and most changes apply without restarting.
+- **Improved bots** for that server, with [CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) (ed0ard, AGPL-3.0). You can switch back to Valve's bots. Also uses Metamod:Source, CounterStrikeSharp, MultiAddonManager and CS2 QuakeSounds, downloaded from their official releases and checked with SHA-256.
+- **Empty folders and 0-byte files** (Windows → Mods and fixes): searches every internal drive, shows the list and deletes only what you confirm. Windows folders are never touched, programs and projects start unselected, and the last deletion can be created again.
+- **Windows optimisation updated** with the changes from [optimizerDuck](https://github.com/itsfatduck/optimizerDuck) 2.30: new tweaks (AI in Edge, Paint and Notepad, network adapter power saving, fast startup, web search, BitLocker and more), services split by function, and corrected values for the Windows Update pause and for News on Windows 10.
+- Tweaks applied with an earlier version can always be undone, and services that are already disabled are never re-enabled.
+
+### v5.6.7
 - 🌡️ **Performance HUD**: GPU usage, temperature, clock and memory no longer stay stuck at the highest value. On PCs with two graphics cards (integrated and dedicated) the HUD shows the dedicated one. If a sensor stops responding the HUD shows “—” instead of an old value and writes it to the log
 
 ### v5.6.6

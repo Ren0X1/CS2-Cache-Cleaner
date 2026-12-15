@@ -113,7 +113,8 @@ public static class Sys
     {
         foreach (var p in Process.GetProcessesByName(name))
         {
-            try { p.Kill(true); p.WaitForExit(5000); } catch { }
+            // El servidor local de CS2 tambien es cs2.exe: no es el juego
+            try { if (name != "cs2" || !Cs2Server.IsServerProcess(p)) { p.Kill(true); p.WaitForExit(5000); } } catch { }
             finally { p.Dispose(); }
         }
     }

@@ -1,0 +1,108 @@
+{
+  "enabled": true,
+  "debug": false,
+  "global": {
+    "enabled_during_warmup": true,
+    "play_on_entity": "player",
+    "sound_hearable_by": "attacker",
+    "ignore_bots": false,
+    "ignore_world_damage": true,
+    "count_self_kills": false,
+    "count_team_kills": false,
+    "reset_kills_on_death": true,
+    "reset_kills_on_round_start": true
+  },
+  "precache": {
+    "soundevent_file": "soundevents/soundevents_quakesounds.vsndevts",
+    "additional_files": []
+  },
+  "commands": {
+    "settings": "qs",
+    "settings_menu": false
+  },
+  "messages": {
+    "enable_center_message": true,
+    "center_message_type": "default",
+    "enable_chat_message": false
+  },
+  "sound_priorities": {
+    "special_events": 2,
+    "weapons": 3,
+    "kill_streak": 1
+  },
+  "sounds": {
+    "2": {
+      "en": "Double Kill",
+      "_sound": "QuakeSoundsD.Doublekill"
+    },
+    "3": {
+      "en": "Multi Kill",
+      "_sound": "QuakeSoundsD.Multikill"
+    },
+    "4": {
+      "en": "Mega Kill",
+      "_sound": "QuakeSoundsD.Megakill"
+    },
+    "5": {
+      "en": "ULTRA KILL",
+      "_sound": "QuakeSoundsD.Ultrakill"
+    },
+    "6": {
+      "en": "MONSTER KILL",
+      "_sound": "QuakeSoundsD.Monsterkill"
+    },
+    "7": {
+      "en": "Killing Spree",
+      "_sound": "QuakeSoundsD.Killingspree"
+    },
+    "8": {
+      "en": "Rampage",
+      "_sound": "QuakeSoundsD.Rampage"
+    },
+    "10": {
+      "en": "Dominating",
+      "_sound": "QuakeSoundsD.Dominating"
+    },
+    "12": {
+      "en": "Unstoppable",
+      "_sound": "QuakeSoundsD.Unstoppable"
+    },
+    "15": {
+      "en": "Wicked Sick",
+      "_sound": "QuakeSoundsD.Wickedsick"
+    },
+    "20": {
+      "en": "GODLIKE",
+      "_sound": "QuakeSoundsD.Godlike"
+    },
+    "25": {
+      "en": "HOLY SHIT",
+      "_sound": "QuakeSoundsD.Holyshit"
+    },
+    "30": {
+      "en": "LUDICROUS KILL",
+      "_sound": "QuakeSoundsD.Ludicrouskill"
+    },
+    "firstblood": {
+      "en": "First Blood",
+      "_sound": "QuakeSoundsD.Firstblood"
+    },
+    "headshot": {
+      "en": "Headshot",
+      "_sound": "QuakeSoundsD.Headshot"
+    },
+    "knifekill": {
+      "en": "Humiliation",
+      "_sound": "QuakeSoundsD.Humiliation"
+    },
+    "weapon_hegrenade": {
+      "en": "Grenade Kill",
+      "_sound": "QuakeSoundsD.Perfect"
+    }
+  },
+  "data": {
+    "player_muted": [],
+    "player_languages": {}
+  },
+  "ConfigVersion": 1
+}

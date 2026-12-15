@@ -90,5 +90,5 @@ public sealed class SystemInfo
     }
 
     public static bool IsRunning(string processName) =>
-        System.Diagnostics.Process.GetProcessesByName(processName).Length > 0;
+        System.Diagnostics.Process.GetProcessesByName(processName) is var l && (processName == "cs2" ? l.Any(p => !Cs2Server.IsServerProcess(p)) : l.Length > 0);
 }

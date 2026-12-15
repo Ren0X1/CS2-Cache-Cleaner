@@ -155,9 +155,11 @@ public static class WinTweaks
         public override bool IsApplied()
         {
             if (Read() is not { } cur) return true;
-            var t = Target;
-            return cur.Start == t.Start && (t.Start != 2 || Math.Max(cur.Delayed, 0) == t.Delayed);
+            // Solo se baja: un servicio que ya esta en manual o desactivado no se vuelve a activar (y los de arranque no se tocan)
+            return cur.Start < 2 || Rank(cur) >= Rank(Target);
         }
+
+        private static int Rank((int Start, int Delayed) v) => v.Start * 2 + (v.Start == 2 && v.Delayed == 1 ? 1 : 0);
 
         public override string? Capture() => Read() is { } c ? $"{c.Start}|{c.Delayed}" : null;
 
@@ -343,6 +345,9 @@ public static class WinTweaks
     private const string Dc = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection";
     private const string Cdm = @"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager";
     private const string Cc = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent";
+    private const string CcU = @"HKCU\Software\Policies\Microsoft\Windows\CloudContent";   // estas dos directivas son de usuario
+    private const string Edge = @"HKLM\SOFTWARE\Policies\Microsoft\Edge";
+    private const string Paint = @"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\Paint";
     private const string Ai = @"SOFTWARE\Policies\Microsoft\Windows\WindowsAI";
     private const string Ws = @"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search";
     private const string Adv = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced";
@@ -359,17 +364,62 @@ public static class WinTweaks
         return 0;
     }
 
+    private static int Build => Environment.OSVersion.Version.Build;
+    private static bool Win11 => Build >= 22000;
+    private static bool Win10() => !Win11;
+
+    /// <summary>Claves de los adaptadores de red fisicos.</summary>
+    private static List<string> NicKeys()
+    {
+        const string cls = @"SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}";
+        var list = new List<string>();
+        try
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(cls);
+            foreach (var n in k?.GetSubKeyNames() ?? [])
+            {
+                if (n.Length != 4 || !n.All(char.IsAsciiDigit)) continue;
+                using var a = k!.OpenSubKey(n);
+                if (a?.GetValue("Characteristics") is int c && (c & 4) != 0) list.Add($@"HKLM\{cls}\{n}");
+            }
+        }
+        catch { }
+        return list;
+    }
+
+    private const string Hvci = @"HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity";
+
+    /// <summary>Integridad de memoria en marcha ahora mismo (2 = HVCI).</summary>
+    private static bool HvciRunning()
+    {
+        try
+        {
+            using var q = new ManagementObjectSearcher(@"root\Microsoft\Windows\DeviceGuard", "SELECT SecurityServicesRunning FROM Win32_DeviceGuard");
+            foreach (ManagementObject o in q.Get())
+                using (o) if (o["SecurityServicesRunning"] is uint[] r && r.Contains(2u)) return true;
+        }
+        catch { }
+        return false;
+    }
+
+    private static bool HasBattery() => !System.Windows.Forms.SystemInformation.PowerStatus.BatteryChargeStatus.HasFlag(System.Windows.Forms.BatteryChargeStatus.NoSystemBattery);
+
+    private static Func<List<Op>> Off(params string[] services) => () => services.Select(x => (Op)new SvcOp(x, StartType.Disabled)).ToList();
+
     public static readonly List<Tweak> All =
     [
         // ---------- Rendimiento ----------
-        new("bgapps", TweakCat.Performance, TweakRisk.Moderate, L(
+        new("bgapps", TweakCat.Performance, TweakRisk.Moderate, () =>
+        [
             R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\BackgroundAccessApplications", "GlobalUserDisabled", 1),
-            R(@"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search", "BackgroundAppGlobalToggle", 0))),
+            R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy", "LetAppsRunInBackground", 2),
+            .. Win11 ? Array.Empty<Op>() : [R(@"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Search", "BackgroundAppGlobalToggle", 0)],
+        ]),
         new("svchost", TweakCat.Performance, TweakRisk.Moderate, () => RamKb() is var kb and > 0
-            ? [R(@"HKLM\SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB", unchecked((int)kb))] : []),
+            ? [R(@"HKLM\SYSTEM\CurrentControlSet\Control", "SvcHostSplitThresholdInKB", unchecked((int)kb))] : [], () => RamKb() is > 0 and <= 12L * 1024 * 1024),   // con mas RAM no compensa
         new("priority", TweakCat.Performance, TweakRisk.Safe, L(
             R(@"HKLM\SYSTEM\CurrentControlSet\Control\PriorityControl", "Win32PrioritySeparation", 38))),
-        new("mmcss", TweakCat.Performance, TweakRisk.Safe, L(
+        new("mmcss", TweakCat.Performance, TweakRisk.Moderate, L(
             R(Mm, "NoLazyMode", 1), R(Mm, "AlwaysOn", 1),
             R(Mm, "NetworkThrottlingIndex", unchecked((int)0xFFFFFFFF)), R(Mm, "SystemResponsiveness", 10),
             R(Mm + @"\Tasks\Games", "Priority", 2), S(Mm + @"\Tasks\Games", "Scheduling Category", "High"),
@@ -381,10 +431,21 @@ public static class WinTweaks
             S(@"HKCU\Control Panel\Accessibility\Keyboard Response", "Flags", "2"),
             S(@"HKCU\Control Panel\Accessibility\ToggleKeys", "Flags", "34"))),
         new("throttling", TweakCat.Performance, TweakRisk.Safe, L(
-            R(@"HKLM\SYSTEM\CurrentControlSet\Control\USB\AutomaticSurpriseRemoval", "AttemptRecoveryFromUsbPowerDrain", 0),
             R(@"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", "PowerThrottlingOff", 1))),
         new("usbpower", TweakCat.Performance, TweakRisk.Safe, L(new UsbHubPowerOp())),
         new("hibernate", TweakCat.Performance, TweakRisk.Moderate, L(new HibernateOp())),
+        new("faststartup", TweakCat.Performance, TweakRisk.Safe, L(
+            R(@"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0))),
+        new("folderdisc", TweakCat.Performance, TweakRisk.Safe, L(
+            S(@"HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell", "FolderType", "NotSpecified"))),
+        new("nic", TweakCat.Performance, TweakRisk.Moderate, () => NicKeys().Select(k => (Op)R(k, "PnPCapabilities", 24)).ToList(), () => NicKeys().Count > 0),
+        new("webview", TweakCat.Performance, TweakRisk.Moderate, L(
+            R(@"HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260", "EnabledState", 1),
+            R(@"HKLM\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1694661260", "EnabledStateOptions", 0)), () => Build >= 26100),
+        new("standbynet", TweakCat.Performance, TweakRisk.Safe, L(
+            R(@"HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9", "ACSettingIndex", 0),
+            R(@"HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9", "DCSettingIndex", 0)), () => Build >= 19041 && HasBattery()),
+        new("hvci", TweakCat.Performance, TweakRisk.Risky, L(R(Hvci, "Enabled", 0)), HvciRunning),
         new("webdav", TweakCat.Performance, TweakRisk.Safe, L(
             R(@"HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters", "FileSizeLimitInBytes", unchecked((int)0xFFFFFFFF)))),
 
@@ -426,41 +487,45 @@ public static class WinTweaks
         new("wer", TweakCat.Privacy, TweakRisk.Moderate, L(
             R(@"HKLM\SOFTWARE\Microsoft\Windows\Windows Error Reporting", "Disabled", 1),
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\HandwritingErrorReports", "PreventHandwritingErrorReports", 1),
-            new SvcOp("WerSvc", StartType.Disabled), new SvcOp("PcaSvc", StartType.Disabled),
+            new SvcOp("WerSvc", StartType.Disabled), new SvcOp("wercplsupport", StartType.Disabled),
             new TaskOp(@"\Microsoft\Windows\Windows Error Reporting\QueueReporting"),
             new TaskOp(@"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticDataCollector"),
             new TaskOp(@"\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver"),
             new TaskOp(@"\Microsoft\Windows\Diagnosis\Scheduled"))),
+        new("pca", TweakCat.Privacy, TweakRisk.Moderate, Off("PcaSvc")),
         new("ads", TweakCat.Privacy, TweakRisk.Safe, L(
-            R(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0),
+            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled", 0),
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\AdvertisingInfo", "DisabledByGroupPolicy", 1),
             R(@"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled", 0),
-            R(Cc, "DisableTailoredExperiencesWithDiagnosticData", 1), R(Cc, "DisableWindowsConsumerFeatures", 1),
-            R(Cc, "DisableSoftLanding", 1), R(Cc, "DisableThirdPartySuggestions", 1),
-            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 0),
+            R(CcU, "DisableTailoredExperiencesWithDiagnosticData", 1), R(Cc, "DisableWindowsConsumerFeatures", 1),
+            R(Cc, "DisableSoftLanding", 1), R(CcU, "DisableThirdPartySuggestions", 1),
+            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement", "ScoobeSystemSettingEnabled", 0))),
+        new("typing", TweakCat.Privacy, TweakRisk.Safe, L(
             R(@"HKCU\SOFTWARE\Microsoft\InputPersonalization", "RestrictImplicitInkCollection", 1),
             R(@"HKCU\SOFTWARE\Microsoft\InputPersonalization", "RestrictImplicitTextCollection", 1),
             R(@"HKCU\SOFTWARE\Microsoft\InputPersonalization\TrainedDataStore", "HarvestContacts", 0),
             R(@"HKCU\Control Panel\International\User Profile", "HttpAcceptLanguageOptOut", 1))),
         new("cdm", TweakCat.Privacy, TweakRisk.Safe, L(
-            R(Cdm, "ContentDeliveryAllowed", 0), R(Cdm, "SubscribedContent-338387Enabled", 0), R(Cdm, "SubscribedContent-338388Enabled", 0),
+            R(Cdm, "ContentDeliveryAllowed", 0), R(Cdm, "SoftLandingEnabled", 0), R(Cdm, "SubscribedContent-310093Enabled", 0),
+            R(Cdm, "SubscribedContent-338393Enabled", 0), R(Cdm, "SubscribedContent-353694Enabled", 0), R(Cdm, "SubscribedContent-353696Enabled", 0),
+            R(Cdm, "SubscribedContent-338387Enabled", 0), R(Cdm, "SubscribedContent-338388Enabled", 0),
             R(Cdm, "SubscribedContent-338389Enabled", 0), R(Cdm, "SubscribedContent-353698Enabled", 0), R(Cdm, "SystemPaneSuggestionsEnabled", 0))),
         new("preinstalled", TweakCat.Privacy, TweakRisk.Safe, L(
             R(Cdm, "PreInstalledAppsEnabled", 0), R(Cdm, "PreInstalledAppsEverEnabled", 0),
             R(Cdm, "OemPreInstalledAppsEnabled", 0), R(Cdm, "SilentInstalledAppsEnabled", 0))),
-        new("news", TweakCat.Privacy, TweakRisk.Safe, L(
-            R(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0),
-            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", 0))),
+        new("news", TweakCat.Privacy, TweakRisk.Safe, () => Win11
+            ? [R(@"HKLM\SOFTWARE\Policies\Microsoft\Dsh", "AllowNewsAndInterests", 0)]
+            : [R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds", "EnableFeeds", 0),
+               R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", 2)]),   // 2 = oculto (0 lo mostraba)
         new("meetnow", TweakCat.Privacy, TweakRisk.Safe, L(
-            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "HideSCAMeetNow", 1))),
+            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer", "HideSCAMeetNow", 1)), Win10),
         new("activity", TweakCat.Privacy, TweakRisk.Safe, L(
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivities", 0),
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "EnableActivityFeed", 0),
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "PublishUserActivitiesOnUserConsent", 0),
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\System", "UploadUserActivities", 0))),
-        new("location", TweakCat.Privacy, TweakRisk.Safe, L(
+        new("location", TweakCat.Privacy, TweakRisk.Moderate, L(
             R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors", "DisableLocation", 1),
-            R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors", "DisableSensors", 1),
             R(@"HKLM\SYSTEM\Maps", "AutoUpdateEnabled", 0),
             R(@"HKCU\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Sensor\Permissions\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}", "SensorPermissionState", 0),
             S(@"HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value", "Deny"),
@@ -469,18 +534,24 @@ public static class WinTweaks
             R(@"HKLM\SYSTEM\CurrentControlSet\Services\lfsvc\Service\Configuration", "Status", 0),
             R(@"HKLM\Software\Microsoft\PolicyManager\default\WiFi\AllowWiFiHotSpotReporting", "Value", 0),
             R(@"HKLM\Software\Microsoft\PolicyManager\default\WiFi\AllowAutoConnectToWiFiSenseHotspots", "Value", 0),
+            new SvcOp("lfsvc", StartType.Disabled), new SvcOp("MapsBroker", StartType.Manual),
             new TaskOp(@"\Microsoft\Windows\Maps\MapsUpdateTask"))),
+        new("sensors", TweakCat.Privacy, TweakRisk.Moderate, L(
+            R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors", "DisableSensors", 1),
+            new SvcOp("SensorDataService", StartType.Disabled), new SvcOp("SensorService", StartType.Disabled), new SvcOp("SensrSvc", StartType.Disabled))),
         new("autologger", TweakCat.Privacy, TweakRisk.Moderate, L(
             R(Al + "AppModel", "Start", 0), R(Al + "Cellcore", "Start", 0), R(Al + "CloudExperienceHostOobe", "Start", 0),
-            R(Al + "DataMarket", "Start", 0), R(Al + "DiagLog", "Start", 0), R(Al + "Diagtrack-Listener", "Start", 0),
-            R(Al + "LwtNetLog", "Start", 0), R(Al + "SQMLogger", "Start", 0), R(Al + "WdiContextLog", "Start", 0), R(Al + "WiFiSession", "Start", 0))),
+            R(Al + "DataMarket", "Start", 0), R(Al + "Diagtrack-Listener", "Start", 0),
+            R(Al + "LwtNetLog", "Start", 0), R(Al + "WiFiSession", "Start", 0))),
+        new("wdi", TweakCat.Privacy, TweakRisk.Moderate, L(R(Al + "DiagLog", "Start", 0), R(Al + "WdiContextLog", "Start", 0))),
         new("cortana", TweakCat.Privacy, TweakRisk.Moderate, L(
             R(Ws, "AllowCortana", 0), R(Ws, "AllowCloudSearch", 0), R(Ws, "AllowCortanaAboveLock", 0),
             R(Ws, "AllowSearchToUseLocation", 0), R(Ws, "ConnectedSearchUseWeb", 0),
             R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent", 0),
-            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent2", 0))),
-        new("findmy", TweakCat.Privacy, TweakRisk.Safe, L(R(@"HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice", "AllowFindMyDevice", 0))),
+            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Search", "CortanaConsent2", 0)), Win10),
+        new("findmy", TweakCat.Privacy, TweakRisk.Moderate, L(R(@"HKLM\SOFTWARE\Policies\Microsoft\FindMyDevice", "AllowFindMyDevice", 0))),
         new("delivery", TweakCat.Privacy, TweakRisk.Safe, L(R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization", "DODownloadMode", 0))),
+        new("bitlocker", TweakCat.Privacy, TweakRisk.Moderate, L(R(@"HKLM\SYSTEM\CurrentControlSet\Control\BitLocker", "PreventDeviceEncryption", 1))),
 
         // ---------- IA ----------
         new("recall", TweakCat.Ai, TweakRisk.Moderate, L(
@@ -492,22 +563,52 @@ public static class WinTweaks
             R(@"HKCU\Software\Policies\Microsoft\Windows\WindowsCopilot", "TurnOffWindowsCopilot", 1),
             R(Adv, "ShowCopilotButton", 0),
             S(@"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked", "{CB3B0003-8088-4EDE-8769-8B354AB2FF8C}", ""))),
+        new("edgeai", TweakCat.Ai, TweakRisk.Safe, L(
+            R(Edge, "CopilotCDPPageContext", 0), R(Edge, "CopilotPageContext", 0), R(Edge, "HubsSidebarEnabled", 0),
+            R(Edge, "Microsoft365CopilotChatIconEnabled", 0), R(Edge, "EdgeEntraCopilotPageContext", 0), R(Edge, "EdgeHistoryAISearchEnabled", 0),
+            R(Edge, "ComposeInlineEnabled", 0), R(Edge, "GenAILocalFoundationalModelSettings", 1), R(Edge, "NewTabPageBingChatEnabled", 0), R(Edge, "AIGenThemesEnabled", 0))),
+        new("paintai", TweakCat.Ai, TweakRisk.Safe, L(
+            R(Paint, "DisableCocreator", 1), R(Paint, "DisableGenerativeFill", 1), R(Paint, "DisableImageCreator", 1),
+            R(Paint, "DisableGenerativeErase", 1), R(Paint, "DisableRemoveBackground", 1)), () => Build >= 22621),
+        new("notepadai", TweakCat.Ai, TweakRisk.Safe, L(R(@"HKLM\SOFTWARE\Policies\WindowsNotepad", "DisableAIFeatures", 1)), () => Build >= 22621),
+        new("aisvc", TweakCat.Ai, TweakRisk.Safe, L(new SvcOp("WSAIFabricSvc", StartType.Manual)), () => new SvcOp("WSAIFabricSvc", StartType.Manual).Exists),
 
         // ---------- Experiencia ----------
         new("delays", TweakCat.Experience, TweakRisk.Safe, L(
             R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "StartupDelayInMSec", 0),
-            S(@"HKCU\Control Panel\Desktop", "MenuShowDelay", "0"))),
+            R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize", "WaitForIdleState", 0))),
+        new("menudelay", TweakCat.Experience, TweakRisk.Safe, L(S(@"HKCU\Control Panel\Desktop", "MenuShowDelay", "0"))),
         new("visual", TweakCat.Experience, TweakRisk.Safe, L(
             R(Adv, "TaskbarAnimations", 0), R(Adv, "ListviewShadow", 0),
             R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency", 0),
             R(@"HKCU\Software\Microsoft\Windows\DWM", "EnableAeroPeek", 0))),
         new("searchsugg", TweakCat.Experience, TweakRisk.Safe, L(R(@"HKCU\Software\Policies\Microsoft\Windows\Explorer", "DisableSearchBoxSuggestions", 1))),
+        new("websearch", TweakCat.Experience, TweakRisk.Safe, () => Build >= 26300
+            ? [R(@"HKCU\Software\Microsoft\Windows\CurrentVersion\SearchSettings", "IsGlobalWebSearchProviderToggleEnabled", 0)]
+            : [R(Ws, "ConnectedSearchUseWeb", 0), R(Ws, "DisableWebSearch", 1)]),
+        new("storeopen", TweakCat.Experience, TweakRisk.Safe, L(
+            R(@"HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer", "NoUseStoreOpenWith", 1),
+            R(@"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer", "NoUseStoreOpenWith", 1))),
+        new("edgebg", TweakCat.Experience, TweakRisk.Safe, L(
+            R(Edge, "StartupBoostEnabled", 0), R(Edge, "BackgroundModeEnabled", 0),
+            new SvcOp("edgeupdate", StartType.Manual), new SvcOp("edgeupdatem", StartType.Manual))),
         new("recommended", TweakCat.Experience, TweakRisk.Safe, L(R(@"HKCU\SOFTWARE\Policies\Microsoft\Windows\Explorer", "HideRecommendedSection", 1))),
         new("account", TweakCat.Experience, TweakRisk.Safe, L(R(Cc, "DisableConsumerAccountStateContent", 1))),
-        new("wupause", TweakCat.Experience, TweakRisk.Safe, L(R(@"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "FlightSettingsMaxPauseDays", unchecked((int)0xFFFFFFFF)))),
+        new("wupause", TweakCat.Experience, TweakRisk.Safe, L(R(@"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "FlightSettingsMaxPauseDays", 3640))),   // multiplo de 7: con 0xFFFFFFFF el menu de pausa podia quedarse en blanco
 
         // ---------- Servicios ----------
-        new("services", TweakCat.Services, TweakRisk.Risky, () => ServiceList().Select(s => (Op)new SvcOp(s.Name, s.Start)).ToList()),
+        new("svc.legacy", TweakCat.Services, TweakRisk.Safe, L(
+            [.. new[] { "Fax", "RemoteRegistry", "RetailDemo", "AJRouter", "shpamsvc", "AppVClient", "AssignedAccessManagerSvc", "DialogBlockingService", "UevAgentService", "NetTcpPortSharing", "RemoteAccess" }
+                .Select(x => (Op)new SvcOp(x, StartType.Disabled)), new SvcOp("CscService", StartType.Manual)])),
+        new("svc.index", TweakCat.Services, TweakRisk.Moderate, Off("WSearch")),
+        new("svc.print", TweakCat.Services, TweakRisk.Moderate, Off("Spooler", "PrintNotify")),
+        new("svc.bt", TweakCat.Services, TweakRisk.Moderate, Off("bthserv", "BthAvctpSvc", "BTAGService", "BthHFSrv")),
+        new("svc.xbox", TweakCat.Services, TweakRisk.Moderate, Off("XblAuthManager", "XblGameSave", "XboxGipSvc", "XboxNetApiSvc")),
+        new("svc.lan", TweakCat.Services, TweakRisk.Moderate, Off("LanmanServer", "FDResPub", "fdPHost", "SSDPSRV", "upnphost", "WMPNetworkSvc")),
+        new("svc.bio", TweakCat.Services, TweakRisk.Moderate, Off("WbioSrvc")),
+        new("svc.rdp", TweakCat.Services, TweakRisk.Moderate, Off("TermService", "UmRdpService", "SessionEnv")),
+        // Version anterior (todos a la vez): solo se ve si se aplico, para poder deshacerla
+        new("services", TweakCat.Services, TweakRisk.Risky, () => ServiceList().Select(s => (Op)new SvcOp(s.Name, s.Start)).ToList(), () => false),
     ];
 
     /// <summary>Tipos de inicio recomendados (lista embebida, mismo criterio que optimizerDuck).</summary>
@@ -525,7 +626,33 @@ public static class WinTweaks
         return list;
     }
 
-    public static IEnumerable<Tweak> Visible => All.Where(t => t.Available?.Invoke() ?? true);
+    /// <summary>Los que aplican en este PC, y tambien cualquiera que RNX haya aplicado (para poder deshacerlo).</summary>
+    public static IEnumerable<Tweak> Visible { get { var undo = LoadUndo(); return All.Where(t => undo.ContainsKey(t.Id) || (t.Available?.Invoke() ?? true)).ToList(); } }
+
+    /// <summary>Operacion a partir de su clave guardada: lo aplicado con una version anterior se puede deshacer aunque el ajuste haya cambiado.</summary>
+    private static Op? FromKey(string key)
+    {
+        if (key == "hibernate") return new HibernateOp();
+        if (key == "usbhubs") return new UsbHubPowerOp();
+        if (key.StartsWith("svc:")) return new SvcOp(key[4..], StartType.Manual);
+        if (key.StartsWith("task:")) return new TaskOp(key[5..]);
+        if (key.StartsWith("reg:") && key.IndexOf('|') is var i and > 0) return R(key[4..i], key[(i + 1)..], 0);
+        return null;
+    }
+
+    /// <summary>Corrige dos ajustes que versiones anteriores de RNX aplicaron con un valor equivocado (solo si los aplico RNX).</summary>
+    public static void FixOldValues()
+    {
+        var undo = LoadUndo();
+        foreach (var id in new[] { "wupause", "news" })
+            if (undo.ContainsKey(id) && All.First(t => t.Id == id) is var t && !IsApplied(t) && OldWrong(id)) Apply(t);
+
+        static bool OldWrong(string id)
+        {
+            if (id == "news") return !Win11 && new RegOp(@"HKCU\Software\Microsoft\Windows\CurrentVersion\Feeds", "ShellFeedsTaskbarViewMode", 0).IsApplied();
+            return new RegOp(@"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings", "FlightSettingsMaxPauseDays", -1).IsApplied();
+        }
+    }
 
     // ------------------------------------------------------------------
     //  Estado y deshacer
@@ -589,12 +716,10 @@ public static class WinTweaks
     {
         var undo = LoadUndo();
         if (!undo.TryGetValue(t.Id, out var prev)) return new Result(0, 0, null);
-        var ops = t.Ops().ToDictionary(o => o.Key);
         int done = 0, failed = 0; string? err = null;
         foreach (var (key, value) in prev)
         {
-            if (!ops.TryGetValue(key, out var o)) continue;
-            try { o.Restore(value); done++; }
+            try { if (FromKey(key) is not { } o) continue; o.Restore(value); done++; }
             catch (Exception ex) { failed++; err ??= $"{key}: {ex.Message}"; }
         }
         undo.Remove(t.Id);

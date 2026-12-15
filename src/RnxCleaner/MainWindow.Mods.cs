@@ -31,6 +31,7 @@ public partial class MainWindow
                 tb.SetResourceReference(BorderBrushProperty, "Edge");
             }
         }
+        if (_eiCts is null) EiStatus(EiState.Text.Length > 0 ? EiState.Text : null);
         var s = _settings;
         _clockLoading = true;
         ClockToggle.IsChecked = s.ClockEnabled;

@@ -581,6 +581,30 @@ oiaja" };
                   $"{t.Id} [{t.Risk}]: {ops.Count} valores, aplicado={on}, deshecho exacto={diff.Count == 0}{(diff.Count > 0 ? " -> " + string.Join("; ", diff.Take(3)) : "")}{(r.FirstError is { } e ? " ERR " + e : "")}");
             }
 
+            // 2b) Cambio de version: lo aplicado con RNX 5.6.7 se deshace entero aunque el ajuste tenga ahora otros valores
+            var undoFile = Path.Combine(AppPaths.Root, "undo", "wintweaks_selftest.json");
+            string? Val(string key, string name) { using var k = Registry.CurrentUser.OpenSubKey(Sandbox + @"\" + key); return k?.GetValue(name)?.ToString(); }
+            void Put(string key, string name, int v) { using var k = Registry.CurrentUser.CreateSubKey(Sandbox + @"\" + key); k.SetValue(name, v, RegistryValueKind.DWord); }
+            const string Usb = @"HKLM\SYSTEM\CurrentControlSet\Control\USB\AutomaticSurpriseRemoval", Thr = @"HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling", Wu = @"HKLM\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings";
+            Put(Usb, "AttemptRecoveryFromUsbPowerDrain", 0); Put(Thr, "PowerThrottlingOff", 1); Put(Wu, "FlightSettingsMaxPauseDays", -1);
+            File.WriteAllText(undoFile, System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, Dictionary<string, string?>>
+            {
+                ["throttling"] = new() { [$"reg:{Usb}|AttemptRecoveryFromUsbPowerDrain"] = "4|1", [$"reg:{Thr}|PowerThrottlingOff"] = null },
+                ["wupause"] = new() { [$"reg:{Wu}|FlightSettingsMaxPauseDays"] = "4|35" },
+            }));
+            var thr = WinTweaks.All.First(t => t.Id == "throttling"); var wu = WinTweaks.All.First(t => t.Id == "wupause");
+            C(WinTweaks.IsApplied(thr) && WinTweaks.Undo(thr).Failed == 0 && Val(Usb, "AttemptRecoveryFromUsbPowerDrain") == "1" && Val(Thr, "PowerThrottlingOff") is null, "deshacer lo aplicado con 5.6.7, incluido el valor USB que ya no forma parte");
+            WinTweaks.FixOldValues();
+            C(Val(Wu, "FlightSettingsMaxPauseDays") == "3640", "pausa de Windows Update: 0xFFFFFFFF corregido a 3640");
+            C(WinTweaks.Undo(wu).Failed == 0 && Val(Wu, "FlightSettingsMaxPauseDays") == "35", "y al deshacerla vuelve el valor original (35)");
+            Put(Wu, "FlightSettingsMaxPauseDays", -1); WinTweaks.FixOldValues();
+            C(Val(Wu, "FlightSettingsMaxPauseDays") == "-1", "si no lo aplico RNX, no se toca");
+            const string Svc = @"HKLM\SYSTEM\CurrentControlSet\Services\";
+            Put(Svc + "edgeupdate", "Start", 4); Put(Svc + "edgeupdatem", "Start", 2);
+            var eb = WinTweaks.All.First(t => t.Id == "edgebg"); WinTweaks.Apply(eb);
+            C(Val(Svc + "edgeupdate", "Start") == "4" && Val(Svc + "edgeupdatem", "Start") == "3", "servicios: uno desactivado no se reactiva; uno automatico pasa a manual");
+            WinTweaks.Undo(eb);
+
             // 3) Herramientas (solo lectura)
             WinTweaks.TestRoot = null;
             var st = StartupApps.List();
@@ -875,6 +899,143 @@ oiaja" };
             }
         }
         catch (Exception ex) { C(false, "Excepcion: " + ex); }
+        sb.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+        await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
+    }
+
+    /// <summary>--selftest-cs2server: arranca el servidor de verdad (si esta descargado), cambia ajustes en caliente y lo para.</summary>
+    public static async Task Cs2ServerAsync(string reportPath)
+    {
+        var sb = new StringBuilder(); bool ok = true;
+        void C(bool c, string w) { sb.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; File.WriteAllText(reportPath, sb.ToString(), Encoding.UTF8); }
+        var c = Cs2ServerConfig.Load();
+        var ct = CancellationToken.None;
+        try
+        {
+            const string gi = "\t\t\tGame_LowViolence\tcsgo_lv\r\n\r\n\t\t\tGame\tcsgo\r\n\t\t\tGame\tcore\r\n";
+            var g1 = Cs2Server.GameInfo(gi, true, true);
+            C(g1.Contains("Game\tcsgo/addons/metamod\r\n\t\t\tGame\tcsgo\r\n") && Cs2Server.GameInfo(g1, true, true) == g1 && Cs2Server.GameInfo(g1, false, false) == gi, "gameinfo: se pone una vez y se quita dejandolo igual");
+            C(Cs2Server.WorkshopId("https://steamcommunity.com/sharedfiles/filedetails/?id=3070212801&searchtext=") == "3070212801" && Cs2Server.WorkshopId("hola") is null && !Cs2Server.ValidMap("de_dust2; quit"), "mapas: enlace del Workshop y nombres raros");
+            var evil = new Cs2ServerConfig { Name = "a\"; quit; \"", Password = "x y;quit", Weapon = "ak47; quit" }; evil.Fix();
+            C(!Cs2Server.Cfg(evil, true).Contains("quit;") && evil.Password == "xyquit" && evil.Weapon == "", "los textos del usuario no meten comandos");
+
+            var st = Cs2Server.Read(c);
+            sb.AppendLine($"     carpeta {c.Folder}: descargado={st.Installed} build={st.BuildId} mods={st.BotsVersion} libre={st.FreeBytes >> 30} GB, mapas={Cs2Server.Maps(c).Count}");
+            if (!st.Installed) { C(false, "el servidor no esta descargado"); return; }
+            if (st.Running) { C(false, "el servidor ya estaba en marcha: no se toca"); return; }
+            await Cs2Server.InstallModsAsync(c, null, ct);
+            C(Cs2Server.Read(c).BotsVersion is not null, "mods descargados y verificados: " + Cs2Server.Read(c).BotsVersion);
+
+            async Task<string> Q(string cmd) => (await Cs2Server.RconAsync(c, ct, cmd)).Trim();
+            async Task Case(string what, Cs2ServerConfig x, bool mods, Func<Task> check)
+            {
+                var sw = Stopwatch.StartNew();
+                try { await Cs2Server.StartAsync(x, mods, ct); C(true, $"{what}: arranca en {sw.Elapsed.TotalSeconds:0} s"); await Task.Delay(9000); await check(); }
+                catch (Exception ex) { C(false, what + ": " + ex.Message); }
+                finally { await Cs2Server.StopAsync(x); C(!Cs2Server.Running(x), what + ": se para"); await Task.Delay(1500); }
+            }
+
+            var a = Cs2ServerConfig.Load(); a.Mode = "dm"; a.Map = "de_dust2"; a.SmartBots = true; a.Sounds = true; a.PlayerLook = false; a.Level = "High"; a.Aim = "head"; a.Nades = "less"; a.Weapon = "ak47"; a.Bots = 10; a.Lan = false; a.Password = "";
+            await Case("bots mejorados", a, true, async () =>
+            {
+                var i = await Cs2Server.InfoAsync(a, ct);
+                C(i is { Map: "de_dust2" } && i.Players + i.Bots == 10, $"mapa y bots: {i}");
+                var pl = await Q("css_plugins list"); var loaded = new[] { "Bot AI", "BotAimImprover", "Smarter-Bot", "NadeSystem", "QuakeSounds", "RefillOnKill" };
+                C(loaded.All(pl.Contains) && !pl.Contains("BotHider") && !pl.Contains("Randomizer"), "plugins: " + pl.Replace("\n", " | "));
+                C((await Q("bot_aim")).Contains("HEAD") && (await Q("bot_nades")).Contains("less"), "punteria y granadas desde el .cfg");
+                C((await Q("mp_respawn_on_death_ct")).Contains("true") || (await Q("mp_respawn_on_death_ct")).Contains("1"), "reglas de deathmatch");
+                C(!SystemInfo.IsRunning("cs2") || Process.GetProcessesByName("cs2").Length > 1, "RNX no confunde el servidor con el juego");
+                a.Bots = 6; a.Aim = "body"; a.Name = "Prueba en caliente"; a.HealthPerKill = 25;
+                await Cs2Server.ApplyAsync(a, true, ct); await Task.Delay(6000);
+                i = await Cs2Server.InfoAsync(a, ct);
+                string aim = await Q("bot_aim"), hn = await Q("hostname");
+                C(aim.Contains("BODY") && hn.Contains("Prueba en caliente"), $"cambios sin reiniciar: {aim} / {hn}");
+                C(i is not null && i.Players + i.Bots == 6, $"menos bots sin reiniciar: {i}");
+                a.Bots = 8; await Cs2Server.ApplyAsync(a, true, ct); await Task.Delay(4000); i = await Cs2Server.InfoAsync(a, ct);
+                C(i is not null && i.Players + i.Bots == 8, $"mas bots sin reiniciar: {i}");
+                a.Bots = 6; await Cs2Server.ApplyAsync(a, true, ct);
+                C((await Q("css_plugins list")).Contains("RefillOnKill"), "vida por baja recargada en caliente");
+                a.Map = "de_mirage"; await Cs2Server.ChangeMapAsync(a, ct); await Task.Delay(20000);
+                i = await Cs2Server.InfoAsync(a, ct);
+                C(i is { Map: "de_mirage" } && i.Players + i.Bots == 6, $"cambio de mapa: {i}");
+                // No hiberna: los bots juegan entre ellos: estabilidad y consumo reales
+                await Q("bot_quota 12");
+                TimeSpan Cpu() => Process.GetProcessesByName("cs2").Where(Cs2Server.IsServerProcess).Select(p => p.TotalProcessorTime).DefaultIfEmpty().Max();
+                var c0 = Cpu(); await Task.Delay(90000); var used = (Cpu() - c0).TotalSeconds / 90 * 100;
+                C(Cs2Server.Running(a), $"sigue en pie tras 90 s de partida entre 12 bots; CPU {used:0} % de un nucleo");
+            });
+            var b = Cs2ServerConfig.Load(); b.Mode = "comp"; b.Map = "de_inferno"; b.SmartBots = false; b.Sounds = false; b.ValveLevel = 3; b.Bots = 9; b.Lan = false; b.Password = "";
+            await Case("bots de Valve, competitivo", b, true, async () =>
+            {
+                var i = await Cs2Server.InfoAsync(b, ct); var pl = await Q("css_plugins list");
+                C(i is { Map: "de_inferno", Bots: 9 }, $"mapa y bots: {i}");
+                C(pl.Contains("RefillOnKill") && !pl.Contains("Smarter") && !pl.Contains("Quake"), "solo RefillOnKill");
+                C((await Q("bot_difficulty")).Contains('3') && (await Q("sv_cheats")).Contains("false"), "dificultad 3 y sin trucos");
+            });
+            await Case("sin mods", b, false, async () => C((await Q("meta list")).Contains("Unknown command"), "Metamod no carga"));
+        }
+        catch (Exception ex) { C(false, "Excepcion: " + ex); }
+        finally
+        {
+            sb.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+            await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
+        }
+    }
+
+    /// <summary>--selftest-empty: arbol de prueba (borrar y volver a crear) y una busqueda real de solo lectura en todos los discos.</summary>
+    public static async Task EmptyAsync(string reportPath)
+    {
+        var sb = new StringBuilder(); bool ok = true;
+        void C(bool c, string w) { sb.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+        var root = Path.Combine(Path.GetTempPath(), "rnx_empty_" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            EmptyItems.UndoOverride = root + "_undo.json";
+            string P(string p) => Path.Combine(root, p);
+            void D(string p) => Directory.CreateDirectory(P(p));
+            void F(string p, string t = "") { Directory.CreateDirectory(Path.GetDirectoryName(P(p))!); File.WriteAllText(P(p), t); }
+            D(@"a\vacia\dentro\mas"); D(@"a\otra"); F(@"a\lleno\x.txt", "hola"); F(@"a\cero.txt"); F(@"a\lectura.txt"); File.SetAttributes(P(@"a\lectura.txt"), FileAttributes.ReadOnly);
+            F(@"proyecto\.git\HEAD", "x"); F(@"proyecto\src\__init__.py"); D(@"proyecto\build");
+            F(@"juego\juego.exe", "x"); D(@"juego\logs");
+            D(@"Windows\vacia"); D(@"$Recycle.Bin\x");
+            F(@"a\sistema.dat"); File.SetAttributes(P(@"a\sistema.dat"), FileAttributes.System);
+            var tgt = root + "_destino"; Directory.CreateDirectory(tgt);
+            bool link = false; try { Process.Start(new ProcessStartInfo("cmd.exe", $"/c mklink /J \"{P(@"a\union")}\" \"{tgt}\"") { CreateNoWindow = true })!.WaitForExit(); link = Directory.Exists(P(@"a\union")); } catch { }
+
+            var found = EmptyItems.Find([root], null, CancellationToken.None);
+            string Rel(EmptyItems.Item i) => Path.GetRelativePath(root, i.Path) + (i.Caution ? "!" : "");
+            var got = found.Select(Rel).ToHashSet();
+            string[] want = [@"a\vacia", @"a\otra", @"a\cero.txt", @"a\lectura.txt", @"proyecto\src\__init__.py!", @"proyecto\build!", @"juego\logs!"];
+            C(got.SetEquals(want), "encuentra justo lo vacio (programas y proyectos con aviso): " + string.Join(", ", got.Order()) + (got.SetEquals(want) ? "" : "  ESPERADO " + string.Join(", ", want)));
+            C(!got.Any(g => g.Contains("union")) && link, "no entra en enlaces ni los propone");
+            C(found.Where(i => i.Caution).All(i => !i.Selected) && found.Where(i => !i.Caution).All(i => i.Selected), "marcados solo los propios");
+
+            File.WriteAllText(P(@"a\cero.txt"), "ahora tiene contenido"); File.WriteAllText(P(@"a\vacia\dentro\nuevo.txt"), "importante");
+            var r = EmptyItems.Delete(found.Where(i => i.Selected).ToList(), null, CancellationToken.None);
+            C(File.ReadAllText(P(@"a\cero.txt")).Length > 0 && File.Exists(P(@"a\vacia\dentro\nuevo.txt")) && r.Skipped == 2, "lo que ya no esta vacio se conserva");
+            C(!Directory.Exists(P(@"a\otra")) && !File.Exists(P(@"a\lectura.txt")) && r is { Dirs: 1, Files: 1, Failed: 0 }, $"borra el resto ({r})");
+            C(Directory.Exists(P(@"proyecto\build")) && File.Exists(P(@"a\sistema.dat")) && Directory.Exists(tgt), "no toca proyectos sin marcar, archivos de sistema ni el destino del enlace");
+            File.Delete(P(@"a\vacia\dentro\nuevo.txt"));
+            EmptyItems.Delete(found.Where(i => i.Path.EndsWith("vacia")).ToList(), null, CancellationToken.None);
+            C(!Directory.Exists(P(@"a\vacia")), "borra carpetas vacias anidadas");
+            var u = EmptyItems.Undo(); C(Directory.Exists(P(@"a\vacia\dentro\mas")) && u.Failed == 0, "vuelve a crear las anidadas");
+            u = EmptyItems.Undo(); C(Directory.Exists(P(@"a\otra")) && new FileInfo(P(@"a\lectura.txt")) is { Exists: true, IsReadOnly: true, Length: 0 } && EmptyItems.UndoCount == 0, "y las del borrado anterior, con sus atributos");
+
+            var sw = Stopwatch.StartNew();
+            var real = await Task.Run(() => EmptyItems.Find(EmptyItems.Drives(), null, CancellationToken.None));
+            sb.AppendLine($"     busqueda real (solo lectura) en {string.Join(" ", EmptyItems.Drives())}: {sw.Elapsed.TotalSeconds:0} s, carpetas {real.Count(i => i.IsDir)}, archivos {real.Count(i => !i.IsDir)}, con aviso {real.Count(i => i.Caution)}");
+            C(!real.Any(i => i.Path.StartsWith(Sys.WinDir + @"\", StringComparison.OrdinalIgnoreCase)), "nada de Windows");
+            foreach (var g in real.Where(i => !i.Caution).GroupBy(i => string.Join('\\', i.Path.Split('\\').Take(4))).OrderByDescending(g => g.Count()).Take(45)) sb.AppendLine($"     {g.Count(),6}  {g.Key}");
+        }
+        catch (Exception ex) { C(false, "Excepcion: " + ex); }
+        finally
+        {
+            EmptyItems.UndoOverride = null;
+            try { foreach (var f in Directory.EnumerateFiles(root, "*", new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint })) File.SetAttributes(f, FileAttributes.Normal); } catch { }
+            try { Directory.Delete(Path.Combine(root, "a", "union")); } catch { }
+            foreach (var p in new[] { root, root + "_destino" }) try { Directory.Delete(p, true); } catch { }
+            try { File.Delete(root + "_undo.json"); } catch { }
+        }
         sb.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
         await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
     }

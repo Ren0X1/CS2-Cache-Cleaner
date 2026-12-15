@@ -298,6 +298,24 @@ public partial class App : Application
             return;
         }
 
+        int ssv = Array.FindIndex(e.Args, a => a.Equals("--selftest-cs2server", StringComparison.OrdinalIgnoreCase));
+        if (ssv >= 0 && ssv + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = Task.Run(() => SelfTest.Cs2ServerAsync(e.Args[ssv + 1])).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int sei = Array.FindIndex(e.Args, a => a.Equals("--selftest-empty", StringComparison.OrdinalIgnoreCase));
+        if (sei >= 0 && sei + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = Task.Run(() => SelfTest.EmptyAsync(e.Args[sei + 1])).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         // Captura de la pantalla de activacion: --snap-activation <png>
         int sna = Array.FindIndex(e.Args, a => a.Equals("--snap-activation", StringComparison.OrdinalIgnoreCase));
         if (sna >= 0 && sna + 1 < e.Args.Length)
