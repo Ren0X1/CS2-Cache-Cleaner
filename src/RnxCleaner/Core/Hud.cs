@@ -19,6 +19,7 @@ public sealed record HudData(
 public sealed class HudSensors : IDisposable
 {
     private readonly Computer _pc = new() { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true };
+    internal IList<IHardware>? Mock;   // componentes simulados (solo la prueba interna)
     public string CpuName { get; private set; } = "CPU";
     public string GpuName { get; private set; } = "GPU";
     public string RamName { get; private set; } = "RAM";
@@ -46,7 +47,7 @@ public sealed class HudSensors : IDisposable
     public void Update()
     {
         var gpus = new List<Gpu>();
-        foreach (var hw in _pc.Hardware)
+        foreach (var hw in Mock ?? _pc.Hardware)
         {
             Reading = hw.Name;
             try { Read(hw, gpus); }

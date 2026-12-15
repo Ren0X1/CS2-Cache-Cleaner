@@ -280,6 +280,24 @@ public partial class App : Application
             return;
         }
 
+        int stg = Array.FindIndex(e.Args, a => a.Equals("--selftest-twogpu", StringComparison.OrdinalIgnoreCase));
+        if (stg >= 0 && stg + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = SelfTest.TwoGpuAsync(e.Args[stg + 1]).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
+        int shr = Array.FindIndex(e.Args, a => a.Equals("--selftest-hudrestart", StringComparison.OrdinalIgnoreCase));
+        if (shr >= 0 && shr + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = HudRestartTestAsync(e.Args[shr + 1]).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         // Captura de la pantalla de activacion: --snap-activation <png>
         int sna = Array.FindIndex(e.Args, a => a.Equals("--snap-activation", StringComparison.OrdinalIgnoreCase));
         if (sna >= 0 && sna + 1 < e.Args.Length)

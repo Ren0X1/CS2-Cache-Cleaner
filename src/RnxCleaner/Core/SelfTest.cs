@@ -808,6 +808,77 @@ oiaja" };
         await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
     }
 
+    /// <summary>Componente simulado para LibreHardwareMonitor.</summary>
+    public class FakeHw : System.Reflection.DispatchProxy
+    {
+        public Dictionary<string, object?> Get = [];
+        public Action? OnUpdate;
+        protected override object? Invoke(System.Reflection.MethodInfo? m, object?[]? a)
+        {
+            if (m!.Name == "Update") { OnUpdate?.Invoke(); return null; }
+            return Get.GetValueOrDefault(m.Name);
+        }
+        public static (T Item, FakeHw Fake) New<T>(params (string, object?)[] props) where T : class
+        {
+            var p = Create<T, FakeHw>(); var f = (FakeHw)(object)p;
+            foreach (var (k, v) in props) f.Get["get_" + k] = v;
+            return (p, f);
+        }
+    }
+
+    /// <summary>--selftest-twogpu: PC simulado con Ryzen 7 (grafica integrada) y una Radeon dedicada, con los nombres de sensores de AMD.</summary>
+    public static async Task TwoGpuAsync(string reportPath)
+    {
+        var sb = new StringBuilder(); bool ok = true;
+        void C(bool c, string w) { sb.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+        try
+        {
+            static (LibreHardwareMonitor.Hardware.IHardware, FakeHw, Action<float?[]>) Hw(LibreHardwareMonitor.Hardware.HardwareType t, string name, params (LibreHardwareMonitor.Hardware.SensorType T, string N)[] sensors)
+            {
+                var ss = sensors.Select(x => FakeHw.New<LibreHardwareMonitor.Hardware.ISensor>(("SensorType", x.T), ("Name", x.N))).ToArray();
+                var (h, f) = FakeHw.New<LibreHardwareMonitor.Hardware.IHardware>(("HardwareType", t), ("Name", name), ("Sensors", ss.Select(x => x.Item).ToArray()), ("SubHardware", Array.Empty<LibreHardwareMonitor.Hardware.IHardware>()));
+                return (h, f, v => { for (int i = 0; i < v.Length; i++) ss[i].Fake.Get["get_Value"] = v[i]; });
+            }
+            var L = LibreHardwareMonitor.Hardware.SensorType.Load; var T = LibreHardwareMonitor.Hardware.SensorType.Temperature;
+            var K = LibreHardwareMonitor.Hardware.SensorType.Clock; var M = LibreHardwareMonitor.Hardware.SensorType.SmallData;
+            (LibreHardwareMonitor.Hardware.SensorType, string)[] amd = [(L, "GPU Core"), (T, "GPU Core"), (K, "GPU Core"), (M, "GPU Memory Used"), (M, "GPU Memory Total")];
+            var (cpu, cpuF, cpuV) = Hw(LibreHardwareMonitor.Hardware.HardwareType.Cpu, "AMD Ryzen 7 9800X3D", (L, "CPU Total"), (T, "Core (Tctl/Tdie)"), (K, "Core #1"));
+            var (igpu, _, igpuV) = Hw(LibreHardwareMonitor.Hardware.HardwareType.GpuAmd, "AMD Radeon(TM) Graphics", amd);
+            var (dgpu, dgpuF, dgpuV) = Hw(LibreHardwareMonitor.Hardware.HardwareType.GpuAmd, "AMD Radeon RX 9070 XT", amd);
+            foreach (var order in new[] { new[] { cpu, igpu, dgpu }, [cpu, dgpu, igpu] })
+            {
+                using var s = new HudSensors { Mock = order };
+                sb.AppendLine(order[1] == igpu ? "-- integrada primero" : "-- dedicada primero");
+                foreach (var (load, temp, iload, c) in new[] { (3f, 40f, 12f, 8f), (55f, 58f, 2f, 35f), (99f, 71f, 1f, 60f), (82f, 68f, 2f, 44f), (40f, 60f, 1f, 21f), (97f, 70f, 1f, 52f) })
+                {
+                    cpuV([c, 50 + c / 4, 5200]); dgpuV([load, temp, 2400 + load, 6000, 16384]); igpuV([iload, 45, 600, 300, 512]);
+                    s.Update();
+                    C(s.GpuName == "Radeon RX 9070 XT" && s.GpuLoad == load && s.GpuTemp == temp && s.CpuLoad == c,
+                      $"real: {load}% {temp}C cpu {c}% | HUD: {s.GpuName} {s.GpuLoad}% {s.GpuTemp}C cpu {s.CpuLoad}%");
+                }
+                // La CPU falla: la GPU sigue y la CPU no ensena un dato antiguo
+                cpuF.OnUpdate = () => throw new InvalidOperationException("prueba");
+                dgpuV([66, 61, 2500, 6000, 16384]); s.Update();
+                C(s.CpuLoad is null && s.CpuTemp is null && s.GpuLoad == 66, "falla la CPU: sale sin dato y la GPU sigue");
+                cpuF.OnUpdate = null; s.Update();
+                C(s.CpuLoad is not null, "la CPU vuelve sola");
+                // El driver de la GPU no contesta: se detecta y se sabe cual es
+                using (var gate = new ManualResetEventSlim())
+                {
+                    dgpuF.OnUpdate = () => gate.Wait();
+                    var t = Task.Run(s.Update);
+                    await Task.Delay(6500);
+                    C(s.AgeMs > 6000 && s.Reading == "AMD Radeon RX 9070 XT", $"driver bloqueado: {s.AgeMs} ms sin respuesta de {s.Reading}");
+                    gate.Set(); await t; dgpuF.OnUpdate = null;
+                    C(s.AgeMs < 1000, "vuelve a responder");
+                }
+            }
+        }
+        catch (Exception ex) { C(false, "Excepcion: " + ex); }
+        sb.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+        await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
+    }
+
     private static string Netsh(string args)
     {
         var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "netsh.exe"), args)

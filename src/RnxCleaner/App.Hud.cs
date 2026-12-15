@@ -208,6 +208,31 @@ public partial class App
         await System.IO.File.WriteAllTextAsync(report, sb.ToString());
     }
 
+    /// <summary>--selftest-hudrestart: apaga y enciende el HUD seguido (ventana oculta) y comprueba que queda un solo hilo y que lee.</summary>
+    internal static async Task HudRestartTestAsync(string report)
+    {
+        var sb = new System.Text.StringBuilder();
+        bool ok = true;
+        void C(bool c, string w) { sb.AppendLine((c ? "OK   " : "FALLO ") + w); ok &= c; }
+        await Current.Dispatcher.InvokeAsync(async () =>
+        {
+            Shared.HudEnabled = true; Shared.HudVisible = false;   // en memoria, no se guarda
+            var threads = new List<Thread>();
+            StartHud(); threads.Add(_sensorThread!);
+            await Task.Delay(3000);
+            C(_sensors is { AgeMs: < 3000 } && HudLast?.CpuLoad is not null, $"HUD en marcha: cpu={HudLast?.CpuLoad:0}% gpu={HudLast?.GpuLoad:0}% {HudLast?.GpuTemp:0}C");
+            for (int i = 0; i < 3; i++) { RestartHud(); threads.Add(_sensorThread!); }
+            await Task.Delay(8000);
+            C(threads.Count(t => t.IsAlive) == 1 && threads[^1].IsAlive, $"tras 3 reinicios seguidos queda 1 hilo (vivos: {threads.Count(t => t.IsAlive)})");
+            C(_sensors is { AgeMs: < 3000 } && HudLast?.CpuLoad is not null && HudLast?.GpuTemp is not null, $"y sigue leyendo: cpu={HudLast?.CpuLoad:0}% gpu={HudLast?.GpuLoad:0}% {HudLast?.GpuTemp:0}C");
+            StopHud();
+            await Task.Run(() => threads[^1].Join(5000));
+            C(threads.All(t => !t.IsAlive) && _sensors is null, "apagado: ningun hilo leyendo");
+        }).Task.Unwrap();
+        sb.AppendLine(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+        await System.IO.File.WriteAllTextAsync(report, sb.ToString());
+    }
+
     /// <summary>Vuelve a abrir los sensores (p. ej. tras instalar PawnIO).</summary>
     public static void RestartHud()
     {
