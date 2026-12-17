@@ -437,3 +437,81 @@ public sealed class BusyBar : FrameworkElement
         if (x1 > x0) dc.DrawRoundedRectangle(Fill, null, new Rect(x0, 0, x1 - x0, ActualHeight), ActualHeight / 2, ActualHeight / 2);
     }
 }
+
+/// <summary>
+/// Icono de trazo que se dibuja solo. <see cref="Data"/> son trazados en un cuadro de 20x20; lo que va despues de "|"
+/// es el detalle, que empieza cuando el contorno ya va por la mitad.
+/// </summary>
+public sealed class StrokeIcon : FrameworkElement
+{
+    public static readonly DependencyProperty DataProperty = DependencyProperty.Register(
+        nameof(Data), typeof(string), typeof(StrokeIcon), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, _) => ((StrokeIcon)d).Parse()));
+    public string? Data { get => (string?)GetValue(DataProperty); set => SetValue(DataProperty, value); }
+
+    public static readonly DependencyProperty StrokeProperty = DependencyProperty.Register(
+        nameof(Stroke), typeof(Brush), typeof(StrokeIcon), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    public Brush? Stroke { get => (Brush?)GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
+
+    /// <summary>Cuanto hay dibujado, de 0 a 1.</summary>
+    public static readonly DependencyProperty BuiltProperty = DependencyProperty.Register(
+        nameof(Built), typeof(double), typeof(StrokeIcon), new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.AffectsRender));
+    public double Built { get => (double)GetValue(BuiltProperty); set => SetValue(BuiltProperty, value); }
+
+    private readonly List<Geometry> _whole = [];
+    private readonly List<(Point[] Points, double Length, bool Detail)> _lines = [];
+
+    public void Build() => Motion.From(this, BuiltProperty, 0, 650, 0, new SineEase { EasingMode = EasingMode.EaseInOut });
+
+    private void Parse()
+    {
+        _whole.Clear();
+        _lines.Clear();
+        var parts = (Data ?? "").Split('|', StringSplitOptions.RemoveEmptyEntries);
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var g = Geometry.Parse(parts[i]);
+            _whole.Add(g);
+            foreach (var f in g.GetFlattenedPathGeometry(0.01, ToleranceType.Absolute).Figures)
+            {
+                var pts = new List<Point> { f.StartPoint };
+                foreach (var s in f.Segments)
+                {
+                    if (s is LineSegment l) pts.Add(l.Point);
+                    else if (s is PolyLineSegment p) pts.AddRange(p.Points);
+                }
+                if (f.IsClosed) pts.Add(f.StartPoint);
+                double len = 0;
+                for (int k = 1; k < pts.Count; k++) len += (pts[k] - pts[k - 1]).Length;
+                _lines.Add(([.. pts], len, i > 0));
+            }
+        }
+    }
+
+    protected override void OnRender(DrawingContext dc)
+    {
+        if (Stroke is null || ActualWidth <= 0) return;
+        var pen = new Pen(Stroke, 1.5) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        dc.PushTransform(new ScaleTransform(ActualWidth / 20, ActualHeight / 20));
+        if (Built >= 1) foreach (var g in _whole) dc.DrawGeometry(null, pen, g);
+        else
+            foreach (var (pts, len, detail) in _lines)
+            {
+                double left = len * Math.Clamp(detail ? (Built - 0.5) / 0.5 : Built / 0.8, 0, 1);
+                if (left <= 0) continue;
+                var part = new StreamGeometry();
+                using (var c = part.Open())
+                {
+                    c.BeginFigure(pts[0], false, false);
+                    for (int k = 1; k < pts.Length && left > 0; k++)
+                    {
+                        var v = pts[k] - pts[k - 1];
+                        double d = v.Length;
+                        c.LineTo(d <= left || d == 0 ? pts[k] : pts[k - 1] + v * (left / d), true, true);
+                        left -= d;
+                    }
+                }
+                dc.DrawGeometry(null, pen, part);
+            }
+        dc.Pop();
+    }
+}

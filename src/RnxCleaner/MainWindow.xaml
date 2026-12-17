@@ -32,13 +32,13 @@
                     <Grid>
                         <Border x:Name="RailInd" Width="80" Height="62" VerticalAlignment="Top" CornerRadius="6" Background="{DynamicResource Seg}"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
                         <StackPanel x:Name="Nav">
-                            <RadioButton x:Name="RailHome" Content="{c:L nav.home}" Tag="&#xE74D;" Style="{StaticResource RailButton}" GroupName="rail" IsChecked="True" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailGames" Content="{c:L nav.games}" Tag="&#xE7FC;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailDisplay" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailWin" Content="{c:L nav.s.windows}" Tag="&#xE770;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailTools" Content="{c:L nav.s.tools}" Tag="&#xE90F;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailStyle" Content="{c:L nav.s.style}" Tag="&#xE771;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
-                            <RadioButton x:Name="RailSettings" Content="{c:L nav.settings}" Tag="&#xE713;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailHome" Content="{c:L nav.home}" Tag="M3 3h5v5H3zM12 3h5v5h-5zM3 12h5v5H3z|M12.5 12.5h4v4h-4z" Style="{StaticResource RailButton}" GroupName="rail" IsChecked="True" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailGames" Content="{c:L nav.games}" Tag="M6 6h8a4 4 0 0 1 4 4v1.5a2.8 2.8 0 0 1-5 1.7L12.2 12H7.8L7 13.2a2.8 2.8 0 0 1-5-1.7V10a4 4 0 0 1 4-4z|M6.5 8v2.5M5.2 9.2h2.6M13.5 9.2h.01" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailDisplay" Content="{c:L nav.display}" Tag="M2.5 4h15v9.5h-15z|M7 17h6M6 10l2.5-2.5 2 2L14 6.5" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailWin" Content="{c:L nav.s.windows}" Tag="M3 4.5 9 3.6V9.5H3zM11 3.3 17 2.5v7h-6zM3 11h6v5.8L3 16zM11 11h6v6.8l-6-.8z" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailTools" Content="{c:L nav.s.tools}" Tag="M12.5 3a4.5 4.5 0 0 0-4.2 6.2L3 14.5 5.5 17l5.3-5.3A4.5 4.5 0 0 0 16.9 6L14 8.8 11.2 6 14 3.1A4.5 4.5 0 0 0 12.5 3z" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailStyle" Content="{c:L nav.s.style}" Tag="M11.5 11.5 17 3.5 9 9|M8.5 9.5a3 3 0 0 1 2 3.5c-.6 2.8-4 3.5-7 3 1.5-1 1.4-2 1.7-3.5a3 3 0 0 1 3.3-3z" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailSettings" Content="{c:L nav.settings}" Tag="M10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z|M10 2.8v2.4M10 14.8v2.4M2.8 10h2.4M14.800 10h2.4M4.9 4.9l1.7 1.7M13.4 13.4l1.7 1.7M4.9 15.1l1.7-1.7M13.4 6.6l1.7-1.7" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>

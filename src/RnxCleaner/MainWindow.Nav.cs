@@ -80,7 +80,7 @@ public partial class MainWindow
         foreach (var g in Groups) g.Toggle.Tag = g.Items.Children.Contains(page) ? "here" : null;
         CloseNavMenu();
         MoveIndicators(changed);
-        if (changed && IsLoaded) HopIcon(sec.Rail);
+        if (changed && IsLoaded) BuildIcon(sec.Rail);
     }
 
     private void MoveIndicators(bool newSection)
@@ -100,13 +100,8 @@ public partial class MainWindow
         });
     }
 
-    private static void HopIcon(RadioButton rail)
-    {
-        if (!Motion.On || rail.Template.FindName("icon", rail) is not TextBlock i) return;
-        var t = new TranslateTransform();
-        i.RenderTransform = t;
-        Motion.From(t, TranslateTransform.YProperty, -6, 380, 0, Motion.Spring);
-    }
+    /// <summary>El icono de la seccion se dibuja trazo a trazo.</summary>
+    private static void BuildIcon(RadioButton rail) => (rail.Template.FindName("icon", rail) as StrokeIcon)?.Build();
 
     private void Rail_Checked(object sender, RoutedEventArgs e)
     {
@@ -116,7 +111,11 @@ public partial class MainWindow
     }
 
     /// <summary>Con los detalles de una limpieza terminada en pantalla, pulsar la seccion o la pestana ya marcada vuelve a su pagina.</summary>
-    private void Rail_Click(object sender, RoutedEventArgs e) { if (_section?.Last is { } p && _section.Rail == sender) Nav_Click(p, e); }
+    private void Rail_Click(object sender, RoutedEventArgs e)
+    {
+        BuildIcon((RadioButton)sender);
+        if (_section?.Last is { } p && _section.Rail == sender) Nav_Click(p, e);
+    }
 
     private void Nav_Click(object sender, RoutedEventArgs e)
     {

@@ -226,7 +226,6 @@
         <Setter Property="Width" Value="80"/>
         <Setter Property="Height" Value="62"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="c:Motion.Press" Value="0.94"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -235,7 +234,7 @@
                         <Border x:Name="ring" BorderBrush="{DynamicResource Ink}" BorderThickness="2" CornerRadius="6" Visibility="Collapsed"/>
                         <StackPanel VerticalAlignment="Center">
                             <Grid HorizontalAlignment="Center">
-                                <TextBlock x:Name="icon" Text="{TemplateBinding Tag}" FontFamily="{StaticResource Icons}" FontSize="19"/>
+                                <c:StrokeIcon x:Name="icon" Data="{TemplateBinding Tag}" Stroke="{TemplateBinding Foreground}" Width="23" Height="23"/>
                                 <Ellipse x:Name="dot" Width="8" Height="8" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-7,0" Fill="{TemplateBinding BorderBrush}"/>
                             </Grid>
                             <TextBlock Text="{TemplateBinding Content}" HorizontalAlignment="Center" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
@@ -247,7 +246,7 @@
                         <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter Property="Foreground" Value="{DynamicResource Ink}"/>
-                            <Setter TargetName="icon" Property="Foreground" Value="{DynamicResource Accent}"/>
+                            <Setter TargetName="icon" Property="Stroke" Value="{DynamicResource Accent}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>

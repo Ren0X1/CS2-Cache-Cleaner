@@ -1801,6 +1801,7 @@ public partial class MainWindow : Window
                 if (page == "homedone") { foreach (var x in _homeExtras.Keys.ToList()) HomeStep(x, "", StepStatus.Ok, sum); HomeRunEnd(sum, false, 0); }
                 else { HomeStep(_homeRows[4].Id, "Windows Update", StepStatus.Running, sum); HomeProgress(0.42); }
                 await Task.Delay(900); break;
+            case "icons": await Task.Delay(800); foreach (var sec in Sections) { var ic = (StrokeIcon)sec.Rail.Template.FindName("icon", sec.Rail); ic.Built = new[] { 0.2, 0.4, 0.6, 0.8, 0.5, 0.7, 0.6 }[Array.IndexOf(Sections, sec)]; } break;
             case "navtest": File.WriteAllLines(file + ".txt", await NavTestAsync()); break;
             case "search": ToggleSearch(); SearchText.Text = "dr"; await Task.Delay(500); break;
             case "searchempty": ToggleSearch(); await Task.Delay(500); break;
