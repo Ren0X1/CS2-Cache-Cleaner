@@ -167,7 +167,7 @@ public partial class MainWindow
             else if (e.Key == Key.Escape && UpdateLayer.Visibility == Visibility.Visible && Dialog.Visibility != Visibility.Visible) { UpdateLater_Click(this, e); e.Handled = true; }
             else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { ToggleSearch(); e.Handled = true; }
         };
-        IsVisibleChanged += (_, _) => { if (IsVisible && !_homeDone && PageHome.Visibility == Visibility.Visible) _ = MeasureHomeAsync(false); };
+        IsVisibleChanged += (_, _) => { if (IsVisible && PageHome.Visibility == Visibility.Visible) _ = MeasureHomeAsync(false); };
         // Al cambiar de idioma las pestanas cambian de ancho
         Loc.Changed += () => MoveIndicators(false);
     }
@@ -258,25 +258,29 @@ public partial class MainWindow
         for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(300);
         var ids = _homeRows.Take(3).Select(r => r.Id).ToList();
         var fake = new RunPlan { Key = "quick", Interactive = false, Cleanup = [.. ids.Select(id => new CleanupItem(id, "", "", true, true, false, async ct => await Task.Delay(500, ct)))] };
-        var run = RunAsync(fake, home: true);
+        var skip = _settings.HomeSkip.ToList();
+        var run = RunAsync(fake);
         await Task.Delay(700);
-        Check(_homeRun && !Nav.IsEnabled && !Tabs.IsEnabled && HomeCancelBtn.IsVisible && PageHome.IsVisible, "limpiando en su pagina: " + CleanBtn.Content);
-        HomeDetail_Click(this, new RoutedEventArgs());
-        Check(PageRun.IsVisible && DoneBtn.IsVisible, "ver detalles");
-        Done_Click(this, new RoutedEventArgs());
-        Check(PageHome.IsVisible && _homeRun, "volver sin cortar la limpieza");
-        for (int w = 0; w < 40 && _homeRun; w++) await Task.Delay(100);
+        Check(_running && PageRun.IsVisible && !PageHome.IsVisible && !Nav.IsEnabled && !Tabs.IsEnabled && CancelBtn.IsVisible && !DoneBtn.IsVisible, "limpiar abre la pantalla de progreso: " + RunPercent.Text);
+        for (int w = 0; w < 40 && _running; w++) await Task.Delay(100);
         await Task.Delay(300);
-        Check(_homeDone && Nav.IsEnabled && ids.All(i => Equals(_homeRows.First(r => r.Id == i).Box.Tag, "done")), "fin: " + HomeSay.Text + " / " + CleanBtn.Content);
+        Check(PageRun.IsVisible && Nav.IsEnabled && DoneBtn.IsVisible && _steps.All(x => x.Status == StepStatus.Ok) && RunPercent.Text == "100%", "fin: " + RunState.Text);
         Check(Dialog.IsVisible, "ofrece reiniciar"); CloseDialog(false);
         await run;
-        CleanNow_Click(this, new RoutedEventArgs());
-        Check(!_homeDone && !_running && HomeDetailBtn.Visibility != Visibility.Visible, "analizar otra vez no limpia");
+        Done_Click(this, new RoutedEventArgs());
+        Check(PageHome.IsVisible && !_running && _homeRows.Any(r => r.Bytes < 0), "volver analiza otra vez: " + HomeSay.Text);
         await Task.Delay(1500);
 
-        var skip = _settings.HomeSkip.ToList();
-        run = RunAsync(fake, home: true); await Task.Delay(200); Cancel_Click(this, new RoutedEventArgs()); await run;
-        Check(_homeDone && Nav.IsEnabled && HomeSay.Text == Loc.T("home.done.cancelled"), "cancelar: " + HomeSay.Text);
+        run = RunAsync(fake); await Task.Delay(200); Cancel_Click(this, new RoutedEventArgs()); await run;
+        Check(PageRun.IsVisible && Nav.IsEnabled && RunState.Text == Loc.T("run.state.cancelled"), "cancelar: " + RunState.Text);
+        Nav_Click(NavHome, new RoutedEventArgs());
+        Check(PageHome.IsVisible, "la pestana marcada vuelve a Limpieza");
+
+        // Los avisos de la subida llegan a su paso
+        var said = new Views.StepVM(new RunStep("x", "", (_, _) => Task.FromResult(StepStatus.Ok)));
+        said.Step.Say = t => Dispatcher.BeginInvoke(() => said.Detail = t);
+        await Task.Run(() => said.Step.Say("a")); await Task.Delay(100);
+        Check(said.Detail == "a", "detalle de un paso en marcha");
         Check(skip.SequenceEqual(_settings.HomeSkip), "no cambia los ajustes");
         return log;
     }

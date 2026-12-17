@@ -521,18 +521,12 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource Active}"/></Trigger>
                         <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="bg" Property="Background" Value="{DynamicResource Active}"/></Trigger>
-                        <Trigger Property="Tag" Value="now"><Setter TargetName="bg" Property="Background" Value="{DynamicResource Active}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="box" Property="Background" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Accent}"/>
                             <Setter TargetName="tick" Property="Visibility" Value="Visible"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="False"><Setter TargetName="c" Property="Opacity" Value="0.55"/></Trigger>
-                        <Trigger Property="Tag" Value="done">
-                            <Setter TargetName="box" Property="Background" Value="{DynamicResource Good}"/>
-                            <Setter TargetName="box" Property="BorderBrush" Value="{DynamicResource Good}"/>
-                            <Setter TargetName="tick" Property="Foreground" Value="{DynamicResource Sheet}"/>
-                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

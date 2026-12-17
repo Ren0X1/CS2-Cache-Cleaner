@@ -131,8 +131,6 @@
                                         <RadioButton x:Name="ModeTodo" Content="{c:L mode.todo}" Style="{StaticResource SegItem}" GroupName="mode" Checked="Mode_Checked"/>
                                     </StackPanel>
                                 </Border>
-                                <Button x:Name="HomeDetailBtn" Style="{StaticResource GhostButton}" Height="44" VerticalAlignment="Bottom" Margin="0,0,8,0" Visibility="Collapsed" Content="{c:L home.detail}" Click="HomeDetail_Click"/>
-                                <Button x:Name="HomeCancelBtn" Style="{StaticResource GhostButton}" Height="44" VerticalAlignment="Bottom" Margin="0,0,12,0" Visibility="Collapsed" Content="{c:L run.cancel}" Click="Cancel_Click"/>
                                 <Button x:Name="CleanBtn" Style="{StaticResource PrimaryButton}" Height="52" MinWidth="150" FontSize="16" Padding="26,0" Content="{c:L home.clean}" Click="CleanNow_Click"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,20,0">

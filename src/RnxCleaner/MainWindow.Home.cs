@@ -9,7 +9,7 @@ using static RnxCleaner.Core.Loc;
 namespace RnxCleaner;
 
 /// <summary>
-/// Limpieza: que se va a borrar, cuanto ocupa cada cosa y, al limpiar, como se va vaciando. Lo que se desmarca aqui
+/// Limpieza: que se va a borrar, y cuanto ocupa cada cosa. Al limpiar se abre la pantalla de progreso. Lo que se desmarca aqui
 /// solo afecta a este boton: las limpiezas programadas y las de linea de comandos siguen haciendo su modo entero.
 /// </summary>
 public partial class MainWindow
@@ -24,18 +24,12 @@ public partial class MainWindow
     }
 
     private readonly List<HomeRow> _homeRows = [];
-    private readonly Dictionary<string, TextBlock> _homeExtras = [];
     private readonly Dictionary<string, long> _sizes = [];
     private DateTime _sizedAt;
     private CancellationTokenSource? _sizeCts;
-    /// <summary>Limpieza en marcha desde esta pagina, y resultado de la ultima en pantalla hasta que se vuelve a analizar.</summary>
-    private bool _homeRun, _homeDone;
 
     private void UpdateHome()
     {
-        if (_homeRun) return;
-        _homeDone = false;
-        HomeDetailBtn.Visibility = Visibility.Collapsed;
         long free = SystemInfo.FreeBytesC(), total = SystemInfo.TotalBytesC();
         HomeDiskFree.Text = $"{Sys.FormatBytes(free, 0)} {T("home.free")} / {Sys.FormatBytes(total, 0)}";
         HomeDiskBar.Value = total > 0 ? (double)(total - free) / total : 0;
@@ -44,7 +38,6 @@ public partial class MainWindow
         var last = _history.LastOrDefault(h => !h.Cancelled);
         HomeLast.Text = last is null ? T("home.sub.none") : T("home.sub.last", Ago(last.When), ModeName(last.Mode), Sys.FormatBytes(Math.Max(0, last.FreedBytes)));
         HomeLast.ToolTip = HomeLast.Text;
-        CleanBtn.Content = T("home.clean");
         DrawHomeChart();
         BuildHomeRows();
         _ = MeasureHomeAsync(false);
@@ -90,29 +83,26 @@ public partial class MainWindow
         }
 
         HomeExtra.Children.Clear();
-        _homeExtras.Clear();
-        void Extra(string id, string name)
+        void Extra(string name)
         {
             var sp = new DockPanel { Margin = new Thickness(12, 6, 12, 6) };
             var tick = new TextBlock { Text = "\uE73E", Style = (Style)FindResource("Icon"), FontSize = 12, Margin = new Thickness(0, 0, 11, 0) };
             tick.SetResourceReference(TextBlock.ForegroundProperty, "Faint");
             sp.Children.Add(tick);
             sp.Children.Add(new TextBlock { Text = name, FontSize = 13.5, TextTrimming = TextTrimming.CharacterEllipsis });
-            _homeExtras[id] = tick;
             HomeExtra.Children.Add(sp);
         }
-        foreach (var c in plan.Cleanup.Where(c => !CleanupSize.HasSize(c.Id))) Extra(c.Id, c.Title);
-        if (plan.Nvidia) Extra("mod:nvidia", T("mod.nvidia"));
-        if (plan.Power) Extra("mod:power", T("mod.power"));
-        if (plan.Network) Extra("mod:network", T("mod.network"));
-        if (plan.Oem) Extra("mod:oem", T("mod.oem"));
-        if (plan.Mouse) Extra("mod:mouse", T("mod.mouse"));
+        foreach (var c in plan.Cleanup.Where(c => !CleanupSize.HasSize(c.Id))) Extra(c.Title);
+        if (plan.Nvidia) Extra(T("mod.nvidia"));
+        if (plan.Power) Extra(T("mod.power"));
+        if (plan.Network) Extra(T("mod.network"));
+        if (plan.Oem) Extra(T("mod.oem"));
+        if (plan.Mouse) Extra(T("mod.mouse"));
         PaintHomeSizes();
     }
 
     private void HomeRow_Click(HomeRow r)
     {
-        if (_homeRun || _homeDone) { r.Box.IsChecked = r.Box.IsChecked != true; return; }
         if (r.Box.IsChecked == true) _settings.HomeSkip.Remove(r.Id);
         else if (!_settings.HomeSkip.Contains(r.Id)) _settings.HomeSkip.Add(r.Id);
         _settings.Save();
@@ -167,7 +157,7 @@ public partial class MainWindow
     private async Task MeasureHomeAsync(bool force)
     {
         // En la bandeja no se mide nada: se hace al abrir la ventana
-        if (!IsVisible || _homeRun || _autoMode is not null) return;
+        if (!IsVisible || _running || _autoMode is not null) return;
         bool fresh = !force && DateTime.Now - _sizedAt < TimeSpan.FromMinutes(5);
         var ids = _homeRows.Where(r => !fresh || !_sizes.ContainsKey(r.Id)).Select(r => r.Id).ToList();
         if (ids.Count == 0) return;
@@ -178,12 +168,12 @@ public partial class MainWindow
             foreach (var id in ids)
             {
                 long b = await Task.Run(() => CleanupSize.Measure(id, _settings, cts.Token), cts.Token);
-                if (cts.IsCancellationRequested || _homeRun) return;
+                if (cts.IsCancellationRequested || _running) return;
                 _sizes[id] = b;
                 if (_homeRows.FirstOrDefault(r => r.Id == id) is { } row) { row.Bytes = b; PaintHomeSizes(); }
             }
             _sizedAt = DateTime.Now;
-            if (_homeDone || _homeRun) return;
+            if (_running) return;
             // Ya se sabe todo: de mayor a menor
             var order = _homeRows.Select(r => r.Id).ToList();
             if (!order.SequenceEqual(_homeRows.OrderByDescending(r => r.Bytes).Select(r => r.Id))) BuildHomeRows();
@@ -198,77 +188,11 @@ public partial class MainWindow
     private async void CleanNow_Click(object s, RoutedEventArgs e)
     {
         if (_running) return;
-        if (_homeDone) { _sizes.Clear(); UpdateHome(); return; }
         var plan = RunPlan.For(_mode, _settings, _sys, true);
         var skip = _homeRows.Where(r => r.Box.IsChecked != true).Select(r => r.Id).ToHashSet();
         plan.Cleanup.RemoveAll(c => skip.Contains(c.Id));
         if (skip.Contains(CleanupSize.Shader)) plan.Shader = false;
-        await RunAsync(plan, home: true);
-    }
-
-    private void HomeDetail_Click(object s, RoutedEventArgs e) => ShowPage(PageRun);
-
-    private void HomeRunStart()
-    {
-        _sizeCts?.Cancel();
-        _homeRun = true;
-        HomeModes.Visibility = Visibility.Collapsed;
-        HomeDetailBtn.Visibility = HomeCancelBtn.Visibility = Visibility.Visible;
-        CleanBtn.IsHitTestVisible = false;
-        CleanBtn.Focusable = false;
-        foreach (var r in _homeRows) r.Box.IsHitTestVisible = r.Box.Focusable = false;
-        ShowTotal(0, true);
-        HomeProgress(0);
-    }
-
-    private void HomeProgress(double v)
-    {
-        if (!_homeRun) return;
-        CleanBtn.Content = T("home.running", (int)Math.Round(v * 100));
-        Motion.To(CleanBtn, Motion.ProgressProperty, v, 300);
-    }
-
-    private void HomeStep(string? id, string title, StepStatus status, long freed)
-    {
-        if (!_homeRun) return;
-        if (status == StepStatus.Running) HomeSay.Text = T("home.freeing") + " · " + title;
-        else ShowTotal(freed, true);
-        if (id is null) return;
-        if (_homeExtras.TryGetValue(id, out var tick) && status != StepStatus.Running)
-        {
-            tick.Text = status is StepStatus.Ok or StepStatus.Skipped ? "\uE73E" : "\uE7BA";
-            tick.SetResourceReference(TextBlock.ForegroundProperty, status == StepStatus.Ok ? "Good" : status == StepStatus.Skipped ? "Faint" : status == StepStatus.Error ? "Error" : "Warn");
-            return;
-        }
-        if (_homeRows.FirstOrDefault(r => r.Id == id) is not { } row) return;
-        if (status == StepStatus.Running) { row.Box.Tag = "now"; row.Box.BringIntoView(); return; }
-        bool ok = status == StepStatus.Ok || (status == StepStatus.Skipped && _runCts?.IsCancellationRequested != true);
-        row.Box.Tag = ok ? "done" : null;
-        if (ok) Motion.To(row.Bar, ScaleTransform.ScaleXProperty, 0, 420);
-        row.Size.FontFamily = (FontFamily)FindResource("UiFont");
-        row.Size.FontSize = 12.5;
-        row.Size.Text = T(ok ? "home.deleted" : status == StepStatus.Skipped ? "run.state.cancelled" : "home.partial");
-        row.Size.SetResourceReference(TextBlock.ForegroundProperty, ok ? "Good" : "Warn");
-    }
-
-    private void HomeRunEnd(long freed, bool cancelled, int errors)
-    {
-        if (!_homeRun) return;
-        _homeRun = false;
-        _homeDone = true;
-        _sizes.Clear();
-        HomeModes.Visibility = Visibility.Visible;
-        HomeCancelBtn.Visibility = Visibility.Collapsed;
-        CleanBtn.IsHitTestVisible = CleanBtn.Focusable = true;
-        CleanBtn.BeginAnimation(Motion.ProgressProperty, null);
-        CleanBtn.Content = T("home.again");
-        ShowTotal(freed, true);
-        HomeSay.Text = cancelled ? T("home.done.cancelled") : errors > 0 ? T("home.done.errors", errors) : T("home.done");
-        long free = SystemInfo.FreeBytesC(), total = SystemInfo.TotalBytesC();
-        HomeDiskFree.Text = $"{Sys.FormatBytes(free, 0)} {T("home.free")} / {Sys.FormatBytes(total, 0)}";
-        if (total > 0) Motion.To(HomeDiskBar, System.Windows.Controls.Primitives.RangeBase.ValueProperty, (double)(total - free) / total, 600);
-        _history = History.Load();
-        DrawHomeChart();
+        await RunAsync(plan);
     }
 
     // ------------------------------------------------------------------

@@ -62,15 +62,15 @@ public sealed class RunPlan
 }
 
 /// <summary>Un paso visible en la pantalla de progreso.</summary>
-public sealed class RunStep(string title, string icon, Func<IProgress<double>, CancellationToken, Task<StepStatus>> work, bool isBackup = false, string? id = null)
+public sealed class RunStep(string title, string icon, Func<IProgress<double>, CancellationToken, Task<StepStatus>> work, bool isBackup = false)
 {
-    /// <summary>Zona de CleanupCatalog o modulo ("mod:..."), para seguir el paso en la lista de Limpieza.</summary>
-    public string? Id { get; } = id;
     /// <summary>Los pasos de backup escriben ZIPs en C: y no cuentan como espacio liberado.</summary>
     public bool IsBackup { get; } = isBackup;
     public string Title { get; } = title;
     public string Icon { get; } = icon;
     public Func<IProgress<double>, CancellationToken, Task<StepStatus>> Work { get; } = work;
+    /// <summary>Texto bajo el paso mientras trabaja (por ejemplo, lo que lleva subido a Drive).</summary>
+    public Action<string>? Say { get; set; }
 }
 
 public sealed record RunSummary(string Name, long FreedBytes, TimeSpan Elapsed, int Ok, int Warn, int Error, bool Cancelled);
@@ -102,7 +102,7 @@ public static class Runner
             {
                 await item.Run(ct);
                 return StepStatus.Ok;
-            }, id: item.Id));
+            }));
         }
 
         if (plan.Nvidia)
@@ -111,7 +111,7 @@ public static class Runner
             {
                 if (!sys.IsNvidia) { Logger.Warn(T("lg.nv.noGpu")); return StepStatus.Skipped; }
                 return await Cs2Modules.ImportNvidiaProfileAsync(s, ct) ? StepStatus.Ok : StepStatus.Error;
-            }, id: "mod:nvidia"));
+            }));
         }
 
         if (plan.Shader)
@@ -120,31 +120,33 @@ public static class Runner
             {
                 if (SystemInfo.IsRunning("steam")) Logger.Warn(T("lg.steamOpen"));
                 return await Cs2Modules.DeleteShaderCacheAsync(s);
-            }, id: CleanupSize.Shader));
+            }));
         }
 
         if (plan.Power)
         {
             steps.Add(new(T("step.power"), "", async (_, ct) =>
-                await PowerPlan.ApplyAsync(s, ct) ? StepStatus.Ok : StepStatus.Error, id: "mod:power"));
+                await PowerPlan.ApplyAsync(s, ct) ? StepStatus.Ok : StepStatus.Error));
         }
 
         if (plan.Network)
-            steps.Add(new(T("mod.network"), "", (_, ct) => NetTweaks.ApplyAsync(ct), id: "mod:network"));
+            steps.Add(new(T("mod.network"), "", (_, ct) => NetTweaks.ApplyAsync(ct)));
 
         if (plan.Oem)
-            steps.Add(new(T("mod.oem"), "", (_, ct) => Oem.ApplyAsync(ct), id: "mod:oem"));
+            steps.Add(new(T("mod.oem"), "", (_, ct) => Oem.ApplyAsync(ct)));
 
         if (plan.Mouse)
         {
             steps.Add(new(T("step.mouse"), "", async (_, ct) =>
-                await Cs2Modules.ImportMouseAsync(s, ct) ? StepStatus.Ok : StepStatus.Error, id: "mod:mouse"));
+                await Cs2Modules.ImportMouseAsync(s, ct) ? StepStatus.Ok : StepStatus.Error));
         }
 
         if (plan.Backup)
         {
-            steps.Add(new(T("step.upload"), "", async (p, ct) =>
-                await DriveSync.UploadAsync(s, zips, plan.Interactive, p, ct) ? StepStatus.Ok : StepStatus.Warn, isBackup: true));
+            RunStep upload = null!;
+            upload = new(T("step.upload"), "", async (p, ct) =>
+                await DriveSync.UploadAsync(s, zips, plan.Interactive, p, ct, t => upload.Say?.Invoke(t)) ? StepStatus.Ok : StepStatus.Warn, isBackup: true);
+            steps.Add(upload);
         }
 
         return steps;

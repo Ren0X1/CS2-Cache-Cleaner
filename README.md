@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.1 (current)
+### v5.7.2 (current)
+- **Cleaning opens the progress screen again.** The Cleanup page is now only the analysis; when you press Clean you see each step, what it frees and the live log. When you go back, the page measures everything again.
+- **Google Drive upload progress.** While the backup uploads you see a bar with how much has been sent and which file it is on. When it finishes it tells you how much was uploaded, or that nothing had changed since the last copy.
+
+### v5.7.1
 - **New update window.** When there is a new version, a small notice lets you open everything that changes before you update: the full list, with new features and fixes apart. The Update button shows the download, and if it fails you can try again.
 - **HUD designs restyled**: square corners, no outlines and the same tall figures as the app. Classic puts the FPS on top, RNX panel and Dials use block meters, Mixed and Line show the FPS on your color, and Esports is easier to read over bright maps. Numbers line up and no longer jump.
 - **HUD preview** over official Steam store pictures of several shooters (CS2, Rust, Call of Duty, Rainbow Six…), or a plain light or dark background. The pictures are downloaded from Steam the first time you see them. The numbers move, and a click on the preview places the HUD there.

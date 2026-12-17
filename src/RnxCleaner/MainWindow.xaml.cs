@@ -561,7 +561,7 @@ public partial class MainWindow : Window
     // ===================================================================
     //  Ejecucion
     // ===================================================================
-    private async Task RunAsync(RunPlan plan, bool auto = false, bool home = false)
+    private async Task RunAsync(RunPlan plan, bool auto = false)
     {
         if (_running) return;
 
@@ -615,11 +615,11 @@ public partial class MainWindow : Window
         RunState.Text = T("run.state.running");
         RunState.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         CancelBtn.Visibility = Visibility.Visible;
-        // Desde Limpieza se sigue en su pagina; los detalles son opcionales y desde ellos se puede volver
-        DoneBtn.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
+        DoneBtn.Visibility = Visibility.Collapsed;
         KeepOpenBtn.Visibility = Visibility.Collapsed;
         Nav.IsEnabled = Tabs.IsEnabled = SearchBtn.IsEnabled = false;
-        if (home) HomeRunStart(); else ShowPage(PageRun);
+        _sizeCts?.Cancel();
+        ShowPage(PageRun);
 
         var sw = Stopwatch.StartNew();
         var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -636,7 +636,7 @@ public partial class MainWindow : Window
             if (ct.IsCancellationRequested) { vm.Status = StepStatus.Skipped; continue; }
 
             vm.Status = StepStatus.Running;
-            HomeStep(vm.Step.Id, vm.Title, vm.Status, freed);
+            vm.Step.Say = t => Dispatcher.BeginInvoke(() => vm.Detail = t);
             int idx = i;
             var progress = new Progress<double>(p =>
             {
@@ -678,7 +678,6 @@ public partial class MainWindow : Window
                 case StepStatus.Error: err++; break;
             }
             RunFreed.Text = Sys.FormatBytes(freed);
-            HomeStep(vm.Step.Id, vm.Title, vm.Status, freed);
         }
 
         sw.Stop();
@@ -704,7 +703,8 @@ public partial class MainWindow : Window
         DoneBtn.Visibility = Visibility.Visible;
         Nav.IsEnabled = Tabs.IsEnabled = SearchBtn.IsEnabled = true;
         _running = false;
-        HomeRunEnd(freed, cancelled, err);
+        // Lo medido antes ya no vale: al volver a Limpieza se analiza otra vez
+        _sizes.Clear();
         _ = RefreshCs2StateAsync();
         _runCts.Dispose();
         _runCts = null;
@@ -749,7 +749,6 @@ public partial class MainWindow : Window
     private void SetOverall(double v)
     {
         Motion.To(RunBar, RangeBase.ValueProperty, v, 300);
-        HomeProgress(v);
         RunPercent.Text = $"{(int)Math.Round(v * 100)}%";
     }
 
@@ -776,9 +775,9 @@ public partial class MainWindow : Window
     private void Cancel_Click(object s, RoutedEventArgs e)
     {
         _runCts?.Cancel();
-        CancelBtn.IsEnabled = HomeCancelBtn.IsEnabled = false;
+        CancelBtn.IsEnabled = false;
         RunState.Text = T("run.state.cancelling");
-        Dispatcher.BeginInvoke(() => CancelBtn.IsEnabled = HomeCancelBtn.IsEnabled = true, DispatcherPriority.Background);
+        Dispatcher.BeginInvoke(() => CancelBtn.IsEnabled = true, DispatcherPriority.Background);
     }
 
     private void KeepOpen_Click(object s, RoutedEventArgs e)
@@ -790,7 +789,6 @@ public partial class MainWindow : Window
 
     private void Done_Click(object s, RoutedEventArgs e)
     {
-        if (_homeRun || _homeDone) { ShowPage(PageHome); return; }
         NavHome.IsChecked = true;
         ShowPage(PageHome);
         UpdateHome();
@@ -1752,15 +1750,6 @@ public partial class MainWindow : Window
         switch (page)
         {
             case "home": for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(500); _history = Demo(); DrawHomeChart(); await Task.Delay(600); break;
-            case "homerun": case "homedone":
-                // Limpieza simulada: solo se pinta la interfaz, no se ejecuta ningun paso
-                for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(500);
-                HomeRunStart();
-                int stop = page == "homedone" ? _homeRows.Count : 4; long sum = 0;
-                foreach (var r in _homeRows.Take(stop).ToList()) { HomeStep(r.Id, "", StepStatus.Running, sum); sum += Math.Max(0, r.Bytes); HomeStep(r.Id, "", StepStatus.Ok, sum); await Task.Delay(30); }
-                if (page == "homedone") { foreach (var x in _homeExtras.Keys.ToList()) HomeStep(x, "", StepStatus.Ok, sum); HomeRunEnd(sum, false, 0); }
-                else { HomeStep(_homeRows[4].Id, "Windows Update", StepStatus.Running, sum); HomeProgress(0.42); }
-                await Task.Delay(900); break;
             case "icons": await Task.Delay(800); foreach (var sec in Sections) { var ic = (StrokeIcon)sec.Rail.Template.FindName("icon", sec.Rail); ic.Built = new[] { 0.2, 0.4, 0.6, 0.8, 0.5, 0.7, 0.6 }[Array.IndexOf(Sections, sec)]; } break;
             case "navtest": File.WriteAllLines(file + ".txt", await NavTestAsync()); break;
             case "search": ToggleSearch(); SearchText.Text = "dr"; await Task.Delay(500); break;
@@ -1885,7 +1874,8 @@ public partial class MainWindow : Window
                 _steps[3].Status = StepStatus.Warn; _steps[1].Detail = T("run.stepFreed", Sys.FormatBytes(1288490188));
                 _steps[6].HasProgress = true; _steps[6].Progress = 0.4;
                 RunTitle.Text = T("plan.todo"); RunOverline.Text = T("run.overline.running"); RunState.Text = T("run.state.running");
-                SetOverall(0.37); RunFreed.Text = Sys.FormatBytes(1975684956); RunTime.Text = "00:42";
+                { var u = _steps[^1]; _steps[6].Status = StepStatus.Ok; u.Status = StepStatus.Running; u.HasProgress = true; u.Progress = 0.4; u.Detail = T("up.file", 1, 2) + " · " + T("up.sending", Sys.FormatBytes(9437184), Sys.FormatBytes(23592960)); ShowPage(PageRun); UpdateLayout(); ScrollStepIntoView(_steps.Count - 1); }
+                SetOverall(0.97); RunFreed.Text = Sys.FormatBytes(1975684956); RunTime.Text = "00:42";
                 ShowPage(PageRun); break;
         }
         await Task.Delay(700);

@@ -86,15 +86,17 @@ public static class DriveSync
 
     /// <summary>Sube los ZIP que hayan cambiado desde la ultima subida.</summary>
     public static async Task<bool> UploadAsync(Settings settings, IReadOnlyList<BackupZip> zips, bool interactive,
-                                               IProgress<double>? progress, CancellationToken ct)
+                                               IProgress<double>? progress, CancellationToken ct, Action<string>? say = null)
     {
-        if (!IsConfigured) { Logger.Warn(T("lg.dr.noBuild")); return false; }
-        if (zips.Count == 0) { Logger.Detail(T("lg.dr.noZip")); return true; }
+        if (!IsConfigured) { Logger.Warn(T("lg.dr.noBuild")); say?.Invoke(T("up.noBuild")); return false; }
+        if (zips.Count == 0) { Logger.Detail(T("lg.dr.noZip")); say?.Invoke(T("up.nothing")); return true; }
+        say?.Invoke(T("up.connecting"));
 
         var cred = await AuthorizeAsync(interactive, ct);
         if (cred is null)
         {
             Logger.Warn(T("lg.dr.noLogin"));
+            say?.Invoke(T("up.noLogin"));
             return false;
         }
 
@@ -116,6 +118,7 @@ public static class DriveSync
         if (latest is not null && zips.All(z => Same(latestFiles.FirstOrDefault(f => f.Name == z.SteamId + ".zip"), z)))
         {
             Logger.Detail(T("lg.dr.upToDate", latest.Name));
+            say?.Invoke(T("up.same"));
             progress?.Report(1);
             return true;
         }
@@ -126,11 +129,13 @@ public static class DriveSync
         var todayFiles = todayId == latest?.Id ? latestFiles : await ListZipsAsync(svc, todayId, ct);
         Logger.Detail(T("lg.dr.day", today));
 
-        long total = zips.Sum(z => z.Size), done = 0;
+        long total = zips.Sum(z => z.Size), done = 0, sent = 0;
         bool ok = true;
+        int n = 0;
         foreach (var z in zips)
         {
             ct.ThrowIfCancellationRequested();
+            n++;
             var name = z.SteamId + ".zip";
             var inToday = todayFiles.FirstOrDefault(f => f.Name == name);
             var inLatest = latestFiles.FirstOrDefault(f => f.Name == name);
@@ -152,24 +157,37 @@ public static class DriveSync
             {
                 await using var fs = File.OpenRead(z.Path);
                 long baseDone = done;
+                int file = n;
+                // En trozos pequenos: con los 10 MB de serie, una copia pequena pasaria de 0 a 100 % de golpe
+                int chunk = (int)Math.Clamp(z.Size / 40 / ResumableUpload.MinimumChunkSize, 1, 40) * ResumableUpload.MinimumChunkSize;
+                void Sent(long bytes)
+                {
+                    progress?.Report(total == 0 ? 1 : (double)(baseDone + bytes) / total);
+                    var size = T("up.sending", Sys.FormatBytes(bytes), Sys.FormatBytes(z.Size));
+                    say?.Invoke(zips.Count > 1 ? T("up.file", file, zips.Count) + " · " + size : size);
+                }
+                Sent(0);
                 IUploadProgress result;
                 if (inToday is null)
                 {
                     var req = svc.Files.Create(new DriveFile { Name = name, Parents = [todayId], AppProperties = props,
                                                                Description = $"Backup userdata Steam {z.SteamId}" }, fs, "application/zip");
                     req.Fields = "id";
-                    req.ProgressChanged += p => progress?.Report(total == 0 ? 1 : (double)(baseDone + p.BytesSent) / total);
+                    req.ChunkSize = chunk;
+                    req.ProgressChanged += p => { if (p.Status is UploadStatus.Uploading or UploadStatus.Completed) Sent(p.BytesSent); };
                     result = await req.UploadAsync(ct);
                 }
                 else
                 {
                     // Segundo backup del mismo dia: se actualiza el de hoy
                     var req = svc.Files.Update(new DriveFile { AppProperties = props }, inToday.Id, fs, "application/zip");
-                    req.ProgressChanged += p => progress?.Report(total == 0 ? 1 : (double)(baseDone + p.BytesSent) / total);
+                    req.ChunkSize = chunk;
+                    req.ProgressChanged += p => { if (p.Status is UploadStatus.Uploading or UploadStatus.Completed) Sent(p.BytesSent); };
                     result = await req.UploadAsync(ct);
                 }
                 if (result.Status == UploadStatus.Completed)
                 {
+                    sent += z.Size;
                     settings.DriveUploaded[z.SteamId] = z.Hash;
                     settings.Save();
                     Logger.Ok(T("lg.dr.uploaded", today + "/" + name, Sys.FormatBytes(z.Size)));
@@ -186,6 +204,7 @@ public static class DriveSync
 
         if (ok) await RotateAsync(svc, rootId, ct);
         progress?.Report(1);
+        say?.Invoke(!ok ? T("up.failed") : sent > 0 ? T("up.done", Sys.FormatBytes(sent)) : T("up.same"));
         return ok;
     }
 
