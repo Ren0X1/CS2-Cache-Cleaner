@@ -1831,7 +1831,9 @@ public partial class MainWindow : Window
             case "wstartup": NavWinStartup.IsChecked = true; await Task.Delay(2000); break;
             case "wtasks": NavWinTasks.IsChecked = true; await Task.Delay(3000); break;
             case "hud-a1": case "hud-c1": case "hud-m": case "hud-d": case "hud-f": case "hud-g": _settings.HudStyle = page[4..]; if (page == "hud-f") _settings.HudCorner = "tl"; NavHud.IsChecked = true; await Task.Delay(400);
-                PageHud.ScrollToVerticalOffset(HudPreview.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 380); await Task.Delay(300); break;
+                PageHud.ScrollToVerticalOffset(HudPreview.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 380 + 270); await Task.Delay(300); break;
+            case "hudnight": _settings.HudStyle = "g"; _settings.HudCorner = "br"; _hudNight = true; NavHud.IsChecked = true; await Task.Delay(400);
+                PageHud.ScrollToVerticalOffset(540); await Task.Delay(300); break;
             case "hud-colors": _settings.HudColors = new() { ["cpu"] = "#FF66CC", ["val"] = "#00FFAA" }; NavHud.IsChecked = true; await Task.Delay(400);
                 PageHud.ScrollToVerticalOffset(HudExtraHost.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 330); await Task.Delay(300); break;
             case "videobottom": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToEnd(); break;

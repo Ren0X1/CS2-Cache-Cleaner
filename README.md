@@ -329,6 +329,8 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ### v5.7.1 (current)
 - **New update window.** When there is a new version, a small notice lets you open everything that changes before you update: the full list, with new features and fixes apart. The Update button shows the download, and if it fails you can try again.
+- **HUD page**: choose the design from six live miniatures, and see it in the corner you picked over a light or a dark scene, with numbers that move. Size, opacity and rows are right below.
+- **HUD designs**: same look, tidier. Numbers line up between rows and no longer jump when they change, decimals use the same format everywhere, and Esports is easier to read over bright maps.
 - The list of changes is now also shown when GitHub limits the requests from your connection.
 
 ### v5.7.0

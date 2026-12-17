@@ -12,7 +12,9 @@ namespace RnxCleaner;
 public partial class MainWindow
 {
     private bool _capturingKey;
-    private bool _hudHooked;
+    private bool _hudHooked, _hudNight;
+    private int _hudDemo;
+    private static readonly string[] HudStyleIds = ["a1", "c1", "m", "d", "f", "g"];
 
     private void LoadHud()
     {
@@ -21,6 +23,10 @@ public partial class MainWindow
             _hudHooked = true;
             App.HudTick += () => { if (PageHud.Visibility == Visibility.Visible) RenderHudPreview(); };
             PreviewKeyDown += HudKeyCapture;
+            // Con el HUD apagado, el ejemplo se mueve como en una partida (solo con la pagina a la vista)
+            var demo = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+            demo.Tick += (_, _) => { if (App.HudLast is null && Motion.On && IsActive && PageHud.IsVisible) { _hudDemo++; RenderHudPreview(); } };
+            demo.Start();
         }
         RenderHud();
         RenderHudHistory();
@@ -37,13 +43,15 @@ public partial class MainWindow
         HudKeyText.SetResourceReference(TextBlock.ForegroundProperty, _capturingKey ? "Accent" : s.HudHotkeyVk == 0 ? "Muted" : "Ink");
         HudKeyClear.IsEnabled = s.HudHotkeyVk != 0;
 
-        Seg(HudStyles, "hudstyle", [("a1", T("hud.style.a1")), ("c1", T("hud.style.c1")), ("m", T("hud.style.m")), ("d", T("hud.style.d")), ("f", T("hud.style.f")), ("g", T("hud.style.g"))], s.HudStyle, v => { s.HudStyle = v; SaveHud(); });
+        RenderHudStyles();
         Seg(HudSizes, "hudsize", [("0.85", T("hud.size.s")), ("1", T("hud.size.m")), ("1.2", T("hud.size.l"))],
             s.HudScale < 0.95 ? "0.85" : s.HudScale > 1.1 ? "1.2" : "1",
             v => { s.HudScale = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); SaveHud(); });
         Seg(HudOpacities, "hudop", [("0.4", "40 %"), ("0.58", "58 %"), ("0.75", "75 %"), ("0.9", "90 %")],
             new[] { 0.4, 0.58, 0.75, 0.9 }.OrderBy(x => Math.Abs(x - s.HudOpacity)).First().ToString(System.Globalization.CultureInfo.InvariantCulture),
             v => { s.HudOpacity = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); SaveHud(); });
+
+        Seg(HudScenes, "hudscene", [("day", T("hud.scene.day")), ("night", T("hud.scene.night"))], _hudNight ? "night" : "day", v => { _hudNight = v == "night"; RenderHudPreview(); });
 
         // Monitor del HUD (la posicion se conserva dentro de el)
         HudMonitors.Children.Clear();
@@ -84,9 +92,39 @@ public partial class MainWindow
         RenderHudPreview();
     }
 
+    /// <summary>Los seis disenos en miniatura, con los colores y las filas que tiene puestos el usuario.</summary>
+    private void RenderHudStyles()
+    {
+        if (HudStyles.Children.Count == 0)
+            foreach (var id in HudStyleIds)
+            {
+                var card = new RadioButton { Style = (Style)FindResource("HudCard"), GroupName = "hudstyle", Content = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = new HudView(), IsHitTestVisible = false } };
+                card.Click += (_, _) => { _settings.HudStyle = id; SaveHud(); Motion.Pop(HudPreview); };
+                HudStyles.Children.Add(card);
+            }
+        for (int i = 0; i < HudStyleIds.Length; i++)
+        {
+            var card = (RadioButton)HudStyles.Children[i];
+            card.Tag = T("hud.style." + HudStyleIds[i]);
+            System.Windows.Automation.AutomationProperties.SetName(card, (string)card.Tag);
+            card.IsChecked = _settings.HudStyle == HudStyleIds[i];
+            ((HudView)((Viewbox)card.Content).Child).Render(HudView.Demo(), _settings, HudStyleIds[i]);
+        }
+    }
+
     private void RenderHudPreview()
     {
-        HudPreview.Render(App.HudLast ?? HudView.Demo(), _settings);
+        HudPreview.Render(App.HudLast ?? HudView.Demo(_hudDemo), _settings);
+        // En la misma esquina que en la pantalla; en posicion libre, en la zona donde se dejo
+        var c = _settings.HudCorner;
+        if (c == "free")
+        {
+            var b = HudWindow.ScreenFor(_settings.HudMonitor).Bounds;
+            c = (_settings.HudY > b.Height / 2.0 ? "b" : "t") + (_settings.HudX > b.Width * 0.6 ? "r" : _settings.HudX > b.Width * 0.3 ? "c" : "l");
+        }
+        HudPreview.VerticalAlignment = c[0] == 'b' ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+        HudPreview.HorizontalAlignment = c[1] switch { 'r' => HorizontalAlignment.Right, 'c' => HorizontalAlignment.Center, _ => HorizontalAlignment.Left };
+        HudNight.Visibility = _hudNight ? Visibility.Visible : Visibility.Collapsed;
         HudPreviewNote.Text = App.HudLast is null ? T("hud.preview.demo") : T("hud.preview.live", App.HudLast.Process.Length > 0 ? App.HudLast.Process : "-");
         HudPawnio.Visibility = App.HudRunning && App.HudLast is { CpuTemp: null } && App.HudLast.CpuLoad is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_settings.HudEnabled) HudState.Text = _settings.HudVisible ? T("hud.state.visible") : T("hud.state.hidden");

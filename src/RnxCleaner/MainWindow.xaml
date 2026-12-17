@@ -519,50 +519,21 @@
                                 </DockPanel>
                             </Border>
 
-                            <Grid Margin="0,14,0,0">
-                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                                <Border Style="{StaticResource Card}">
-                                    <StackPanel>
-                                        <TextBlock Text="{c:L hud.key}" Style="{StaticResource H2}"/>
-                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.key.sub}"/>
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                                                <Button x:Name="HudKeyClear" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="HudKeyClear_Click" Content="{c:L hud.key.clear}"/>
-                                                <Button Style="{StaticResource PrimaryButton}" Click="HudKeyAssign_Click" Content="{c:L hud.key.assign}"/>
-                                            </StackPanel>
-                                            <TextBlock x:Name="HudKeyText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="-"/>
-                                        </DockPanel>
-                                    </StackPanel>
-                                </Border>
-                                <Border Grid.Row="1" Margin="0,14,0,0" Style="{StaticResource Card}">
-                                    <StackPanel>
-                                        <TextBlock Text="{c:L hud.style}" Style="{StaticResource H2}"/>
-                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.style.sub}"/>
-                                        <Border Style="{StaticResource SegBox}" HorizontalAlignment="Left"><StackPanel x:Name="HudStyles" Orientation="Horizontal"/></Border>
-                                    </StackPanel>
-                                </Border>
-                            </Grid>
+                            <TextBlock Text="{c:L hud.style}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
+                            <UniformGrid x:Name="HudStyles" Columns="3" Margin="-5,0,-5,0"/>
 
-                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                            <DockPanel Margin="0,17,0,8" LastChildFill="False">
+                                <TextBlock Text="{c:L hud.preview}" Style="{StaticResource Overline}" VerticalAlignment="Center" Margin="0"/>
+                                <TextBlock x:Name="HudPreviewNote" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Text="-"/>
+                                <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="HudScenes" Orientation="Horizontal"/></Border>
+                            </DockPanel>
+                            <Border x:Name="HudStage" CornerRadius="8" Height="340" Background="{StaticResource HudScene}">
                                 <Grid>
-                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                    <StackPanel Margin="0,0,24,0">
-                                        <TextBlock Text="{c:L hud.pos}" Style="{StaticResource H2}"/>
-                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.pos.sub}"/>
-                                        <TextBlock Text="{c:L hud.monitor}" Style="{StaticResource Meta}" FontSize="12"/>
-                                        <Border Style="{StaticResource SegBox}" Height="Auto" HorizontalAlignment="Left" Margin="0,6,0,14"><WrapPanel x:Name="HudMonitors"/></Border>
-                                        <CheckBox x:Name="HudUnlock" Style="{StaticResource Toggle}" Click="HudUnlock_Click">
-                                            <TextBlock Text="{c:L hud.unlock}" FontWeight="SemiBold" FontSize="14"/>
-                                        </CheckBox>
-                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0" Text="{c:L hud.unlock.sub}"/>
-                                        <TextBlock x:Name="HudFreeText" Visibility="Collapsed" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,0" Text="{c:L hud.pos.free}"/>
-                                    </StackPanel>
-                                    <Border Grid.Column="1" Width="420" Height="190" CornerRadius="10" Padding="8" Background="{DynamicResource Track}" BorderBrush="{DynamicResource Line2}" BorderThickness="1">
-                                        <Grid x:Name="HudPositions" VerticalAlignment="Stretch">
-                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                                        </Grid>
-                                    </Border>
+                                    <Border x:Name="HudNight" CornerRadius="8" Background="#C8070B14" Visibility="Collapsed"/>
+                                    <Canvas Width="18" Height="18" IsHitTestVisible="False">
+                                        <Path Data="M9 0V6M9 12V18M0 9H6M12 9H18" Stroke="#3DF06A" StrokeThickness="1.6"/>
+                                    </Canvas>
+                                    <local:HudView x:Name="HudPreview" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16"/>
                                 </Grid>
                             </Border>
 
@@ -591,18 +562,41 @@
                                 </StackPanel>
                             </Border>
 
-                            <TextBlock Text="{c:L hud.preview}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
-                            <Border CornerRadius="12" Height="300" ClipToBounds="True">
-                                <Border.Background>
-                                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                        <GradientStop Color="#8FB2C9" Offset="0"/><GradientStop Color="#C9D6DC" Offset="0.38"/><GradientStop Color="#B79F74" Offset="0.39"/>
-                                        <GradientStop Color="#8A6F48" Offset="0.7"/><GradientStop Color="#5E4A30" Offset="1"/>
-                                    </LinearGradientBrush>
-                                </Border.Background>
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                                 <Grid>
-                                    <local:HudView x:Name="HudPreview" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="14"/>
-                                    <TextBlock x:Name="HudPreviewNote" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="12" FontSize="11.5" Foreground="#E6FFFFFF" Text="-"/>
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                    <StackPanel Margin="0,0,24,0">
+                                        <TextBlock Text="{c:L hud.pos}" Style="{StaticResource H2}"/>
+                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.pos.sub}"/>
+                                        <TextBlock Text="{c:L hud.monitor}" Style="{StaticResource Meta}" FontSize="12"/>
+                                        <Border Style="{StaticResource SegBox}" Height="Auto" HorizontalAlignment="Left" Margin="0,6,0,14"><WrapPanel x:Name="HudMonitors"/></Border>
+                                        <CheckBox x:Name="HudUnlock" Style="{StaticResource Toggle}" Click="HudUnlock_Click">
+                                            <TextBlock Text="{c:L hud.unlock}" FontWeight="SemiBold" FontSize="14"/>
+                                        </CheckBox>
+                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,6,0,0" Text="{c:L hud.unlock.sub}"/>
+                                        <TextBlock x:Name="HudFreeText" Visibility="Collapsed" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,8,0,0" Text="{c:L hud.pos.free}"/>
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Width="420" Height="190" CornerRadius="10" Padding="8" Background="{DynamicResource Track}" BorderBrush="{DynamicResource Line2}" BorderThickness="1">
+                                        <Grid x:Name="HudPositions" VerticalAlignment="Stretch">
+                                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                                        </Grid>
+                                    </Border>
                                 </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{c:L hud.key}" Style="{StaticResource H2}"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.key.sub}"/>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <Button x:Name="HudKeyClear" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="HudKeyClear_Click" Content="{c:L hud.key.clear}"/>
+                                            <Button Style="{StaticResource PrimaryButton}" Click="HudKeyAssign_Click" Content="{c:L hud.key.assign}"/>
+                                        </StackPanel>
+                                        <TextBlock x:Name="HudKeyText" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Text="-"/>
+                                    </DockPanel>
+                                </StackPanel>
                             </Border>
 
                             <StackPanel x:Name="HudExtraHost"/>

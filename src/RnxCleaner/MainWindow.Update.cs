@@ -108,12 +108,19 @@ public partial class MainWindow
     }
 
     private void UpdateLater_Click(object s, RoutedEventArgs e) { if (!_updBusy) HideUpdate(); }
-    private void UpdateNotes_Click(object s, RoutedEventArgs e) { if (_update is not null) OpenUnelevated(_update.PageUrl); }
+    private void UpdateNotes_Click(object s, RoutedEventArgs e) { if (_update is { PageUrl.Length: > 0 }) OpenUnelevated(_update.PageUrl); }
 
     private async void UpdateNow_Click(object s, RoutedEventArgs e)
     {
         if (_update is null || _updBusy) return;
         if (_running) { UpdStatus(T("toast.waitRun"), "Warn"); return; }
+        if (SnapMode)
+        {
+            // Vista previa de desarrollo: la descarga es simulada
+            await RunUpdateAsync(async p => { for (int i = 0; i <= 50; i++) { p.Report(i / 50.0); await Task.Delay(60); } }, () => { });
+            Motion.SetProgress(UpdateNowBtn, 0); UpdateNowBtn.Content = T("upd.now"); HideUpdate();
+            return;
+        }
         await RunUpdateAsync(p => Updater.ApplyAsync(_update, p, CancellationToken.None), App.ExitApp);
     }
 

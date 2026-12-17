@@ -254,6 +254,60 @@
         </Setter>
         <Setter Property="BorderBrush" Value="Transparent"/>
     </Style>
+    <!-- Escena de ejemplo para ver el HUD encima (dibujada, 1200x340) -->
+    <DrawingBrush x:Key="HudScene" Stretch="UniformToFill" AlignmentY="Center">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M0,0H1200V200H0Z"><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#8DB4CC" Offset="0"/><GradientStop Color="#DDE5E0" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+                <GeometryDrawing Brush="#CDBB95" Geometry="M380,190V112H440V84H500V112H560V60H622V112H700V92H770V112H860V190Z"/>
+                <GeometryDrawing Geometry="M0,186H1200V340H0Z"><GeometryDrawing.Brush><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#CDB381" Offset="0"/><GradientStop Color="#957A4D" Offset="1"/></LinearGradientBrush></GeometryDrawing.Brush></GeometryDrawing>
+                <GeometryDrawing Brush="#D9C69C" Geometry="M420,120H800V200H420Z"/>
+                <GeometryDrawing Brush="#BFA876" Geometry="M420,120H800V128H420Z"/>
+                <GeometryDrawing Brush="#5F4C30" Geometry="M570,200V160A30,28 0 0 1 630,160V200Z"/>
+                <GeometryDrawing Brush="#8A7046" Geometry="M470,146H500V172H470ZM712,146H742V172H712Z"/>
+                <GeometryDrawing Brush="#A88C5C" Geometry="M0,0H70L420,98V204L0,300Z"/>
+                <GeometryDrawing Brush="#C2A673" Geometry="M0,0H70L420,98V108L0,10Z"/>
+                <GeometryDrawing Brush="#6B5535" Geometry="M60,96L130,108V176L60,180ZM190,120L240,128V176L190,180ZM300,136L362,145V213L300,228Z"/>
+                <GeometryDrawing Brush="#BDA06C" Geometry="M1200,0H1140L800,104V203L1200,296Z"/>
+                <GeometryDrawing Brush="#D6BD8B" Geometry="M1200,0H1140L800,104V113L1200,10Z"/>
+                <GeometryDrawing Brush="#7A6340" Geometry="M1120,92L1050,106V178L1120,182ZM980,122L930,131V180L980,183ZM880,140L840,146V212L880,221Z"/>
+                <GeometryDrawing Brush="#30000000" Geometry="M0,300L420,204H560L250,340H0Z"/>
+                <GeometryDrawing Brush="#8B6B3A" Geometry="M820,214H890V276H820Z"/>
+                <GeometryDrawing Brush="#6E532B" Geometry="M890,214L918,208V264L890,276Z"/>
+                <GeometryDrawing Brush="#A88449" Geometry="M820,214L848,208H918L890,214Z"/>
+                <GeometryDrawing Geometry="M824,218H886V272H824ZM824,218L886,272"><GeometryDrawing.Pen><Pen Brush="#6E532B" Thickness="3"/></GeometryDrawing.Pen></GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+    <!-- Miniatura de un diseno del HUD -->
+    <Style x:Key="HudCard" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="5,0,5,10"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="c:Motion.Press" Value="0.975"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="b" Background="{DynamicResource Seg}" BorderBrush="{DynamicResource Seg}" BorderThickness="2" CornerRadius="8">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Bottom" Text="{TemplateBinding Tag}" Margin="12,8,12,9" TextTrimming="CharacterEllipsis"/>
+                            <Border Height="132" CornerRadius="6" Background="{StaticResource HudScene}" Padding="10">
+                                <ContentPresenter/>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="{DynamicResource Cell}"/><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Cell}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Accent}"/><Setter Property="Foreground" Value="{DynamicResource Ink}"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="BorderBrush" Value="{DynamicResource Ink}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- Pestana de una pagina -->
     <Style x:Key="TabButton" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource Nav}"/>
