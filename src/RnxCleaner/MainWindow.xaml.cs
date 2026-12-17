@@ -1301,12 +1301,6 @@ public partial class MainWindow : Window
         RenderSchedule();
     }
 
-    private void ShowUpdateNotes(string notes)
-    {
-        UpdateNotesText.Text = notes;
-        UpdateNotesBox.Visibility = notes.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-    }
-
     private void UserChange_Click(object sender, RoutedEventArgs e)
     {
         new UserWindow { Owner = this, WindowStartupLocation = WindowStartupLocation.CenterOwner }.ShowDialog();
@@ -1380,7 +1374,7 @@ public partial class MainWindow : Window
         Logger.Info(T("lg.upd.channel", T(beta ? "set.upd.beta" : "set.upd.stable")));
         // El aviso que hubiera era del otro canal
         _update = null;
-        UpdateBanner.Visibility = Visibility.Collapsed;
+        HideUpdate();
         RenderSettings();
         await CheckUpdatesAsync(silent: false);
     }
@@ -1730,13 +1724,7 @@ public partial class MainWindow : Window
                 if (!silent) ShowToast(T("toast.upToDate", Updater.Current));
                 return;
             }
-            UpdateTitle.Text = T("upd.title", _update.Version) + (_update.Beta ? " · " + T("set.upd.beta") : "");
-            UpdateSub.Text = T("upd.sub", Updater.Current);
-            ShowUpdateNotes(Updater.WhatsNew(_update.Notes));
-            UpdateBar.Visibility = Visibility.Collapsed;
-            UpdateNowBtn.IsEnabled = UpdateLaterBtn.IsEnabled = true;
-            UpdateBanner.Visibility = Visibility.Visible;
-            Motion.SlideIn(UpdateBanner, 0, -16, 320);
+            await ShowUpdateNoticeAsync(_update);
             Logger.Detail(T("lg.upd.available", _update.Tag, Updater.Current));
         }
         catch (Exception ex)
@@ -1748,34 +1736,6 @@ public partial class MainWindow : Window
     }
 
     private async void CheckUpdates_Click(object s, RoutedEventArgs e) => await CheckUpdatesAsync(silent: false);
-    private void UpdateLater_Click(object s, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
-    private void UpdateNotes_Click(object s, RoutedEventArgs e) { if (_update is not null) OpenUnelevated(_update.PageUrl); }
-
-    private async void UpdateNow_Click(object s, RoutedEventArgs e)
-    {
-        if (_update is null) return;
-        if (_running) { ShowToast(T("toast.waitRun")); return; }
-
-        UpdateNowBtn.IsEnabled = UpdateLaterBtn.IsEnabled = false;
-        UpdateBar.Visibility = Visibility.Visible;
-        UpdateBar.Value = 0;
-        UpdateSub.Text = T("upd.downloading", 0);
-        var progress = new Progress<double>(p => { UpdateBar.Value = p; UpdateSub.Text = T("upd.downloading", (int)(p * 100)); });
-        try
-        {
-            await Updater.ApplyAsync(_update, progress, CancellationToken.None);
-            UpdateSub.Text = T("upd.installing");
-            await Task.Delay(800);
-            App.ExitApp();
-        }
-        catch (Exception ex)
-        {
-            Logger.Error(T("lg.upd.fail", ex.Message));
-            UpdateSub.Text = T("upd.fail", ex.Message);
-            UpdateBar.Visibility = Visibility.Collapsed;
-            UpdateNowBtn.IsEnabled = UpdateLaterBtn.IsEnabled = true;
-        }
-    }
 
     // ===================================================================
     //  Captura interna (--snap): para revisar el diseno sin tocar la pantalla
@@ -1913,10 +1873,9 @@ public partial class MainWindow : Window
             case "log": NavLog.IsChecked = true; break;
             case "first": ShowFirstRun(); break;
             case "history": NavHistory.IsChecked = true; RefreshHistory(Demo()); break;
-            case "update":
-                UpdateTitle.Text = T("upd.title", "5.7.1"); UpdateSub.Text = T("upd.sub", Updater.Current);
-                ShowUpdateNotes(Updater.WhatsNew(File.Exists("notes_demo.md") ? File.ReadAllText("notes_demo.md") : ""));
-                UpdateBanner.Visibility = Visibility.Visible; break;
+            case "update": DemoUpdate(); await Task.Delay(700); break;
+            case "updatenotes": DemoUpdate(); UpdateOpen_Click(this, new RoutedEventArgs()); await Task.Delay(2500); break;
+            case "updaterun": DemoUpdate(); UpdateOpen_Click(this, new RoutedEventArgs()); _ = RunUpdateAsync(async p => { p.Report(0.62); await Task.Delay(60000); }, () => { }); await Task.Delay(2500); break;
             case "run":
                 _steps.Clear();
                 foreach (var d in Runner.BuildSteps(RunPlan.For(RunMode.Todo, _settings, _sys, false), _settings, _sys)) _steps.Add(new StepVM(d));

@@ -164,6 +164,7 @@ public partial class MainWindow
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Escape && NavMenu.Visibility == Visibility.Visible) { CloseNavMenu(); e.Handled = true; }
+            else if (e.Key == Key.Escape && UpdateLayer.Visibility == Visibility.Visible && Dialog.Visibility != Visibility.Visible) { UpdateLater_Click(this, e); e.Handled = true; }
             else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { ToggleSearch(); e.Handled = true; }
         };
         IsVisibleChanged += (_, _) => { if (IsVisible && !_homeDone && PageHome.Visibility == Visibility.Visible) _ = MeasureHomeAsync(false); };
@@ -237,6 +238,21 @@ public partial class MainWindow
         if (_srShown.Count > 0) OpenFound(_srShown[0]);
         await Task.Delay(900);
         Check(PageLook.IsVisible && !SearchLayer.IsVisible, "el buscador lleva a su pagina");
+
+        DemoUpdate(); await Task.Delay(400);
+        Check(UpdateBanner.IsVisible && _updNotes.Count == 6 && UpdateSub.Text.Contains("Cleanup profiles"), "aviso de actualizacion: " + UpdateTitle.Text + " / " + UpdateSub.Text);
+        UpdateOpen_Click(this, new RoutedEventArgs()); await Task.Delay(1500);
+        var texts = UpdNotesHost.Children.OfType<Grid>().Select(g => new System.Windows.Documents.TextRange(((TextBlock)g.Children[1]).ContentStart, ((TextBlock)g.Children[1]).ContentEnd).Text).ToList();
+        Check(UpdateLayer.IsVisible && !UpdateBanner.IsVisible && texts.Count == 6 && texts[4].StartsWith("The total") && texts[5].StartsWith("Long names"), "panel de novedades: " + string.Join(" | ", texts.Select(t => t[..Math.Min(18, t.Length)])));
+        ToggleSearch(); Check(!SearchLayer.IsVisible, "con el panel abierto no se abre el buscador");
+        var upd = RunUpdateAsync(async p => { p.Report(0.5); await Task.Delay(400); throw new InvalidOperationException("prueba"); }, () => { });
+        await Task.Delay(250); UpdateLater_Click(this, new RoutedEventArgs());
+        Check(UpdateLayer.IsVisible && Motion.GetProgress(UpdateNowBtn) == 0.5, "descargando no se cierra: " + UpdateNowBtn.Content);
+        await upd;
+        Check(!_updBusy && UpdateNowBtn.IsHitTestVisible && Motion.GetProgress(UpdateNowBtn) == 0 && UpdState.Text.Contains("prueba"), "si falla se puede reintentar: " + UpdateNowBtn.Content);
+        bool exited = false; await RunUpdateAsync(p => { p.Report(1); return Task.CompletedTask; }, () => exited = true);
+        Check(exited, "al terminar se reinicia"); UpdateLater_Click(this, new RoutedEventArgs());
+        Check(!UpdateLayer.IsVisible && !UpdateBanner.IsVisible, "ahora no"); _update = null;
 
         NavHome.IsChecked = true;
         for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(300);

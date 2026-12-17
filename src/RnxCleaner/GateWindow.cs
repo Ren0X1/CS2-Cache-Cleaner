@@ -48,7 +48,6 @@ public abstract class GateWindow : Window
         side.SetResourceReference(Panel.BackgroundProperty, "Accent");
         _logo = new Path { Data = (Geometry)FindResource("LogoGeometry"), Stretch = Stretch.Uniform, Width = 190, StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 62, 0, 0) };
         _logo.SetResourceReference(Shape.StrokeProperty, "OnAccent");
-        _logo.Fill = ((SolidColorBrush)FindResource("OnAccent")).Clone();
         side.Children.Add(_logo);
 
         var foot = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(32, 0, 24, 32) };
@@ -76,7 +75,7 @@ public abstract class GateWindow : Window
         Content = edge;
         Loaded += (_, _) =>
         {
-            DrawLogo();
+            Motion.DrawLogo(_logo);
             double d = 60;
             foreach (UIElement c in Form.Children) { Motion.SlideIn(c, 0, 14, 320, d); d += 45; }
         };
@@ -119,25 +118,6 @@ public abstract class GateWindow : Window
             sp.Children.Add(row);
         }
         return sp;
-    }
-
-    /// <summary>El contorno del logo se traza y despues se rellena.</summary>
-    private void DrawLogo()
-    {
-        if (!Motion.On) return;
-        const double len = 900;   // de sobra para todo el contorno, en grosores de trazo
-        _logo.StrokeDashArray = [len, len];
-        Motion.From(_logo, Shape.StrokeDashOffsetProperty, len, 1700, 0, new SineEase { EasingMode = EasingMode.EaseInOut });
-        _logo.Fill.BeginAnimation(Brush.OpacityProperty, new DoubleAnimationUsingKeyFrames
-        {
-            Duration = Motion.Ms(1600),
-            KeyFrames =
-            {
-                new DiscreteDoubleKeyFrame(0, KeyTime.FromPercent(0)),
-                new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0.6)),
-                new LinearDoubleKeyFrame(1, KeyTime.FromPercent(1)),
-            },
-        });
     }
 
     protected void ShowMsg(string text, string brush)

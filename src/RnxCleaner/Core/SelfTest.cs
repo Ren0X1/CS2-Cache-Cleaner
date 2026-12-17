@@ -199,10 +199,10 @@ public static class SelfTest
 
             // 4) Novedades
             L("--- Novedades");
-            var notes = Updater.WhatsNew("## x\n<!--notes-->\r\n- **Uno** con `code`\r\n- Dos\r\n<!--/notes-->\nresto");
-            L(notes);
-            Check(notes == "•  Uno con code\n•  Dos", "Se extraen y limpian las novedades");
-            Check(Updater.WhatsNew("sin marcas") == "", "Sin marcas no se muestra nada");
+            var notes = Updater.NoteLines("## x\n<!--notes-->\r\n- **Uno** con `code`\r\n- Dos\r\n<!--/notes-->\nresto");
+            L(string.Join("\n", notes));
+            Check(notes.SequenceEqual(["**Uno** con `code`", "Dos"]), "Se extraen y limpian las novedades");
+            Check(Updater.NoteLines("sin marcas").Count == 0, "Sin marcas no se muestra nada");
 
             // 5) Aviso de Windows
             await Notifier.ShowAsync("RNX Cache Cleaner", "Prueba del aviso de limpieza programada", 4000);

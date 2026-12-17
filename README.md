@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.0 (current)
+### v5.7.1 (current)
+- **New update window.** When there is a new version, a small notice lets you open everything that changes before you update: the full list, with new features and fixes apart. The Update button shows the download, and if it fails you can try again.
+- The list of changes is now also shown when GitHub limits the requests from your connection.
+
+### v5.7.0
 - **New design.** Sections on the left with their icon, and the pages of each one as tabs on top. Pages that belong together are grouped in drop-downs: CS2 and Steam in Games, Programs in Windows, Drivers and Connection in Tools, and Activity in Settings. New neutral light and dark themes; your color, including a custom one, is kept.
 - **New Tools section**: Drivers (NVIDIA and PC), Remote desktop, Phone to PC, Terminal and Spicetify.
 - **New Cleanup page**: it measures how much each item takes up and shows the total you can free before you clean. Untick what you want to keep (your choice is remembered for this button; scheduled and command-line cleanups still run their whole mode). While cleaning you see each item being emptied on the same page, with the full details one click away.

@@ -26,7 +26,7 @@ public partial class MainWindow
     private void ToggleSearch()
     {
         if (SearchLayer.Visibility == Visibility.Visible) { CloseSearch(); return; }
-        if (_running || Dialog.Visibility == Visibility.Visible || FirstRun.Visibility == Visibility.Visible) return;
+        if (_running || Dialog.Visibility == Visibility.Visible || FirstRun.Visibility == Visibility.Visible || UpdateLayer.Visibility == Visibility.Visible) return;
         CloseNavMenu();
         _srAll = BuildSearchIndex();
         SearchText.Text = "";

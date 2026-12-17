@@ -1267,6 +1267,7 @@ public partial class App : Application
             MainWindow = new MainWindow(null) { SnapMode = true };
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             MainWindow.Show();
+            if (e.Args.Contains("--update")) ((MainWindow)MainWindow).DemoUpdate();
             return;
         }
 #endif

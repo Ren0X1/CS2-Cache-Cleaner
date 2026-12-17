@@ -247,6 +247,27 @@ public static class Motion
         b.Click += (_, _) => { if (!fired) brief(); fired = false; };
     }
 
+    /// <summary>El contorno del logo se traza y despues se rellena. El relleno es el color del trazo.</summary>
+    public static void DrawLogo(System.Windows.Shapes.Path logo)
+    {
+        var fill = ((SolidColorBrush)logo.Stroke).Clone();
+        logo.Fill = fill;
+        if (!On) { logo.StrokeDashArray = null; return; }
+        const double len = 900;   // de sobra para todo el contorno, en grosores de trazo
+        logo.StrokeDashArray = [len, len];
+        From(logo, System.Windows.Shapes.Shape.StrokeDashOffsetProperty, len, 1700, 0, new SineEase { EasingMode = EasingMode.EaseInOut });
+        fill.BeginAnimation(Brush.OpacityProperty, new DoubleAnimationUsingKeyFrames
+        {
+            Duration = Ms(1600),
+            KeyFrames =
+            {
+                new DiscreteDoubleKeyFrame(0, KeyTime.FromPercent(0)),
+                new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0.6)),
+                new LinearDoubleKeyFrame(1, KeyTime.FromPercent(1)),
+            },
+        });
+    }
+
     // ---------------- Confirmacion en el propio boton ----------------
     /// <summary>Cambia el texto del boton un momento (copiado, hecho...) con el visto y lo repone.</summary>
     public static async void Flash(Button b, string text)
@@ -460,7 +481,7 @@ public sealed class StrokeIcon : FrameworkElement
     private readonly List<Geometry> _whole = [];
     private readonly List<(Point[] Points, double Length, bool Detail)> _lines = [];
 
-    public void Build() => Motion.From(this, BuiltProperty, 0, 650, 0, new SineEase { EasingMode = EasingMode.EaseInOut });
+    public void Build(double delay = 0) => Motion.From(this, BuiltProperty, 0, 650, delay, new SineEase { EasingMode = EasingMode.EaseInOut });
 
     private void Parse()
     {

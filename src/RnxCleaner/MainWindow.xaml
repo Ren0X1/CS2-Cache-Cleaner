@@ -1388,25 +1388,21 @@
                     </Grid>
 
                     <!-- Aviso de actualizacion -->
-                    <Border x:Name="UpdateBanner" Width="420" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,24,0" Padding="20,16" Visibility="Collapsed" Panel.ZIndex="15"
-                            Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="12">
-                        <StackPanel>
-                            <TextBlock Text="{c:L upd.label}" Style="{StaticResource Overline}" Foreground="{DynamicResource Accent}" Margin="0,0,0,4"/>
-                            <TextBlock x:Name="UpdateTitle" Text="-" Style="{StaticResource H2}" FontSize="16"/>
-                            <TextBlock x:Name="UpdateSub" Style="{StaticResource Sub}" Margin="0,4,0,10" Text="-"/>
-                            <StackPanel x:Name="UpdateNotesBox" Visibility="Collapsed" Margin="0,0,0,12">
-                                <TextBlock Text="{c:L upd.whatsnew}" Style="{StaticResource Meta}" FontSize="12" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                <ScrollViewer MaxHeight="170" VerticalScrollBarVisibility="Auto">
-                                    <TextBlock x:Name="UpdateNotesText" FontSize="13" LineHeight="20" TextWrapping="Wrap" Foreground="{DynamicResource Ink}" Text=""/>
-                                </ScrollViewer>
+                    <Border x:Name="UpdateBanner" Width="390" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,24,0" Padding="16" Visibility="Collapsed" Panel.ZIndex="15"
+                            Background="{DynamicResource Menu}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="6">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Width="56" Height="56" CornerRadius="6" Background="{DynamicResource Accent}" VerticalAlignment="Top" Margin="0,2,14,0">
+                                <Path Data="{StaticResource LogoGeometry}" Fill="{DynamicResource OnAccent}" Stretch="Uniform" Width="36" Height="38"/>
+                            </Border>
+                            <StackPanel>
+                                <TextBlock x:Name="UpdateTitle" Text="-" Style="{StaticResource H2}" FontSize="16" TextTrimming="None" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="UpdateSub" Style="{StaticResource Sub}" FontSize="13" Margin="0,2,0,14" Text="-"/>
+                                <WrapPanel>
+                                    <Button Style="{StaticResource PrimaryButton}" Height="34" Padding="14,0" FontSize="13" Content="{c:L upd.open}" Margin="0,0,8,0" Click="UpdateOpen_Click"/>
+                                    <Button Style="{StaticResource GhostButton}" Height="34" Padding="14,0" FontSize="13" Content="{c:L upd.later}" Click="UpdateLater_Click"/>
+                                </WrapPanel>
                             </StackPanel>
-                            <ProgressBar x:Name="UpdateBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,0,0,10" Visibility="Collapsed"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <Button x:Name="UpdateNotesBtn" Style="{StaticResource GhostButton}" Content="{c:L upd.notes}" Margin="0,0,8,0" Click="UpdateNotes_Click"/>
-                                <Button x:Name="UpdateLaterBtn" Style="{StaticResource GhostButton}" Content="{c:L upd.later}" Margin="0,0,8,0" Click="UpdateLater_Click"/>
-                                <Button x:Name="UpdateNowBtn" Style="{StaticResource PrimaryButton}" Content="{c:L upd.now}" Click="UpdateNow_Click"/>
-                            </StackPanel>
-                        </StackPanel>
+                        </DockPanel>
                     </Border>
 
                     <!-- Toast -->
@@ -1454,6 +1450,32 @@
                     </Grid>
                 </Border>
             </Canvas>
+
+            <!-- ======== NOVEDADES DE LA ACTUALIZACION ======== -->
+            <Grid x:Name="UpdateLayer" Grid.ColumnSpan="2" Background="{DynamicResource Shade}" Visibility="Collapsed" Panel.ZIndex="26" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle">
+                <Border x:Name="UpdatePanel" MaxWidth="900" MaxHeight="580" Margin="40" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="290"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                        <Grid Background="{DynamicResource Accent}" ClipToBounds="True">
+                            <Path x:Name="UpdLogo" Data="{StaticResource LogoGeometry}" Stroke="{DynamicResource OnAccent}" StrokeThickness="2" StrokeLineJoin="Round" Stretch="Uniform" Width="176" HorizontalAlignment="Center" VerticalAlignment="Top" Margin="0,40,0,0"/>
+                            <StackPanel VerticalAlignment="Bottom" Margin="32,0,20,30">
+                                <TextBlock x:Name="UpdVersion" Text="-" FontFamily="{StaticResource Display}" FontSize="64" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"/>
+                                <TextBlock x:Name="UpdFrom" Text="-" FontSize="14" Foreground="{DynamicResource OnAccent}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+                        <DockPanel Grid.Column="1" Margin="40,34,40,28">
+                            <TextBlock DockPanel.Dock="Top" Text="{c:L upd.whatsnew}" Style="{StaticResource H1}" FontSize="28" Margin="0,0,0,18"/>
+                            <DockPanel DockPanel.Dock="Bottom" LastChildFill="False">
+                                <Button Style="{StaticResource GhostButton}" Height="40" Content="{c:L ch.github}" Margin="0,0,8,0" Click="UpdateNotes_Click"/>
+                                <Button x:Name="UpdateLaterBtn" Style="{StaticResource GhostButton}" Height="40" Content="{c:L upd.later}" Click="UpdateLater_Click"/>
+                                <Button x:Name="UpdateNowBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" MinWidth="170" Content="{c:L upd.now}" Click="UpdateNow_Click"/>
+                            </DockPanel>
+                            <TextBlock x:Name="UpdState" DockPanel.Dock="Bottom" Text="" FontSize="13" TextWrapping="Wrap" MaxHeight="70" TextTrimming="CharacterEllipsis" Margin="0,16,0,14"/>
+                            <ScrollViewer x:Name="UpdNotesScroll" VerticalScrollBarVisibility="Auto" Margin="0,0,-14,0" Padding="0,0,14,0"><StackPanel x:Name="UpdNotesHost"/></ScrollViewer>
+                        </DockPanel>
+                    </Grid>
+                </Border>
+            </Grid>
 
             <!-- ======== BUSCADOR ======== -->
             <Grid x:Name="SearchLayer" Grid.ColumnSpan="2" Background="{DynamicResource Shade}" Visibility="Collapsed" Panel.ZIndex="25" MouseLeftButtonDown="SearchLayer_Down" WindowChrome.IsHitTestVisibleInChrome="True">
