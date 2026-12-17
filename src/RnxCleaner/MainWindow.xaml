@@ -519,23 +519,24 @@
                                 </DockPanel>
                             </Border>
 
-                            <TextBlock Text="{c:L hud.style}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
-                            <UniformGrid x:Name="HudStyles" Columns="3" Margin="-5,0,-5,0"/>
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <DockPanel>
+                                    <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="HudStyles" Orientation="Horizontal"/></Border>
+                                    <TextBlock Text="{c:L hud.style}" Style="{StaticResource H2}" VerticalAlignment="Center"/>
+                                </DockPanel>
+                            </Border>
 
                             <DockPanel Margin="0,17,0,8" LastChildFill="False">
                                 <TextBlock Text="{c:L hud.preview}" Style="{StaticResource Overline}" VerticalAlignment="Center" Margin="0"/>
                                 <TextBlock x:Name="HudPreviewNote" Style="{StaticResource Sub}" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0" Text="-"/>
-                                <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="HudScenes" Orientation="Horizontal"/></Border>
                             </DockPanel>
-                            <Border x:Name="HudStage" CornerRadius="8" Height="340" Background="{StaticResource HudScene}">
-                                <Grid>
-                                    <Border x:Name="HudNight" CornerRadius="8" Background="#C8070B14" Visibility="Collapsed"/>
-                                    <Canvas Width="18" Height="18" IsHitTestVisible="False">
-                                        <Path Data="M9 0V6M9 12V18M0 9H6M12 9H18" Stroke="#3DF06A" StrokeThickness="1.6"/>
-                                    </Canvas>
-                                    <local:HudView x:Name="HudPreview" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16"/>
-                                </Grid>
+                            <Border x:Name="HudStage" CornerRadius="6" Height="440" Cursor="Hand" ToolTip="{c:L hud.stage.tip}" MouseLeftButtonUp="HudStage_Click">
+                                <local:HudView x:Name="HudPreview" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="18"/>
                             </Border>
+                            <DockPanel Margin="0,10,0,0">
+                                <TextBlock Text="{c:L hud.scene}" Style="{StaticResource Sub}" FontSize="12.5" VerticalAlignment="Center" Margin="0,0,14,0"/>
+                                <Border Style="{StaticResource SegBox}" Height="NaN" HorizontalAlignment="Right"><WrapPanel x:Name="HudSceneSeg" ItemHeight="32"/></Border>
+                            </DockPanel>
 
                             <Border Style="{StaticResource Card}" Margin="0,14,0,0">
                                 <StackPanel>

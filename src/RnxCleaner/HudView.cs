@@ -15,7 +15,7 @@ namespace RnxCleaner;
 /// </summary>
 public sealed class HudView : Border
 {
-    private static readonly FontFamily Mono = new("Cascadia Mono, Consolas, Courier New");
+    private static readonly FontFamily Figures = new(new Uri("pack://application:,,,/"), "./Assets/fonts/#Bebas Neue, Segoe UI Variable, Segoe UI");
     private static readonly FontFamily Sans = new("Segoe UI Variable, Segoe UI");
     /// <summary>Colores que el usuario puede cambiar (clave, color por defecto). El principal es siempre el de la app.</summary>
     public static readonly (string Key, string Default)[] ColorKeys =
@@ -59,7 +59,7 @@ public sealed class HudView : Border
     }
     private const double TargetMs = 1000.0 / 144;
 
-    private static readonly DropShadowEffect BoxShadow = new() { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.5, Color = Colors.Black };
+    private static readonly DropShadowEffect BoxShadow = new() { BlurRadius = 16, ShadowDepth = 3, Direction = 270, Opacity = 0.4, Color = Colors.Black };
     private static readonly DropShadowEffect TextEdge = new() { BlurRadius = 2, ShadowDepth = 0, Opacity = 1, Color = Colors.Black };
     private static readonly DropShadowEffect TextShadow = new() { BlurRadius = 4, ShadowDepth = 1, Direction = 270, Opacity = 1, Color = Colors.Black };
 
@@ -99,304 +99,232 @@ public sealed class HudView : Border
         };
     }
 
-    private void Box(double alpha, Brush border, double radius, Thickness pad)
-    {
-        Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(alpha, 0, 1) * 255), 0, 0, 0));
-        BorderBrush = border;
-        BorderThickness = new Thickness(1);
-        CornerRadius = new CornerRadius(radius);
-        Padding = pad;
-    }
-
     // ------------------------------------------------------------------
-    //  A1 · Clasico pulido
+    //  A1 · Clasico: tabla tipo RivaTuner con la grafica a todo lo ancho
     // ------------------------------------------------------------------
-    /// <summary>Clasico (estilo RivaTuner): FPS y grafica con el color de la app; CPU, GPU y RAM con sus colores fijos.</summary>
+    /// <summary>Clasico: FPS y grafica con el color de la app; CPU, GPU y RAM con sus colores.</summary>
     private UIElement RenderA1(HudData d, Settings s, Brush accent)
     {
-        var ac = ((SolidColorBrush)accent).Color;
-        Box(s.HudOpacity, B("#14FFFFFF"), 8, new Thickness(14, 10, 14, 8));
-        var root = new StackPanel();
-        var g = new Grid();
-        for (int i = 0; i < 7; i++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        int row = 0;
-        void Row(string label, Brush color, params (string V, string U, Brush C)[] cells)
-        {
-            g.RowDefinitions.Add(new RowDefinition());
-            Add(g, Txt(label, color, 14.5), row, 0, new Thickness(0, 2.5, 20, 2.5), HorizontalAlignment.Left);
-            for (int i = 0; i < cells.Length; i++)
-                if (cells[i].V.Length > 0) AddVal(g, row, i, cells[i].V, cells[i].U, cells[i].C, 14.5);
-            row++;
-        }
-        if (s.HudCpu) Row(d.CpuName, Blue, (N(d.CpuLoad), "%", Gold), (N(d.CpuClock), "MHz", Gold), (N(d.CpuTemp), "°C", Temp(d.CpuTemp)));
-        if (s.HudRam) Row(d.RamName, Blue, (N(d.RamUsedMb), "MB", Gold));
-        if (s.HudGpu) Row(d.GpuName, Green, (N(d.GpuLoad), "%", Gold), (N(d.GpuClock), "MHz", Gold), (N(d.GpuTemp), "°C", Temp(d.GpuTemp)));
+        Panel(s.HudOpacity);
+        var root = new StackPanel { MinWidth = 330 };
         if (s.HudFps)
         {
-            Row("FPS", accent, (N(d.Fps), "", White), (N(d.AvgFps), "AVG", White), (N(d.Low1), "1%", White));
-            int at = g.Children.Count;
-            Row(d.FrameMs > 0 ? N(d.FrameMs, "0.0") + " ms" : "— ms", accent, ("", "", White), ("", "", White), (N(d.Low01), "0.1%", White));
-            ((TextBlock)g.Children[at]).FontSize = 11.5;
+            // Cabecera: los FPS mandan y los minimos van en linea a la derecha
+            var top = new DockPanel { Margin = new Thickness(14, 8, 14, 8) };
+            var lows = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            foreach (var (k, v) in Lows(d)) lows.Children.Add(Stat(k, N(v), 16, 14));
+            DockPanel.SetDock(lows, Dock.Right);
+            top.Children.Add(lows);
+            top.Children.Add(Big(N(d.Fps), "FPS", 34, accent));
+            root.Children.Add(top);
         }
-        root.Children.Add(g);
-        if (s.HudGraph)
+        if (s.HudCpu || s.HudRam || s.HudGpu)
         {
-            root.Children.Add(Graph(d.FrameTimes, 318, 34, accent, new SolidColorBrush(Color.FromArgb(115, ac.R, ac.G, ac.B))));
-            var leg = new DockPanel { Margin = new Thickness(0, 3, 0, 0) };
-            var r = Txt("— 144 fps (6.9 ms)", Grey, 9.5, FontWeights.SemiBold); DockPanel.SetDock(r, Dock.Right); leg.Children.Add(r);
-            leg.Children.Add(Txt("frametime", Grey, 9.5, FontWeights.SemiBold));
-            root.Children.Add(leg);
+            if (s.HudFps) root.Children.Add(Rule());
+            root.Children.Add(Table(d, s, new Thickness(14, 7, 14, 8), 14));
         }
-        return root;
+        if (s.HudGraph) root.Children.Add(Foot(d, 330, 34, accent));
+        return Or(root);
     }
 
     // ------------------------------------------------------------------
-    //  C1 · Panel RNX
+    //  C1 · Panel RNX: cifra grande y medidores de bloques
     // ------------------------------------------------------------------
     private UIElement RenderC1(HudData d, Settings s, Brush accent)
     {
-        var ac = ((SolidColorBrush)accent).Color;
-        Box(Math.Min(1, s.HudOpacity + 0.16), new SolidColorBrush(Color.FromArgb(82, ac.R, ac.G, ac.B)), 12, new Thickness(14, 12, 14, 12));
-        Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(s.HudOpacity + 0.16, 0, 1) * 255), 13, 15, 19));
-        var root = new StackPanel { Width = 234 };
+        Panel(s.HudOpacity + 0.16);
+        const double w = 252;
+        var root = new StackPanel { Width = w };
         if (s.HudFps)
         {
-            var top = new DockPanel();
-            var lows = new Grid { VerticalAlignment = VerticalAlignment.Bottom };
+            var top = new DockPanel { Margin = new Thickness(14, 10, 14, 8) };
+            var lows = new Grid { VerticalAlignment = VerticalAlignment.Center };
             lows.ColumnDefinitions.Add(new ColumnDefinition()); lows.ColumnDefinitions.Add(new ColumnDefinition());
             int r = 0;
-            foreach (var (k, v) in new[] { ("AVG", d.AvgFps), ("1%", d.Low1), ("0.1%", d.Low01) })
+            foreach (var (k, v) in Lows(d))
             {
                 lows.RowDefinitions.Add(new RowDefinition());
-                Add(lows, Txt(k, Grey, 11, FontWeights.Normal, Sans), r, 0, new Thickness(0, 0, 8, 0), HorizontalAlignment.Right);
-                Add(lows, Txt(N(v), White, 11, FontWeights.Bold, Sans), r++, 1, new Thickness(0), HorizontalAlignment.Right);
+                Add(lows, Txt(k, Grey, 10.5, FontWeights.SemiBold, Sans), r, 0, new Thickness(0, 0, 10, 0), HorizontalAlignment.Left);
+                Add(lows, Txt(N(v), White, 12, FontWeights.Bold, Sans), r++, 1, new Thickness(0), HorizontalAlignment.Right);
             }
             DockPanel.SetDock(lows, Dock.Right);
             top.Children.Add(lows);
-            var big = new TextBlock { FontFamily = Sans, VerticalAlignment = VerticalAlignment.Bottom, LineHeight = 42, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
-            big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 40, FontWeight = FontWeights.ExtraBold, Foreground = accent });
-            big.Inlines.Add(new Run(" FPS") { FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Unit });
-            top.Children.Add(big);
+            top.Children.Add(Big(N(d.Fps), "FPS", 56, accent));
             root.Children.Add(top);
         }
-        if (s.HudGraph)
+        if (s.HudGraph) root.Children.Add(Foot(d, w, 34, accent));
+        var list = new StackPanel { Margin = new Thickness(14, 4, 14, 13) };
+        void Comp(string tag, Brush color, string main, string sub, float? temp, double pct)
         {
-            var gr = Graph(d.FrameTimes, 234, 30, accent, new SolidColorBrush(Color.FromArgb(115, ac.R, ac.G, ac.B)));
-            gr.Margin = new Thickness(0, 8, 0, 0);
-            root.Children.Add(gr);
-            var ms = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
-            var v = Txt(d.FrameMs > 0 ? N(d.FrameMs, "0.0") + " ms" : "—", White, 11, FontWeights.Normal, Sans); DockPanel.SetDock(v, Dock.Right); ms.Children.Add(v);
-            ms.Children.Add(Txt("frametime", Unit, 11, FontWeights.Normal, Sans));
-            root.Children.Add(ms);
-        }
-        void Comp(string tag, string main, string sub, float? temp, double pct)
-        {
-            var g = new Grid { Margin = new Thickness(0, 10, 0, 0) };
-            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(44) });
-            g.ColumnDefinitions.Add(new ColumnDefinition());
-            g.RowDefinitions.Add(new RowDefinition()); g.RowDefinitions.Add(new RowDefinition());
-            Add(g, Txt(tag, Grey, 10.5, FontWeights.ExtraBold, Sans), 0, 0, new Thickness(0), HorizontalAlignment.Left);
-            var line = new DockPanel();
+            var line = new DockPanel { Margin = new Thickness(0, 8, 0, 4) };
+            var l = Txt(tag, color, 12, FontWeights.Bold, Sans); l.Width = 46; l.VerticalAlignment = VerticalAlignment.Bottom;
+            line.Children.Add(l);
             if (temp is not null)
             {
-                var chip = new Border { CornerRadius = new CornerRadius(999), Background = B("#14FFFFFF"), Padding = new Thickness(6, 0, 6, 0), Child = Txt($"{temp:0}°", Temp(temp), 10.5, FontWeights.Bold, Sans) };
-                DockPanel.SetDock(chip, Dock.Right); line.Children.Add(chip);
+                var t = Txt($"{temp:0}°", Temp(temp), 13, FontWeights.Bold, Sans); t.VerticalAlignment = VerticalAlignment.Bottom;
+                DockPanel.SetDock(t, Dock.Right); line.Children.Add(t);
             }
-            var t = new TextBlock { FontFamily = Sans };
-            t.Inlines.Add(new Run(main) { Foreground = White, FontWeight = FontWeights.Bold, FontSize = 12 });
-            t.Inlines.Add(new Run("  " + sub) { Foreground = Grey, FontWeight = FontWeights.SemiBold, FontSize = 11 });
-            line.Children.Add(t);
-            Add(g, line, 0, 1, new Thickness(0), HorizontalAlignment.Stretch);
-            var bar = new Grid { Height = 5, Margin = new Thickness(0, 4, 0, 0) };
-            bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = B("#1AFFFFFF") });
-            bar.Children.Add(new Border { CornerRadius = new CornerRadius(2), Background = tag == "CPU" && pct >= 0.97 ? Hot : accent, HorizontalAlignment = HorizontalAlignment.Left, Width = 190 * Math.Clamp(pct, 0, 1) });
-            Add(g, bar, 1, 1, new Thickness(0), HorizontalAlignment.Stretch);
-            root.Children.Add(g);
+            var x = new TextBlock { FontFamily = Sans, VerticalAlignment = VerticalAlignment.Bottom };
+            x.Inlines.Add(new Run(main) { Foreground = White, FontWeight = FontWeights.Bold, FontSize = 13 });
+            x.Inlines.Add(new Run("  " + sub) { Foreground = Grey, FontWeight = FontWeights.SemiBold, FontSize = 11 });
+            line.Children.Add(x);
+            list.Children.Add(line);
+            list.Children.Add(Blocks(pct, w - 28, color));
         }
-        if (s.HudCpu) Comp("CPU", d.CpuLoad is null ? "—" : $"{d.CpuLoad:0}%", d.CpuClock is null ? "" : $"{d.CpuClock:0} MHz", d.CpuTemp, (d.CpuLoad ?? 0) / 100.0);
-        if (s.HudGpu) Comp("GPU", d.GpuLoad is null ? "—" : $"{d.GpuLoad:0}%", d.GpuClock is null ? "" : $"{d.GpuClock:0} MHz", d.GpuTemp, (d.GpuLoad ?? 0) / 100.0);
+        if (s.HudCpu) Comp("CPU", Blue, N(d.CpuLoad) + "%", d.CpuClock is null ? "" : $"{d.CpuClock:0} MHz", d.CpuTemp, (d.CpuLoad ?? 0) / 100.0);
+        if (s.HudGpu) Comp("GPU", Green, N(d.GpuLoad) + "%", d.GpuClock is null ? "" : $"{d.GpuClock:0} MHz", d.GpuTemp, (d.GpuLoad ?? 0) / 100.0);
         if (s.HudGpu && d.VramUsedMb is not null)
-            Comp("VRAM", N(d.VramUsedMb / 1024, "0.0"), d.VramTotalMb is > 0 ? $"/ {d.VramTotalMb / 1024:0} GB" : "GB", null, d.VramTotalMb is > 0 ? (d.VramUsedMb ?? 0) / d.VramTotalMb!.Value : 0);
+            Comp("VRAM", Green, N(d.VramUsedMb / 1024, "0.0"), d.VramTotalMb is > 0 ? $"/ {d.VramTotalMb / 1024:0} GB" : "GB", null, d.VramTotalMb is > 0 ? d.VramUsedMb.Value / d.VramTotalMb.Value : 0);
         if (s.HudRam)
-            Comp("RAM", d.RamUsedMb is null ? "—" : N(d.RamUsedMb / 1024, "0.0"), d.RamTotalMb > 0 ? $"/ {d.RamTotalMb / 1024:0} GB" : "GB", null, d.RamTotalMb > 0 ? (d.RamUsedMb ?? 0) / d.RamTotalMb : 0);
-        return root;
+            Comp("RAM", Blue, N(d.RamUsedMb / 1024, "0.0"), d.RamTotalMb > 0 ? $"/ {d.RamTotalMb / 1024:0} GB" : "GB", null, d.RamTotalMb > 0 ? (d.RamUsedMb ?? 0) / d.RamTotalMb : 0);
+        if (list.Children.Count > 0) root.Children.Add(list);
+        return Or(root);
     }
 
     // ------------------------------------------------------------------
-    //  M · Mezcla (FPS grande + tabla clasica)
+    //  M · Mixto: bloque de FPS en el color de la app y tabla al lado
     // ------------------------------------------------------------------
     private UIElement RenderM(HudData d, Settings s, Brush accent)
     {
-        var ac = ((SolidColorBrush)accent).Color;
-        Box(s.HudOpacity, B("#14FFFFFF"), 10, new Thickness(0));
+        Panel(s.HudOpacity);
+        var ink = On(accent);
         var root = new StackPanel { Orientation = Orientation.Horizontal };
         if (s.HudFps || s.HudGraph)
         {
-            var left = new StackPanel { Margin = new Thickness(0), MinWidth = 180 };
-            var lb = new Border { Background = new SolidColorBrush(Color.FromArgb(15, ac.R, ac.G, ac.B)), Padding = new Thickness(14, 10, 14, 10), Child = left,
-                                  BorderBrush = B("#14FFFFFF"), BorderThickness = new Thickness(0, 0, s.HudCpu || s.HudGpu || s.HudRam ? 1 : 0, 0) };
+            var left = new StackPanel { Width = 176, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
             if (s.HudFps)
             {
-                var big = new TextBlock { FontFamily = Sans, LineHeight = 42, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
-                big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 40, FontWeight = FontWeights.ExtraBold, Foreground = accent });
-                big.Inlines.Add(new Run(" FPS") { FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Unit });
-                left.Children.Add(big);
-                var lows = new TextBlock { FontFamily = Sans, FontSize = 11, Foreground = Grey, Margin = new Thickness(0, 4, 0, 0) };
-                lows.Inlines.Add(new Run("AVG ")); lows.Inlines.Add(new Run(N(d.AvgFps)) { Foreground = White, FontWeight = FontWeights.Bold });
-                lows.Inlines.Add(new Run(" · 1% ")); lows.Inlines.Add(new Run(N(d.Low1)) { Foreground = White, FontWeight = FontWeights.Bold });
-                lows.Inlines.Add(new Run(" · 0.1% ")); lows.Inlines.Add(new Run(N(d.Low01)) { Foreground = White, FontWeight = FontWeights.Bold });
+                var top = new DockPanel { Margin = new Thickness(14, 0, 14, 0) };
+                if (d.FrameMs > 0)
+                {
+                    var ms = Txt(N(d.FrameMs, "0.0") + " ms", ink, 12, FontWeights.Bold, Sans);
+                    ms.VerticalAlignment = VerticalAlignment.Bottom; ms.Margin = new Thickness(0, 0, 0, 6);
+                    DockPanel.SetDock(ms, Dock.Right); top.Children.Add(ms);
+                }
+                top.Children.Add(Big(N(d.Fps), "FPS", 50, ink, ink));
+                left.Children.Add(top);
+            }
+            if (s.HudGraph) { var gr = Graph(d.FrameTimes, 176, 24, ink, null, ink); left.Children.Add(gr); }
+            if (s.HudFps)
+            {
+                var lows = new DockPanel { Margin = new Thickness(14, 4, 14, 0), LastChildFill = false };
+                foreach (var (k, v) in Lows(d).Skip(1))
+                {
+                    var t = new TextBlock { FontFamily = Sans, FontSize = 11.5, Foreground = ink };
+                    t.Inlines.Add(new Run(k + " ")); t.Inlines.Add(new Run(N(v)) { FontWeight = FontWeights.Bold });
+                    DockPanel.SetDock(t, k == "1%" ? Dock.Left : Dock.Right);
+                    lows.Children.Add(t);
+                }
                 left.Children.Add(lows);
             }
-            if (s.HudGraph)
-            {
-                var gr = Graph(d.FrameTimes, 180, 26, accent, new SolidColorBrush(Color.FromArgb(115, ac.R, ac.G, ac.B)));
-                gr.Margin = new Thickness(0, 6, 0, 0);
-                left.Children.Add(gr);
-                var ft = new TextBlock { FontFamily = Sans, FontSize = 11, Foreground = Grey, Margin = new Thickness(0, 3, 0, 0) };
-                ft.Inlines.Add(new Run("frametime ")); ft.Inlines.Add(new Run(d.FrameMs > 0 ? N(d.FrameMs, "0.0") + " ms" : "—") { Foreground = White, FontWeight = FontWeights.Bold });
-                left.Children.Add(ft);
-            }
-            root.Children.Add(lb);
+            root.Children.Add(new Border { Background = accent, Child = left });
         }
         if (s.HudCpu || s.HudGpu || s.HudRam)
         {
-            var g = new Grid { Margin = new Thickness(14, 9, 14, 9), VerticalAlignment = VerticalAlignment.Center };
-            for (int i = 0; i < 7; i++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            int row = 0;
-            void Row(string label, Brush color, params (string V, string U, Brush C)[] cells)
-            {
-                g.RowDefinitions.Add(new RowDefinition());
-                Add(g, Txt(label, color, 13.5), row, 0, new Thickness(0, 2.5, 6, 2.5), HorizontalAlignment.Left);
-                for (int i = 0; i < cells.Length; i++)
-                    AddVal(g, row, i, cells[i].V, cells[i].U, cells[i].C, 13.5);
-                row++;
-            }
-            if (s.HudCpu) Row(d.CpuName, Blue, (N(d.CpuLoad), "%", Gold), (N(d.CpuClock), "MHz", Gold), (N(d.CpuTemp), "°C", Temp(d.CpuTemp)));
-            if (s.HudGpu)
-            {
-                Row(d.GpuName, Green, (N(d.GpuLoad), "%", Gold), (N(d.GpuClock), "MHz", Gold), (N(d.GpuTemp), "°C", Temp(d.GpuTemp)));
-                if (d.VramUsedMb is not null) Row("VRAM", Green, ((d.VramUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold));
-            }
-            if (s.HudRam) Row(d.RamName, Blue, (d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold));
+            var g = Table(d, s, new Thickness(16, 9, 14, 9), 13.5, vram: true);
+            g.VerticalAlignment = VerticalAlignment.Center;
             root.Children.Add(g);
         }
-        return root;
+        return Or(root);
     }
 
     // ------------------------------------------------------------------
-    //  D · Linea: una sola fila fina, para competitivo
+    //  D · Linea: una tira fina, con los FPS en su propio bloque
     // ------------------------------------------------------------------
     private UIElement RenderD(HudData d, Settings s, Brush accent)
     {
-        Box(s.HudOpacity, B("#14FFFFFF"), 7, new Thickness(12, 4, 12, 5));
-        var t = new TextBlock { FontFamily = Mono, FontSize = 13, FontWeight = FontWeights.Bold };
-        bool first = true;
-        void Sep() { if (!first) t.Inlines.Add(new Run(" │  ") { Foreground = B("#40FFFFFF"), FontWeight = FontWeights.Normal }); first = false; }
-        void L(string label, Brush c) => t.Inlines.Add(new Run(label + " ") { Foreground = c });
-        void V(string v, string unit, Brush c)
+        Panel(s.HudOpacity);
+        var root = new StackPanel { Orientation = Orientation.Horizontal, Height = 28 };
+        void Cell(string label, Brush color, params (string V, string U, Brush C)[] vals)
         {
-            t.Inlines.Add(new Run(v) { Foreground = c });
-            if (unit.Length > 0) t.Inlines.Add(new Run(unit) { Foreground = Unit, FontSize = 9.5, FontWeight = FontWeights.SemiBold });
-            t.Inlines.Add(new Run(" "));
+            if (root.Children.Count > (s.HudFps ? 1 : 0)) root.Children.Add(new Border { Width = 1, Margin = new Thickness(0, 7, 0, 7), Background = B("#38FFFFFF") });
+            var t = new TextBlock { FontFamily = Sans, FontSize = 13.5, FontWeight = FontWeights.Bold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 11, 0) };
+            if (label.Length > 0) t.Inlines.Add(new Run(label + " ") { Foreground = color, FontSize = 12 });
+            for (int i = 0; i < vals.Length; i++)
+            {
+                if (i > 0) t.Inlines.Add(new Run("  "));
+                t.Inlines.Add(new Run(vals[i].V) { Foreground = vals[i].C });
+                if (vals[i].U.Length > 0) t.Inlines.Add(new Run(vals[i].U) { Foreground = Unit, FontSize = 10.5, FontWeight = FontWeights.SemiBold });
+            }
+            root.Children.Add(t);
         }
         if (s.HudFps)
         {
-            Sep(); L("FPS", accent); V(N(d.Fps), "", White);
-            t.Inlines.Add(new Run("1% ") { Foreground = Grey, FontSize = 10.5 }); V(N(d.Low1), "", White);
+            var f = Big(N(d.Fps), "FPS", 22, On(accent), On(accent));
+            f.Margin = new Thickness(11, 1, 11, 0); f.VerticalAlignment = VerticalAlignment.Center;
+            root.Children.Add(new Border { Background = accent, Child = f });
+            Cell("1%", Grey, (N(d.Low1), "", White));
         }
-        if (s.HudCpu) { Sep(); L("CPU", Blue); V(N(d.CpuLoad), "%", Gold); V(N(d.CpuTemp), "°", Temp(d.CpuTemp)); }
+        if (s.HudCpu) Cell("CPU", Blue, (N(d.CpuLoad), "%", Gold), (N(d.CpuTemp) + "°", "", Temp(d.CpuTemp)));
         if (s.HudGpu)
         {
-            Sep(); L("GPU", Green); V(N(d.GpuLoad), "%", Gold); V(N(d.GpuTemp), "°", Temp(d.GpuTemp));
-            if (d.VramUsedMb is not null) V((d.VramUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold);
+            (string, string, Brush)[] v = [(N(d.GpuLoad), "%", Gold), (N(d.GpuTemp) + "°", "", Temp(d.GpuTemp))];
+            Cell("GPU", Green, d.VramUsedMb is null ? v : [.. v, (N(d.VramUsedMb / 1024, "0.0"), " GB", Gold)]);
         }
-        if (s.HudRam) { Sep(); L("RAM", Blue); V(d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture), "GB", Gold); }
-        if (s.HudGraph || s.HudFps) { Sep(); V(d.FrameMs > 0 ? d.FrameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "—", "ms", White); }
-        if (first) t.Inlines.Add(new Run("RNX HUD") { Foreground = Grey });
-        return t;
+        if (s.HudRam) Cell("RAM", Blue, (N(d.RamUsedMb / 1024, "0.0"), " GB", Gold));
+        if (s.HudGraph || s.HudFps) Cell("", Grey, (N(d.FrameMs, "0.0"), " ms", White));
+        return Or(root);
     }
 
     // ------------------------------------------------------------------
-    //  F · Esports: sin caja, numeros grandes con sombra sobre el juego
+    //  F · Esports: sin caja, cifras altas con contorno sobre el juego
     // ------------------------------------------------------------------
     private UIElement RenderF(HudData d, Settings s, Brush accent)
     {
-        Background = Brushes.Transparent; BorderBrush = Brushes.Transparent; BorderThickness = new Thickness(0);
+        Background = Brushes.Transparent; BorderThickness = new Thickness(0);
         CornerRadius = new CornerRadius(0); Padding = new Thickness(4);
-        var root = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, Effect = TextEdge };
-        var right = s.HudCorner.Length == 2 && s.HudCorner[1] == 'r';
-        var align = right ? TextAlignment.Right : s.HudCorner.Length == 2 && s.HudCorner[1] == 'c' ? TextAlignment.Center : TextAlignment.Left;
+        var side = s.HudCorner.Length == 2 ? s.HudCorner[1] : 'l';
+        var align = side switch { 'r' => HorizontalAlignment.Right, 'c' => HorizontalAlignment.Center, _ => HorizontalAlignment.Left };
+        var root = new StackPanel { Effect = TextEdge };
+        void Put(FrameworkElement e, double top) { e.HorizontalAlignment = align; e.Margin = new Thickness(0, root.Children.Count == 0 ? 0 : top, 0, 0); root.Children.Add(e); }
         if (s.HudFps)
         {
-            var big = new TextBlock { FontFamily = Sans, TextAlignment = align, LineHeight = 50, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
-            big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 52, FontWeight = FontWeights.ExtraBold, Foreground = White });
-            big.Inlines.Add(new Run(" FPS") { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = accent });
-            root.Children.Add(big);
-            var lows = new TextBlock { FontFamily = Sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Unit, TextAlignment = align, Margin = new Thickness(0, 2, 0, 0) };
-            lows.Inlines.Add(new Run("1% ")); lows.Inlines.Add(new Run(N(d.Low1)) { Foreground = White, FontWeight = FontWeights.Bold });
-            lows.Inlines.Add(new Run("  ·  0.1% ")); lows.Inlines.Add(new Run(N(d.Low01)) { Foreground = White, FontWeight = FontWeights.Bold });
-            if (d.FrameMs > 0) { lows.Inlines.Add(new Run("  ·  ")); lows.Inlines.Add(new Run($"{d.FrameMs.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} ms") { Foreground = White, FontWeight = FontWeights.Bold }); }
-            root.Children.Add(lows);
+            Put(Big(N(d.Fps), "FPS", 72, White, accent), 0);
+            var lows = new StackPanel { Orientation = Orientation.Horizontal };
+            foreach (var (k, v) in Lows(d).Skip(1)) lows.Children.Add(Stat(k, N(v), 17, lows.Children.Count == 0 ? 0 : 14, White));
+            if (d.FrameMs > 0) lows.Children.Add(Stat("ms", N(d.FrameMs, "0.0"), 17, 14, White));
+            Put(lows, 1);
         }
-        if (s.HudGraph)
-        {
-            var gr = Graph(d.FrameTimes, 200, 20, accent, null);
-            gr.Margin = new Thickness(0, 5, 0, 0);
-            gr.HorizontalAlignment = right ? HorizontalAlignment.Right : align == TextAlignment.Center ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-            root.Children.Add(gr);
-        }
+        if (s.HudGraph) Put((FrameworkElement)Bars(d.FrameTimes, 208, 18, accent), 7);
         if (s.HudCpu || s.HudGpu || s.HudRam)
         {
-            var line = new TextBlock { FontFamily = Sans, FontSize = 12, FontWeight = FontWeights.SemiBold, Foreground = Unit, TextAlignment = align, Margin = new Thickness(0, 4, 0, 0) };
-            bool first = true;
-            void Item(string label, Brush labelC, string value, float? temp)
-            {
-                if (!first) line.Inlines.Add(new Run("   "));
-                first = false;
-                if (temp is not null) line.Inlines.Add(new Run("● ") { Foreground = Temp(temp), FontSize = 10 });
-                line.Inlines.Add(new Run(label + " ") { Foreground = labelC, FontWeight = FontWeights.Bold });
-                line.Inlines.Add(new Run(value) { Foreground = White, FontWeight = FontWeights.Bold });
-            }
-            if (s.HudCpu) Item("CPU", Blue, d.CpuTemp is null ? N(d.CpuLoad) + "%" : $"{d.CpuTemp:0}°", d.CpuTemp);
-            if (s.HudGpu) Item("GPU", Green, d.GpuTemp is null ? N(d.GpuLoad) + "%" : $"{d.GpuTemp:0}°", d.GpuTemp);
-            if (s.HudRam) Item("RAM", Blue, d.RamUsedMb is null ? "—" : (d.RamUsedMb.Value / 1024).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " GB", null);
-            root.Children.Add(line);
+            var line = new StackPanel { Orientation = Orientation.Horizontal };
+            void Item(string label, Brush c, string value, Brush vc) => line.Children.Add(Stat(label, value, 18, line.Children.Count == 0 ? 0 : 16, c, vc));
+            if (s.HudCpu) Item("CPU", Blue, d.CpuTemp is null ? N(d.CpuLoad) + "%" : N(d.CpuTemp) + "°", d.CpuTemp is null ? White : Temp(d.CpuTemp));
+            if (s.HudGpu) Item("GPU", Green, d.GpuTemp is null ? N(d.GpuLoad) + "%" : N(d.GpuTemp) + "°", d.GpuTemp is null ? White : Temp(d.GpuTemp));
+            if (s.HudRam) Item("RAM", Blue, N(d.RamUsedMb / 1024, "0.0") + " GB", White);
+            Put(line, 7);
         }
-        return root;
+        return Or(root);
     }
 
     // ------------------------------------------------------------------
-    //  G · Esferas: FPS grande, barras de frametime y una esfera por componente
+    //  G · Esferas: FPS grande, barras de frametime y un medidor por componente
     // ------------------------------------------------------------------
     private UIElement RenderG(HudData d, Settings s, Brush accent)
     {
-        var inv = System.Globalization.CultureInfo.InvariantCulture;
-        Box(s.HudOpacity, B("#1FFFFFFF"), 8, new Thickness(16, 12, 16, 14));
-        Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(s.HudOpacity + 0.1, 0, 1) * 255), 18, 18, 17));
-
+        Panel(s.HudOpacity + 0.1);
         var dials = new List<UIElement>();
         if (s.HudCpu) dials.Add(Dial("CPU", d.CpuLoad, Blue, d.CpuTemp is null ? N(d.CpuLoad) : N(d.CpuTemp) + "°", d.CpuTemp is null ? White : Temp(d.CpuTemp), d.CpuTemp is null ? "%" : N(d.CpuLoad) + "%"));
         if (s.HudGpu)
         {
             dials.Add(Dial("GPU", d.GpuLoad, Green, d.GpuTemp is null ? N(d.GpuLoad) : N(d.GpuTemp) + "°", d.GpuTemp is null ? White : Temp(d.GpuTemp), d.GpuTemp is null ? "%" : N(d.GpuLoad) + "%"));
-            if (d.VramUsedMb is { } vr) dials.Add(Dial("VRAM", d.VramTotalMb is > 0 ? vr / d.VramTotalMb * 100 : 0, Green, (vr / 1024).ToString("0.0", inv), White, "GB"));
+            if (d.VramUsedMb is { } vr) dials.Add(Dial("VRAM", d.VramTotalMb is > 0 ? vr / d.VramTotalMb * 100 : 0, Green, N((float?)(vr / 1024), "0.0"), White, "GB"));
         }
-        if (s.HudRam) dials.Add(Dial("RAM", d.RamTotalMb > 0 ? d.RamUsedMb / d.RamTotalMb * 100 : 0, Blue, d.RamUsedMb is { } ru ? (ru / 1024).ToString("0.0", inv) : "—", White, "GB"));
-        double width = Math.Max(236, dials.Count * 64 - 10);
+        if (s.HudRam) dials.Add(Dial("RAM", d.RamTotalMb > 0 ? d.RamUsedMb / d.RamTotalMb * 100 : 0, Blue, N(d.RamUsedMb / 1024, "0.0"), White, "GB"));
+        double width = Math.Max(242, dials.Count * 68 - 10);
 
-        var root = new StackPanel { Width = s.HudFps || s.HudGraph ? width : double.NaN };
+        var root = new StackPanel { Width = s.HudFps || s.HudGraph ? width : double.NaN, Margin = new Thickness(15, 10, 15, 13) };
         if (s.HudFps)
         {
             var top = new DockPanel();
-            var ms = new TextBlock { FontFamily = Sans, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 7) };
-            ms.Inlines.Add(new Run(d.FrameMs > 0 ? d.FrameMs.ToString("0.0", inv) : "—") { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = White });
-            ms.Inlines.Add(new Run(" ms") { FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Unit });
-            DockPanel.SetDock(ms, Dock.Right);
-            top.Children.Add(ms);
-            var big = new TextBlock { FontFamily = Sans, LineHeight = 46, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
-            big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 46, FontWeight = FontWeights.Bold, Foreground = accent });
-            big.Inlines.Add(new Run(" FPS") { FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Unit });
-            top.Children.Add(big);
+            if (d.FrameMs > 0)
+            {
+                var ms = Big(N(d.FrameMs, "0.0"), "ms", 24, White);
+                ms.VerticalAlignment = VerticalAlignment.Bottom; ms.Margin = new Thickness(0, 0, 0, 1);
+                DockPanel.SetDock(ms, Dock.Right); top.Children.Add(ms);
+            }
+            top.Children.Add(Big(N(d.Fps), "FPS", 54, accent));
             root.Children.Add(top);
         }
         if (s.HudGraph) root.Children.Add(Bars(d.FrameTimes, width, 26, accent));
@@ -404,20 +332,17 @@ public sealed class HudView : Border
         {
             var lows = new Grid { Margin = new Thickness(0, 8, 0, 0) };
             int c = 0;
-            foreach (var (k, v) in new[] { ("AVG", d.AvgFps), ("1%", d.Low1), ("0.1%", d.Low01) })
+            foreach (var (k, v) in Lows(d))
             {
                 lows.ColumnDefinitions.Add(new ColumnDefinition());
-                var t = new TextBlock { FontFamily = Sans, FontSize = 12 };
-                t.Inlines.Add(new Run(k + " ") { Foreground = Grey, FontWeight = FontWeights.SemiBold });
-                t.Inlines.Add(new Run(N(v)) { Foreground = White, FontWeight = FontWeights.Bold });
-                Add(lows, t, 0, c, new Thickness(0), c == 0 ? HorizontalAlignment.Left : c == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+                Add(lows, Stat(k, N(v), 13, 0), 0, c, new Thickness(0), c == 0 ? HorizontalAlignment.Left : c == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
                 c++;
             }
             root.Children.Add(lows);
         }
         if (dials.Count > 0)
         {
-            var g = new Grid { Margin = new Thickness(0, root.Children.Count > 0 ? 12 : 0, 0, 0) };
+            var g = new Grid { Margin = new Thickness(0, root.Children.Count > 0 ? 13 : 2, 0, 0) };
             for (int i = 0; i < dials.Count; i++)
             {
                 // Repartidas a lo ancho, con la primera y la ultima pegadas a los bordes
@@ -428,33 +353,38 @@ public sealed class HudView : Border
             }
             root.Children.Add(g);
         }
-        if (root.Children.Count == 0) root.Children.Add(Txt("RNX HUD", Grey, 13));
-        return root;
+        return Or(root);
     }
 
-    /// <summary>Esfera abierta por abajo: el arco es la carga (0-100) y dentro va el dato principal.</summary>
+    /// <summary>Medidor de 25 marcas, abierto por abajo: las encendidas son la carga (0-100) y dentro va el dato principal.</summary>
     private static UIElement Dial(string label, float? pct, Brush color, string main, Brush mainC, string sub)
     {
-        const double size = 54, r = 24, sweep = 270;
-        Path Arc(double deg, Brush b)
+        const double size = 58, r1 = 22.5, r2 = 28.5;
+        const int marks = 25;
+        int on = (int)Math.Round(Math.Clamp((pct ?? 0) / 100.0, 0, 1) * marks);
+        StreamGeometry Marks(int from, int to)
         {
-            Point P(double a) { a = (a + 135) * Math.PI / 180; return new Point(size / 2 + r * Math.Cos(a), size / 2 + r * Math.Sin(a)); }
             var geo = new StreamGeometry();
-            using (var c = geo.Open()) { c.BeginFigure(P(0), false, false); c.ArcTo(P(deg), new Size(r, r), 0, deg > 180, SweepDirection.Clockwise, true, false); }
+            using (var c = geo.Open())
+                for (int i = from; i < to; i++)
+                {
+                    double a = (135 + 270.0 * i / (marks - 1)) * Math.PI / 180, x = Math.Cos(a), y = Math.Sin(a);
+                    c.BeginFigure(new Point(size / 2 + r1 * x, size / 2 + r1 * y), false, false);
+                    c.LineTo(new Point(size / 2 + r2 * x, size / 2 + r2 * y), true, false);
+                }
             geo.Freeze();
-            return new Path { Data = geo, Stroke = b, StrokeThickness = 5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+            return geo;
         }
-        var g = new Grid { Width = size, Height = size + 8 };
+        var g = new Grid { Width = size, Height = size + 6 };
         var canvas = new Canvas { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Top };
-        canvas.Children.Add(Arc(sweep, B("#26FFFFFF")));
-        double part = Math.Clamp((pct ?? 0) / 100.0, 0, 1) * sweep;
-        if (part >= 1) canvas.Children.Add(Arc(part, color));
+        canvas.Children.Add(new Path { Data = Marks(on, marks), Stroke = B("#38FFFFFF"), StrokeThickness = 2.4 });
+        canvas.Children.Add(new Path { Data = Marks(0, on), Stroke = color, StrokeThickness = 2.4 });
         g.Children.Add(canvas);
-        var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 0, 0) };
-        var m = Txt(main, mainC, 15, FontWeights.Bold, Sans); m.HorizontalAlignment = HorizontalAlignment.Center; mid.Children.Add(m);
-        var u = Txt(sub, Unit, 10, FontWeights.SemiBold, Sans); u.HorizontalAlignment = HorizontalAlignment.Center; u.Margin = new Thickness(0, -2, 0, 0); mid.Children.Add(u);
+        var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 14, 0, 0) };
+        var m = Txt(main, mainC, 21, FontWeights.Normal, Figures); m.HorizontalAlignment = HorizontalAlignment.Center; m.LineHeight = 19; m.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; mid.Children.Add(m);
+        var u = Txt(sub, Unit, 10, FontWeights.SemiBold, Sans); u.HorizontalAlignment = HorizontalAlignment.Center; mid.Children.Add(u);
         g.Children.Add(mid);
-        var l = Txt(label, color, 11, FontWeights.Bold, Sans); l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Bottom;
+        var l = Txt(label, color, 11.5, FontWeights.Bold, Sans); l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Bottom;
         g.Children.Add(l);
         return g;
     }
@@ -463,7 +393,7 @@ public sealed class HudView : Border
     private static UIElement Bars(float[] ft, double w, double h, Brush color)
     {
         const double step = 5, bar = 3;
-        var c = new Canvas { Width = w, Height = h, Margin = new Thickness(0, 6, 0, 0) };
+        var c = new Canvas { Width = w, Height = h, Margin = new Thickness(0, 5, 0, 0) };
         if (ft.Length == 0) return c;
         int n = (int)((w + step - bar) / step);
         double avg = ft.Average(), top = Math.Max(avg * 2.5, 1);
@@ -471,7 +401,7 @@ public sealed class HudView : Border
         {
             int a = i * ft.Length / n, b = Math.Max(a + 1, (i + 1) * ft.Length / n);
             double worst = ft.Skip(a).Take(b - a).Max(), y = Math.Max(2, Math.Min(worst / top, 1) * h);
-            var x = new Rectangle { Width = bar, Height = y, RadiusX = 1, RadiusY = 1, Fill = worst > avg * 1.8 ? Hot : color };
+            var x = new Rectangle { Width = bar, Height = y, Fill = worst > avg * 1.8 ? Hot : color };
             Canvas.SetLeft(x, i * step); Canvas.SetTop(x, h - y);
             c.Children.Add(x);
         }
@@ -481,18 +411,110 @@ public sealed class HudView : Border
     // ------------------------------------------------------------------
     //  Piezas
     // ------------------------------------------------------------------
-    private static TextBlock Txt(string text, Brush color, double size, FontWeight? weight = null, FontFamily? font = null) =>
-        new() { Text = text, Foreground = color, FontSize = size, FontWeight = weight ?? FontWeights.Bold, FontFamily = font ?? Mono };
-
-    /// <summary>Cifra a la derecha y su unidad, pequena y arriba, en la columna de al lado.</summary>
-    private static void AddVal(Grid g, int row, int cell, string value, string unit, Brush color, double size)
+    /// <summary>Fondo comun: neutro, de esquinas rectas y sin borde.</summary>
+    private void Panel(double alpha)
     {
-        Add(g, Txt(value, color, size), row, cell * 2 + 1, new Thickness(14, 2.5, 0, 2.5), HorizontalAlignment.Right);
-        if (unit.Length == 0) return;
-        var u = Txt(unit, Unit, size * 0.6, FontWeights.SemiBold);
-        Add(g, u, row, cell * 2 + 2, new Thickness(2, 3, 0, 0), HorizontalAlignment.Left);
-        u.VerticalAlignment = VerticalAlignment.Top;
+        Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(alpha, 0, 1) * 255), 10, 10, 9));
+        BorderThickness = new Thickness(0);
+        CornerRadius = new CornerRadius(0);
+        Padding = new Thickness(0);
     }
+
+    /// <summary>Sin ninguna fila elegida se ve al menos el nombre.</summary>
+    private static UIElement Or(Panel root)
+    {
+        if (root.Children.Count > 0) return root;
+        var t = Txt("RNX HUD", Grey, 13, null, Sans); t.Margin = new Thickness(12, 6, 12, 6);
+        return t;
+    }
+
+    private static (string K, double V)[] Lows(HudData d) => [("AVG", d.AvgFps), ("1%", d.Low1), ("0.1%", d.Low01)];
+
+    /// <summary>Texto que se lee encima de un color: casi negro o blanco.</summary>
+    private static SolidColorBrush On(Brush bg)
+    {
+        static double L(byte v) { double c = v / 255.0; return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4); }
+        var c = ((SolidColorBrush)bg).Color;
+        return 0.2126 * L(c.R) + 0.7152 * L(c.G) + 0.0722 * L(c.B) > 0.18 ? B("#15110A") : B("#FFFFFF");
+    }
+
+    /// <summary>Cifra alta (la misma letra que las cifras de la aplicacion) con su unidad.</summary>
+    private static TextBlock Big(string value, string unit, double size, Brush color, Brush? unitColor = null)
+    {
+        var t = new TextBlock { FontFamily = Figures, LineHeight = Math.Round(size * 0.9), LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
+        t.Inlines.Add(new Run(value) { FontSize = size, Foreground = color });
+        t.Inlines.Add(new Run(" " + unit) { FontSize = Math.Max(13, size * 0.38), Foreground = unitColor ?? Unit });
+        return t;
+    }
+
+    private static TextBlock Stat(string label, string value, double size, double left, Brush? labelColor = null, Brush? valueColor = null)
+    {
+        var t = new TextBlock { FontFamily = Sans, FontSize = size, FontWeight = FontWeights.Bold, Margin = new Thickness(left, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        t.Inlines.Add(new Run(label + " ") { Foreground = labelColor ?? Grey, FontSize = Math.Max(10.5, size * 0.8), FontWeight = size > 16 ? FontWeights.Bold : FontWeights.SemiBold });
+        t.Inlines.Add(new Run(value) { Foreground = valueColor ?? White });
+        return t;
+    }
+
+    private static Border Rule() => new() { Height = 1, Background = B("#24FFFFFF") };
+
+    /// <summary>CPU, GPU y memoria en filas, con las cifras alineadas en columnas.</summary>
+    private static Grid Table(HudData d, Settings s, Thickness margin, double size, bool vram = false)
+    {
+        var g = new Grid { Margin = margin };
+        g.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 96 });
+        for (int i = 0; i < 6; i++) g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        int row = 0;
+        void Row(string label, Brush color, params (string V, string U, Brush C)[] cells)
+        {
+            g.RowDefinitions.Add(new RowDefinition());
+            Add(g, Txt(label, color, size - 0.5, FontWeights.Bold, Sans), row, 0, new Thickness(0, 2, 6, 2), HorizontalAlignment.Left);
+            for (int i = 0; i < cells.Length; i++)
+            {
+                Add(g, Txt(cells[i].V, cells[i].C, size + 0.5, FontWeights.Bold, Sans), row, i * 2 + 1, new Thickness(14, 2, 0, 2), HorizontalAlignment.Right);
+                var u = Txt(cells[i].U, Unit, 10.5, FontWeights.SemiBold, Sans);
+                Add(g, u, row, i * 2 + 2, new Thickness(3, 2, 0, 3), HorizontalAlignment.Left);
+                u.VerticalAlignment = VerticalAlignment.Bottom;
+            }
+            row++;
+        }
+        if (s.HudCpu) Row(d.CpuName, Blue, (N(d.CpuLoad), "%", Gold), (N(d.CpuClock), "MHz", Gold), (N(d.CpuTemp), "°C", Temp(d.CpuTemp)));
+        if (s.HudGpu) Row(d.GpuName, Green, (N(d.GpuLoad), "%", Gold), (N(d.GpuClock), "MHz", Gold), (N(d.GpuTemp), "°C", Temp(d.GpuTemp)));
+        if (s.HudGpu && vram && d.VramUsedMb is not null) Row("VRAM", Green, (N(d.VramUsedMb / 1024, "0.0"), "GB", Gold));
+        if (s.HudRam) Row(d.RamName, Blue, vram ? (N(d.RamUsedMb / 1024, "0.0"), "GB", Gold) : (N(d.RamUsedMb), "MB", Gold));
+        return g;
+    }
+
+    /// <summary>Medidor recto de 24 bloques.</summary>
+    private static UIElement Blocks(double pct, double w, Brush color)
+    {
+        const int n = 24;
+        const double gap = 2, h = 6;
+        double bw = (w - gap * (n - 1)) / n;
+        int on = (int)Math.Round(Math.Clamp(pct, 0, 1) * n);
+        var c = new Canvas { Width = w, Height = h };
+        for (int i = 0; i < n; i++)
+        {
+            var x = new Rectangle { Width = bw, Height = h, Fill = i < on ? color : B("#26FFFFFF") };
+            Canvas.SetLeft(x, i * (bw + gap));
+            c.Children.Add(x);
+        }
+        return c;
+    }
+
+    /// <summary>Grafica de borde a borde con el frametime escrito encima.</summary>
+    private static UIElement Foot(HudData d, double w, double h, Brush accent)
+    {
+        var ac = ((SolidColorBrush)accent).Color;
+        var g = new Grid { Width = w, HorizontalAlignment = HorizontalAlignment.Stretch, Background = B("#14FFFFFF") };
+        g.Children.Add(new Viewbox { Stretch = Stretch.Fill, Height = h + 18, Child = new Border { Padding = new Thickness(0, 18, 0, 0), Child = Graph(d.FrameTimes, w, h, accent, new SolidColorBrush(Color.FromArgb(130, ac.R, ac.G, ac.B))) } });
+        var l = Txt("frametime", Grey, 10.5, FontWeights.SemiBold, Sans); l.Margin = new Thickness(14, 4, 0, 0);
+        var r = Txt(d.FrameMs > 0 ? N(d.FrameMs, "0.0") + " ms" : "—", White, 11.5, FontWeights.Bold, Sans); r.Margin = new Thickness(0, 3, 14, 0); r.HorizontalAlignment = HorizontalAlignment.Right;
+        g.Children.Add(l); g.Children.Add(r);
+        return g;
+    }
+
+    private static TextBlock Txt(string text, Brush color, double size, FontWeight? weight = null, FontFamily? font = null) =>
+        new() { Text = text, Foreground = color, FontSize = size, FontWeight = weight ?? FontWeights.Bold, FontFamily = font ?? Sans };
 
     private static void Add(Grid g, UIElement e, int row, int col, Thickness margin, HorizontalAlignment h)
     {
@@ -502,12 +524,12 @@ public sealed class HudView : Border
     }
 
     /// <summary>Grafica de frametime (ms) con linea discontinua del objetivo de 144 FPS.</summary>
-    private static FrameworkElement Graph(float[] ft, double w, double h, Brush line, Brush? fill)
+    private static FrameworkElement Graph(float[] ft, double w, double h, Brush line, Brush? fill, Brush? target = null)
     {
         var c = new Canvas { Width = w, Height = h, ClipToBounds = true };
         double max = Math.Max(TargetMs * 2.2, ft.Length > 0 ? Math.Min(ft.Max() * 1.1, 60) : 0);
         double Y(double ms) => h - 2 - Math.Min(ms, max) / max * (h - 4);
-        c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = Y(TargetMs), Y2 = Y(TargetMs), Stroke = new SolidColorBrush(Color.FromArgb(64, 255, 255, 255)), StrokeDashArray = [3, 3] });
+        c.Children.Add(new Line { X1 = 0, X2 = w, Y1 = Y(TargetMs), Y2 = Y(TargetMs), Stroke = target ?? White, Opacity = target is null ? 0.25 : 0.4, StrokeDashArray = [3, 3] });
         if (ft.Length > 1)
         {
             var pts = new PointCollection();
@@ -516,13 +538,9 @@ public sealed class HudView : Border
             {
                 var poly = new PointCollection(pts) { new Point(w, h), new Point(0, h) };
                 var col = fb.Color;
-                c.Children.Add(new Polygon
-                {
-                    Points = poly,
-                    Fill = new LinearGradientBrush(col, Color.FromArgb(0, col.R, col.G, col.B), 90),
-                });
+                c.Children.Add(new Polygon { Points = poly, Fill = new LinearGradientBrush(col, Color.FromArgb(0, col.R, col.G, col.B), 90) });
             }
-            c.Children.Add(new Polyline { Points = pts, Stroke = line, StrokeThickness = 1.4, StrokeLineJoin = PenLineJoin.Round });
+            c.Children.Add(new Polyline { Points = pts, Stroke = line, StrokeThickness = 1.6, StrokeLineJoin = PenLineJoin.Miter });
         }
         return c;
     }

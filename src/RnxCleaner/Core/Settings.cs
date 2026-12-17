@@ -40,6 +40,8 @@ public sealed class Settings
     public int HudHotkeyMods { get; set; }
     public int HudHotkeyVk { get; set; }
     public string HudStyle { get; set; } = "a1";
+    /// <summary>Fondo de la vista previa del HUD: un juego, "light" o "dark".</summary>
+    public string HudScene { get; set; } = "cs2";
     public string HudCorner { get; set; } = "tl";
     public double HudX { get; set; } = 40;
     public double HudY { get; set; } = 40;

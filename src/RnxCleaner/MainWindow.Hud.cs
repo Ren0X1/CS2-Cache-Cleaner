@@ -12,7 +12,8 @@ namespace RnxCleaner;
 public partial class MainWindow
 {
     private bool _capturingKey;
-    private bool _hudHooked, _hudNight;
+    private bool _hudHooked;
+    private string _hudSceneShown = "";
     private int _hudDemo;
     private static readonly string[] HudStyleIds = ["a1", "c1", "m", "d", "f", "g"];
 
@@ -43,7 +44,7 @@ public partial class MainWindow
         HudKeyText.SetResourceReference(TextBlock.ForegroundProperty, _capturingKey ? "Accent" : s.HudHotkeyVk == 0 ? "Muted" : "Ink");
         HudKeyClear.IsEnabled = s.HudHotkeyVk != 0;
 
-        RenderHudStyles();
+        Seg(HudStyles, "hudstyle", [.. HudStyleIds.Select(i => (i, T("hud.style." + i)))], s.HudStyle, v => { s.HudStyle = v; SaveHud(); Motion.Pop(HudPreview); });
         Seg(HudSizes, "hudsize", [("0.85", T("hud.size.s")), ("1", T("hud.size.m")), ("1.2", T("hud.size.l"))],
             s.HudScale < 0.95 ? "0.85" : s.HudScale > 1.1 ? "1.2" : "1",
             v => { s.HudScale = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); SaveHud(); });
@@ -51,7 +52,9 @@ public partial class MainWindow
             new[] { 0.4, 0.58, 0.75, 0.9 }.OrderBy(x => Math.Abs(x - s.HudOpacity)).First().ToString(System.Globalization.CultureInfo.InvariantCulture),
             v => { s.HudOpacity = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); SaveHud(); });
 
-        Seg(HudScenes, "hudscene", [("day", T("hud.scene.day")), ("night", T("hud.scene.night"))], _hudNight ? "night" : "day", v => { _hudNight = v == "night"; RenderHudPreview(); });
+        Seg(HudSceneSeg, "hudscene", [.. HudScenes.All.Select(x => (x.Id, x.Name)), ("light", T("hud.scene.day")), ("dark", T("hud.scene.night"))],
+            s.HudScene, v => { s.HudScene = v; s.Save(); _ = ShowHudSceneAsync(); });
+        if (_hudSceneShown != s.HudScene) _ = ShowHudSceneAsync();
 
         // Monitor del HUD (la posicion se conserva dentro de el)
         HudMonitors.Children.Clear();
@@ -75,7 +78,7 @@ public partial class MainWindow
             var rb = new RadioButton { Style = (Style)FindResource("SegItem"), Content = T("hud.pos." + c), IsChecked = s.HudCorner == c, GroupName = "hudpos", Margin = new Thickness(3), Height = 34,
                                        VerticalAlignment = c[0] == 'b' ? VerticalAlignment.Bottom : VerticalAlignment.Top };
             var corner = c;
-            rb.Click += (_, _) => { s.HudCorner = corner; SaveHud(); };
+            rb.Click += (_, _) => HudMoveTo(corner);
             Grid.SetRow(rb, c[0] == 'b' ? 1 : 0);
             Grid.SetColumn(rb, c[1] switch { 'l' => 0, 'c' => 1, _ => 2 });
             HudPositions.Children.Add(rb);
@@ -92,24 +95,35 @@ public partial class MainWindow
         RenderHudPreview();
     }
 
-    /// <summary>Los seis disenos en miniatura, con los colores y las filas que tiene puestos el usuario.</summary>
-    private void RenderHudStyles()
+    // ---- Escenario: una foto de un juego, o un fondo liso claro u oscuro
+    private async Task ShowHudSceneAsync()
     {
-        if (HudStyles.Children.Count == 0)
-            foreach (var id in HudStyleIds)
-            {
-                var card = new RadioButton { Style = (Style)FindResource("HudCard"), GroupName = "hudstyle", Content = new Viewbox { StretchDirection = StretchDirection.DownOnly, Child = new HudView(), IsHitTestVisible = false } };
-                card.Click += (_, _) => { _settings.HudStyle = id; SaveHud(); Motion.Pop(HudPreview); };
-                HudStyles.Children.Add(card);
-            }
-        for (int i = 0; i < HudStyleIds.Length; i++)
-        {
-            var card = (RadioButton)HudStyles.Children[i];
-            card.Tag = T("hud.style." + HudStyleIds[i]);
-            System.Windows.Automation.AutomationProperties.SetName(card, (string)card.Tag);
-            card.IsChecked = _settings.HudStyle == HudStyleIds[i];
-            ((HudView)((Viewbox)card.Content).Child).Render(HudView.Demo(), _settings, HudStyleIds[i]);
-        }
+        var id = _hudSceneShown = _settings.HudScene;
+        if (HudStage.Background is null) HudStage.Background = HudScenes.Plain(true);
+        var b = id is "light" or "dark" ? HudScenes.Plain(id == "dark") : await HudScenes.LoadAsync(id);
+        if (_hudSceneShown != id) return; // mientras tanto se ha elegido otro
+        // Sin conexion queda el fondo oscuro, y se vuelve a intentar al entrar otra vez en la pagina
+        if (b is null) _hudSceneShown = "";
+        HudStage.Background = b ?? HudScenes.Plain(true);
+        Motion.From(HudStage, OpacityProperty, 0.35, 260);
+    }
+
+    /// <summary>Un clic en el escenario lleva el HUD a esa zona, en la vista previa y en la pantalla.</summary>
+    private void HudStage_Click(object s, MouseButtonEventArgs e)
+    {
+        var p = e.GetPosition(HudStage);
+        HudMoveTo((p.Y < HudStage.ActualHeight / 2 ? "t" : "b") + (p.X < HudStage.ActualWidth / 3 ? "l" : p.X < HudStage.ActualWidth * 2 / 3 ? "c" : "r"));
+    }
+
+    private void HudMoveTo(string corner)
+    {
+        if (_settings.HudCorner == corner) return;
+        var from = HudPreview.TranslatePoint(new Point(), HudStage);
+        _settings.HudCorner = corner;
+        SaveHud();
+        HudStage.UpdateLayout();
+        var to = HudPreview.TranslatePoint(new Point(), HudStage);
+        Motion.SlideIn(HudPreview, from.X - to.X, from.Y - to.Y, 420);
     }
 
     private void RenderHudPreview()
@@ -124,7 +138,6 @@ public partial class MainWindow
         }
         HudPreview.VerticalAlignment = c[0] == 'b' ? VerticalAlignment.Bottom : VerticalAlignment.Top;
         HudPreview.HorizontalAlignment = c[1] switch { 'r' => HorizontalAlignment.Right, 'c' => HorizontalAlignment.Center, _ => HorizontalAlignment.Left };
-        HudNight.Visibility = _hudNight ? Visibility.Visible : Visibility.Collapsed;
         HudPreviewNote.Text = App.HudLast is null ? T("hud.preview.demo") : T("hud.preview.live", App.HudLast.Process.Length > 0 ? App.HudLast.Process : "-");
         HudPawnio.Visibility = App.HudRunning && App.HudLast is { CpuTemp: null } && App.HudLast.CpuLoad is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_settings.HudEnabled) HudState.Text = _settings.HudVisible ? T("hud.state.visible") : T("hud.state.hidden");

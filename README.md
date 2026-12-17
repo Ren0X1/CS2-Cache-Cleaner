@@ -329,8 +329,8 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ### v5.7.1 (current)
 - **New update window.** When there is a new version, a small notice lets you open everything that changes before you update: the full list, with new features and fixes apart. The Update button shows the download, and if it fails you can try again.
-- **HUD page**: choose the design from six live miniatures, and see it in the corner you picked over a light or a dark scene, with numbers that move. Size, opacity and rows are right below.
-- **HUD designs**: same look, tidier. Numbers line up between rows and no longer jump when they change, decimals use the same format everywhere, and Esports is easier to read over bright maps.
+- **HUD designs restyled**: square corners, no outlines and the same tall figures as the app. Classic puts the FPS on top, RNX panel and Dials use block meters, Mixed and Line show the FPS on your color, and Esports is easier to read over bright maps. Numbers line up and no longer jump.
+- **HUD preview** over official Steam store pictures of several shooters (CS2, Rust, Call of Duty, Rainbow Six…), or a plain light or dark background. The pictures are downloaded from Steam the first time you see them. The numbers move, and a click on the preview places the HUD there.
 - **Windows → Mods and fixes** is now called **Maintenance**.
 - The list of changes is now also shown when GitHub limits the requests from your connection.
 

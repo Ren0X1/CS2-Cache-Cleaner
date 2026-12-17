@@ -327,6 +327,9 @@ public partial class App : Application
             GateWindow.Demo = true;
             Window aw = sna + 2 < e.Args.Length && e.Args[sna + 2] == "picker"
                 ? new ColorPickerWindow(System.Windows.Media.Color.FromRgb(0xB1, 0x74, 0xF7), _ => { })
+#if DEBUG
+                : sna + 2 < e.Args.Length && e.Args[sna + 2] == "huds" ? new HudBoard()
+#endif
                 : sna + 2 < e.Args.Length && e.Args[sna + 2] == "user" ? new UserWindow()
                 : new ActivationWindow();
             aw.ShowActivated = false; aw.WindowStartupLocation = WindowStartupLocation.Manual; aw.Left = -20000; aw.Top = -20000;
@@ -1261,6 +1264,13 @@ public partial class App : Application
             SnapMode = true;
             Loc.Set(Shared.Language);
             ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
+            if (e.Args.Contains("--huds"))
+            {
+                MainWindow = new HudBoard { Topmost = true };
+                MainWindow.Show(); MainWindow.Activate();
+                Dispatcher.BeginInvoke(async () => { await Task.Delay(1500); MainWindow.Topmost = false; });
+                return;
+            }
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             // Las dos ventanas de primer uso, sin activar ni guardar nada (el codigo que vale es 123456)
             if (e.Args.Contains("--gates")) { GateWindow.Demo = true; new ActivationWindow().ShowDialog(); new UserWindow().ShowDialog(); GateWindow.Demo = false; }
