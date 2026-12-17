@@ -66,13 +66,12 @@ public partial class MainWindow
                     }
                     catch (Exception ex) { ShowToast(ex.Message); }
                 });
-                Btn(T("cm.b.remove"), false, async () =>
+                actions.Children.Add(HoldButton(T("cm.b.remove"), () => Confirm("CMDER", T("cm.un.t"), T("cm.un.x"), T("cm.b.remove"), T("dlg.cancel")), async () =>
                 {
-                    if (!await Confirm("CMDER", T("cm.un.t"), T("cm.un.x"), T("cm.b.remove"), T("dlg.cancel"))) return;
                     try { await Task.Run(Cmder.Uninstall); Logger.Info(T("cm.lg.removed")); ShowToast(T("cm.lg.removed")); }
                     catch (Exception ex) { ShowToast(T("cm.fail", ex.Message)); }
                     await LoadCmderAsync();
-                });
+                }, !_cmBusy));
             }
         }
         sp.Children.Add(actions);
@@ -137,9 +136,5 @@ public partial class MainWindow
     }
 
     // ---- Juegos → CS2: parametros de lanzamiento recomendados
-    private void Cs2LaunchCopy_Click(object s, RoutedEventArgs e)
-    {
-        try { Clipboard.SetText(Cs2LaunchBox.Text); ShowToast(T("cs2.launch.copied")); }
-        catch (Exception ex) { ShowToast(ex.Message); }
-    }
+    private void Cs2LaunchCopy_Click(object s, RoutedEventArgs e) => CopyFrom(s, Cs2LaunchBox.Text, T("cs2.launch.copied"));
 }

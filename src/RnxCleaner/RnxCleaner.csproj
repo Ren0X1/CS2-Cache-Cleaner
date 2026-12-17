@@ -17,7 +17,7 @@
     <ApplicationIcon>Assets\rnx.ico</ApplicationIcon>
 
     <!-- Version unica del programa: la lee tambien el workflow de release -->
-    <Version>5.6.8</Version>
+    <Version>5.7.0</Version>
     <Product>RNX Cache Cleaner Pro</Product>
     <Company>RNX Systems</Company>
     <Copyright>Ren0X1</Copyright>
@@ -62,6 +62,8 @@
     <!-- Secreto TOTP de activacion: no esta en el repo, lo mete el workflow desde un secret -->
     <EmbeddedResource Include="Assets\activation.secret" LogicalName="activation.secret" Condition="Exists('Assets\activation.secret')" />
     <Resource Include="Assets\rnx.ico" />
+    <!-- La misma fuente, para las cifras grandes de la interfaz -->
+    <Resource Include="Assets\fonts\BebasNeue-Regular.ttf" />
   </ItemGroup>
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />

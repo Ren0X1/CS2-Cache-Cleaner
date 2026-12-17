@@ -77,7 +77,7 @@ public partial class MainWindow
         {
             Btn(T(st.Partial ? "sv.b.resume" : "sv.b.install"), true, async () =>
             {
-                if (!st.Partial && !await Confirm(T("sv.title").ToUpper(Culture), T("sv.in.t"), T("sv.in.x", Sv.Folder, (st.FreeBytes >> 30).ToString("N0", Culture)), T("sv.b.install"), T("dlg.cancel"))) return;
+                if (!st.Partial && !await Confirm(T("csv.title").ToUpper(Culture), T("sv.in.t"), T("sv.in.x", Sv.Folder, (st.FreeBytes >> 30).ToString("N0", Culture)), T("sv.b.install"), T("dlg.cancel"))) return;
                 await SvInstall();
             });
         }
@@ -88,7 +88,9 @@ public partial class MainWindow
                 try { await Cs2Server.JoinAsync(Sv, CancellationToken.None); ShowToast(T("sv.joining")); } catch (Exception ex) { ShowToast(ex.Message); }
             });
             Btn(T("sv.b.stop"), false, () => _ = SvDo(T("sv.p.stop"), _ => Cs2Server.StopAsync(Sv), T("sv.s.off")));
-            Btn(T("sv.b.copy"), false, () => { try { Clipboard.SetText(Cs2Server.ConnectCommand(Sv)); ShowToast(Cs2Server.ConnectCommand(Sv)); } catch (Exception ex) { ShowToast(ex.Message); } });
+            var copy = new Button { Style = (Style)FindResource("GhostButton"), Content = T("sv.b.copy"), Margin = new Thickness(0, 0, 8, 8), ToolTip = Cs2Server.ConnectCommand(Sv) };
+            copy.Click += (_, _) => CopyFrom(copy, Cs2Server.ConnectCommand(Sv));
+            actions.Children.Add(copy);
         }
         else
         {
@@ -97,11 +99,9 @@ public partial class MainWindow
             Btn(T("sv.b.update"), false, () => _ = SvInstall());
         }
         if (!busy && !st.Running && (st.Installed || st.Partial))
-            Btn(T("sv.b.delete"), false, async () =>
-            {
-                if (!await Confirm(T("sv.title").ToUpper(Culture), T("sv.del.t"), T("sv.del.x"), T("sv.b.delete"), T("dlg.cancel"), Sv.Folder)) return;
-                await SvDo(T("sv.p.delete"), ct => Cs2Server.DeleteAsync(Sv, ct), T("sv.deleted"));
-            });
+            actions.Children.Add(HoldButton(T("sv.b.delete"),
+                () => Confirm(T("csv.title").ToUpper(Culture), T("sv.del.t"), T("sv.del.x"), T("sv.b.delete"), T("dlg.cancel"), Sv.Folder),
+                () => SvDo(T("sv.p.delete"), ct => Cs2Server.DeleteAsync(Sv, ct), T("sv.deleted"))));
         sp.Children.Add(actions);
 
         if (st.Running && !busy && _svStartKey.Length > 0 && _svStartKey != Sv.RestartKey)
@@ -155,9 +155,9 @@ public partial class MainWindow
         var ct = _svCts.Token;
         _svMsg = what; _svPct = -1; RenderSvTop();
         string end;
-        try { await act(ct); end = done; if (done.Length > 0) Logger.Info(T("sv.title") + ": " + done); }
+        try { await act(ct); end = done; if (done.Length > 0) Logger.Info(T("csv.title") + ": " + done); }
         catch (OperationCanceledException) { end = T("sv.cancelled"); }
-        catch (Exception ex) { end = T("lg.wt.fail", ex.Message); Logger.Error(T("sv.title") + ": " + ex.Message); }
+        catch (Exception ex) { end = T("lg.wt.fail", ex.Message); Logger.Error(T("csv.title") + ": " + ex.Message); }
         _svCts.Dispose(); _svCts = null;
         _svMsg = end;
         await LoadCs2ServerAsync();
@@ -348,7 +348,7 @@ public partial class MainWindow
         bool existing = Directory.Exists(Path.Combine(target, "server"));   // ya hay un servidor ahi: solo se cambia a el
         if (!existing && _svSt is { } st && (st.Installed || st.Partial))
         {
-            if (!await Confirm(T("sv.title").ToUpper(Culture), T("sv.mv.t"), T("sv.mv.x"), T("sv.mv.y"), T("dlg.cancel"), Sv.Folder + "\n→ " + target)) return;
+            if (!await Confirm(T("csv.title").ToUpper(Culture), T("sv.mv.t"), T("sv.mv.x"), T("sv.mv.y"), T("dlg.cancel"), Sv.Folder + "\n→ " + target)) return;
             await SvDo(T("sv.p.move"), ct => Cs2Server.MoveAsync(Sv, target, ct), T("sv.moved"));
         }
         else { Sv.Folder = target; Sv.Save(); await LoadCs2ServerAsync(); }

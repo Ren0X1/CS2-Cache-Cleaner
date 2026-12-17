@@ -48,27 +48,21 @@ public partial class MainWindow : Window
 
         // Idioma y tema antes de dibujar nada
         Loc.Set(_settings.Language);
+        if (Motion.Levels.Contains(_settings.UiMotion)) Motion.Level = _settings.UiMotion;
         InitializeComponent();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
         if (!SnapMode) FitToScreen();
 
         StepsList.ItemsSource = _steps;
-        VersionText.Text = $"v{Updater.Current}";
-        if (Updater.Current.Preview is not null)
-        {
-            PreviewText.Text = VersionText.Text;
-            PreviewText.Visibility = Visibility.Visible;
-            VersionText.Visibility = Visibility.Collapsed;
-        }
         Title = "RNX Cache Cleaner";
         _mode = _settings.LastMode switch { "quick" => RunMode.Quick, "full" => RunMode.Full, _ => RunMode.Todo };
 
-        SysPc.Text = Environment.MachineName;
-        SysSpec.Text = $"{_sys.Windows} · {_sys.GpuName.Replace("NVIDIA GeForce ", "")}";
-        SysSpec.ToolTip = _sys.GpuName;
+        SysSpec.Text = $"{Environment.MachineName} · {_sys.Windows} · {_sys.GpuName.Replace("NVIDIA GeForce ", "")}";
+        SysSpec.ToolTip = SysSpec.Text;
         if (!_sys.IsNvidia) { NvidiaBtn.IsEnabled = false; CustomNvidia.IsEnabled = false; NavNvDriver.Visibility = Visibility.Collapsed; }
         if (!File.Exists(AtlasRunAsTI)) { FixStoreBtn.IsEnabled = false; FixStoreBtn.ToolTip = T("fix.store.notAtlas"); }
 
+        HookNav();
         LoadSettingsIntoUi();
         (_mode switch { RunMode.Quick => ModeQuick, RunMode.Full => ModeFull, _ => ModeTodo }).IsChecked = true;
         RefreshTexts();
@@ -107,6 +101,9 @@ public partial class MainWindow : Window
     {
         LangCode.Text = Lang.ToUpperInvariant() == "ZH" ? "中文" : Lang.ToUpperInvariant();
         RefreshThemeButton();
+        // El canal beta lleva un sello de fecha muy largo: aqui basta con "beta", la version entera esta en el aviso
+        CheckUpdatesBtn.Content = Updater.Current.ToString().Split('-')[0].Insert(0, "v") + (Updater.Current.Preview is null ? "" : " beta");
+        CheckUpdatesBtn.ToolTip = $"v{Updater.Current} · {T("app.updates")}";
         if (!_sys.IsNvidia) NvidiaSub.Text = T("cs2.nv.none");
         else NvidiaSub.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("[cs2.nv.sub]") { Source = Loc.I });
         BuildCustomList();
@@ -129,84 +126,23 @@ public partial class MainWindow : Window
 
     private void RefreshThemeButton()
     {
-        ThemeLabel.Text = T("theme." + ThemeManager.Mode);
+        ThemeBtn.ToolTip = T("look.mode") + ": " + T("theme." + ThemeManager.Mode);
         ThemeIcon.Text = ThemeManager.Mode switch { "light" => "", "dark" => "", _ => "" };
     }
 
     // ===================================================================
     //  Pantalla de inicio
     // ===================================================================
-    private void UpdateHome()
-    {
-        // Disco
-        long free = SystemInfo.FreeBytesC(), total = SystemInfo.TotalBytesC();
-        HomeDiskFree.Text = Sys.FormatBytes(free, 0);
-        HomeDiskTotal.Text = Sys.FormatBytes(total, 0);
-        HomeDiskBar.Value = total > 0 ? (double)(total - free) / total : 0;
-        HomeDiskUsed.Text = T("home.disk.used", Sys.FormatBytes(total - free, 0));
-        HomeDiskHint.Text = T("home.disk.hint");
-
-        // Frase de estado: ultima limpieza + backup
-        _history = History.Load();
-        var last = _history.LastOrDefault(h => !h.Cancelled);
-        var s = last is null ? T("home.sub.none") : T("home.sub.last", Ago(last.When), ModeName(last.Mode), Sys.FormatBytes(Math.Max(0, last.FreedBytes)));
-        HomeSub.Text = s + " · " + (_settings.BackupToDrive ? T("home.sub.backup.on") : T("home.sub.backup.off"));
-
-        // Que hace el modo elegido
-        var names = ModeSteps(_mode);
-        HomeStepsTitle.Text = T("home.steps", T(_mode switch { RunMode.Quick => "mode.quick", RunMode.Full => "mode.full", _ => "mode.todo" }));
-        HomeStepsMeta.Text = T("home.steps.meta", names.Count);
-        HomeSteps.ItemsSource = names.Select(n => StepChip(n.name, n.cs2)).ToList();
-
-        DrawHomeChart();
-    }
-
-    private List<(string name, bool cs2)> ModeSteps(RunMode m)
-    {
-        var plan = RunPlan.For(m, _settings, _sys, true);
-        var list = plan.Cleanup.Select(c => (c.Title, false)).ToList();
-        if (plan.Nvidia) list.Add((T("mod.nvidia"), true));
-        if (plan.Shader) list.Add((T("mod.shader"), true));
-        if (plan.Mouse) list.Add((T("mod.mouse"), true));
-        if (plan.Power) list.Add((T("mod.power"), true));
-        if (plan.Network) list.Add((T("mod.network"), true));
-        if (plan.Oem) list.Add((T("mod.oem"), true));
-        return list;
-    }
-
-    private static FrameworkElement StepChip(string name, bool cs2)
-    {
-        var dot = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Margin = new Thickness(0, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
-        dot.SetResourceReference(Shape.FillProperty, cs2 ? "Ink" : "Accent");
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 4, 12, 4) };
-        sp.Children.Add(dot);
-        sp.Children.Add(new TextBlock { Text = name, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
-        return sp;
-    }
-
     private void Mode_Checked(object s, RoutedEventArgs e)
     {
         if (!IsInitialized) return;
         _mode = s == ModeQuick ? RunMode.Quick : s == ModeFull ? RunMode.Full : RunMode.Todo;
         _settings.LastMode = _mode switch { RunMode.Quick => "quick", RunMode.Full => "full", _ => "todo" };
         _settings.Save();
-        if (HomeSteps is not null) UpdateHome();
+        if (HomeList is not null) UpdateHome();
     }
 
-    private async void CleanNow_Click(object s, RoutedEventArgs e) => await RunAsync(RunPlan.For(_mode, _settings, _sys, true));
     private void GoBackup_Click(object s, RoutedEventArgs e) => NavBackup.IsChecked = true;
-    private void GoCustom_Click(object s, RoutedEventArgs e) => NavCustom.IsChecked = true;
-    private void GoHome_Click(object s, RoutedEventArgs e) => NavHome.IsChecked = true;
-    private void HomeChart_SizeChanged(object s, SizeChangedEventArgs e) => DrawHomeChart();
-
-    private void DrawHomeChart()
-    {
-        if (HomeChart is null) return;
-        var data = _history.Where(h => !h.Cancelled).TakeLast(10).ToList();
-        HomeChartEmpty.Visibility = data.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        HomeFreedMeta.Text = data.Count == 0 ? "" : Sys.FormatBytes(data.Sum(d => Math.Max(0, d.FreedBytes)));
-        DrawBars(HomeChart, data, 10);
-    }
 
     /// <summary>"hace 3 dias", "hace 2 h"... en el idioma actual.</summary>
     private static string Ago(DateTime when)
@@ -291,45 +227,46 @@ public partial class MainWindow : Window
         Close();
     }
 
+    private FrameworkElement PageFor(object nav) => nav switch
+    {
+        RadioButton r when r == NavCustom => PageCustom,
+        RadioButton r when r == NavCs2 => PageCs2,
+        RadioButton r when r == NavBackup => PageBackup,
+        RadioButton r when r == NavServers => PageServers,
+        RadioButton r when r == NavCs2Server => PageCs2Server,
+        RadioButton r when r == NavVideo => PageVideo,
+        RadioButton r when r == NavFonts => PageFonts,
+        RadioButton r when r == NavVibrance => PageVibrance,
+        RadioButton r when r == NavCustomRes => PageCustomRes,
+        RadioButton r when r == NavHud => PageHud,
+        RadioButton r when r == NavNvDriver => PageNvDriver,
+        RadioButton r when r == NavPcDrivers => PagePcDrivers,
+        RadioButton r when r == NavWinMods => PageMods,
+        RadioButton r when r == NavWinTweaks || r == NavWinApps || r == NavWinStartup || r == NavWinTasks => PageWin,
+        RadioButton r when r == NavSettings => PageSettings,
+        RadioButton r when r == NavLook => PageLook,
+        RadioButton r when r == NavWinSpice => PageSpice,
+        RadioButton r when r == NavWinTerm => PageCmder,
+        RadioButton r when r == NavWinRemote => PageRemote,
+        RadioButton r when r == NavDrop => PageDrop,
+        RadioButton r when r == NavP2P => PageP2P,
+        RadioButton r when r == NavSteamAch => PageSteamAch,
+        RadioButton r when r == NavSteamCards => PageSteamCards,
+        RadioButton r when r == NavWalls => PageWalls,
+        RadioButton r when r == NavClock => PageClock,
+        RadioButton r when r == NavLog => PageLog,
+        RadioButton r when r == NavChangelog => PageChangelog,
+        RadioButton r when r == NavHistory => PageHistory,
+        _ => PageHome
+    };
+
     private void Nav_Checked(object sender, RoutedEventArgs e)
     {
-        // Si se entra en una pestana del grupo CS2 (p. ej. desde un boton), el grupo se abre
-        OpenGroupsFor(sender);
+        SyncNav(sender);
         // Durante InitializeComponent "Limpieza" se marca antes de que existan las paginas
         if (!IsLoaded) return;
         if (_running) return;
-        ShowPage(sender switch
-        {
-            RadioButton r when r == NavCustom => PageCustom,
-            RadioButton r when r == NavCs2 => PageCs2,
-            RadioButton r when r == NavBackup => PageBackup,
-            RadioButton r when r == NavServers => PageServers,
-            RadioButton r when r == NavCs2Server => PageCs2Server,
-            RadioButton r when r == NavVideo => PageVideo,
-            RadioButton r when r == NavFonts => PageFonts,
-            RadioButton r when r == NavVibrance => PageVibrance,
-            RadioButton r when r == NavCustomRes => PageCustomRes,
-            RadioButton r when r == NavHud => PageHud,
-            RadioButton r when r == NavNvDriver => PageNvDriver,
-            RadioButton r when r == NavPcDrivers => PagePcDrivers,
-            RadioButton r when r == NavWinMods => PageMods,
-            RadioButton r when r == NavWinTweaks || r == NavWinApps || r == NavWinStartup || r == NavWinTasks => PageWin,
-            RadioButton r when r == NavSettings => PageSettings,
-            RadioButton r when r == NavLook => PageLook,
-            RadioButton r when r == NavWinSpice => PageSpice,
-            RadioButton r when r == NavWinTerm => PageCmder,
-            RadioButton r when r == NavWinRemote => PageRemote,
-            RadioButton r when r == NavDrop => PageDrop,
-            RadioButton r when r == NavP2P => PageP2P,
-            RadioButton r when r == NavSteamAch => PageSteamAch,
-            RadioButton r when r == NavSteamCards => PageSteamCards,
-            RadioButton r when r == NavWalls => PageWalls,
-            RadioButton r when r == NavClock => PageClock,
-            RadioButton r when r == NavLog => PageLog,
-            RadioButton r when r == NavChangelog => PageChangelog,
-            RadioButton r when r == NavHistory => PageHistory,
-            _ => PageHome
-        });
+        ShowPage(PageFor(sender));
         if (sender == NavLog) LogBox.Text = Logger.ReadAll();
         if (sender == NavHistory) RefreshHistory();
         if (sender == NavHome) UpdateHome();
@@ -381,10 +318,10 @@ public partial class MainWindow : Window
     private void ShowPage(FrameworkElement page)
     {
         if (PageHome is null) return;
+        bool was = page.Visibility == Visibility.Visible;
         foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
-        page.Opacity = 0;
-        page.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
+        if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
 
     private void LangBtn_Click(object s, RoutedEventArgs e)
@@ -624,7 +561,7 @@ public partial class MainWindow : Window
     // ===================================================================
     //  Ejecucion
     // ===================================================================
-    private async Task RunAsync(RunPlan plan, bool auto = false)
+    private async Task RunAsync(RunPlan plan, bool auto = false, bool home = false)
     {
         if (_running) return;
 
@@ -659,7 +596,7 @@ public partial class MainWindow : Window
         _runCts = new CancellationTokenSource();
         var ct = _runCts.Token;
 
-        Logger.StartSession(plan.Name);
+        if (!SnapMode) Logger.StartSession(plan.Name);
         Logger.Info(T("lg.start", plan.Name.ToUpper(Culture)));
         if (plan.Key == "nobackup") Logger.Info(T("lg.nobackup"));
 
@@ -671,16 +608,18 @@ public partial class MainWindow : Window
         RunTitle.Text = plan.Name;
         RunOverline.Text = T("run.overline.running");
         RunOverline.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
+        RunBar.BeginAnimation(RangeBase.ValueProperty, null);
         RunBar.Value = 0;
         RunPercent.Text = "0%";
         RunFreed.Text = "-";
         RunState.Text = T("run.state.running");
         RunState.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
         CancelBtn.Visibility = Visibility.Visible;
-        DoneBtn.Visibility = Visibility.Collapsed;
+        // Desde Limpieza se sigue en su pagina; los detalles son opcionales y desde ellos se puede volver
+        DoneBtn.Visibility = home ? Visibility.Visible : Visibility.Collapsed;
         KeepOpenBtn.Visibility = Visibility.Collapsed;
-        Nav.IsEnabled = false;
-        ShowPage(PageRun);
+        Nav.IsEnabled = Tabs.IsEnabled = SearchBtn.IsEnabled = false;
+        if (home) HomeRunStart(); else ShowPage(PageRun);
 
         var sw = Stopwatch.StartNew();
         var clock = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -697,6 +636,7 @@ public partial class MainWindow : Window
             if (ct.IsCancellationRequested) { vm.Status = StepStatus.Skipped; continue; }
 
             vm.Status = StepStatus.Running;
+            HomeStep(vm.Step.Id, vm.Title, vm.Status, freed);
             int idx = i;
             var progress = new Progress<double>(p =>
             {
@@ -738,6 +678,7 @@ public partial class MainWindow : Window
                 case StepStatus.Error: err++; break;
             }
             RunFreed.Text = Sys.FormatBytes(freed);
+            HomeStep(vm.Step.Id, vm.Title, vm.Status, freed);
         }
 
         sw.Stop();
@@ -747,7 +688,7 @@ public partial class MainWindow : Window
         SetOverall(1);
         cancelled |= ct.IsCancellationRequested;
 
-        History.Add(new RunRecord(DateTime.Now, plan.Key, freed, sw.Elapsed.TotalSeconds, ok, warn, err, cancelled));
+        if (!SnapMode) History.Add(new RunRecord(DateTime.Now, plan.Key, freed, sw.Elapsed.TotalSeconds, ok, warn, err, cancelled));
         Logger.Write(err > 0 ? LogLevel.Warn : LogLevel.Ok,
             T("lg.end", plan.Name.ToUpper(Culture), Sys.FormatBytes(freed), sw.Elapsed.ToString(@"mm\:ss"), ok, warn, err));
 
@@ -761,8 +702,9 @@ public partial class MainWindow : Window
 
         CancelBtn.Visibility = Visibility.Collapsed;
         DoneBtn.Visibility = Visibility.Visible;
-        Nav.IsEnabled = true;
+        Nav.IsEnabled = Tabs.IsEnabled = SearchBtn.IsEnabled = true;
         _running = false;
+        HomeRunEnd(freed, cancelled, err);
         _ = RefreshCs2StateAsync();
         _runCts.Dispose();
         _runCts = null;
@@ -806,7 +748,8 @@ public partial class MainWindow : Window
 
     private void SetOverall(double v)
     {
-        RunBar.Value = v;
+        Motion.To(RunBar, RangeBase.ValueProperty, v, 300);
+        HomeProgress(v);
         RunPercent.Text = $"{(int)Math.Round(v * 100)}%";
     }
 
@@ -833,9 +776,9 @@ public partial class MainWindow : Window
     private void Cancel_Click(object s, RoutedEventArgs e)
     {
         _runCts?.Cancel();
-        CancelBtn.IsEnabled = false;
+        CancelBtn.IsEnabled = HomeCancelBtn.IsEnabled = false;
         RunState.Text = T("run.state.cancelling");
-        Dispatcher.BeginInvoke(() => CancelBtn.IsEnabled = true, DispatcherPriority.Background);
+        Dispatcher.BeginInvoke(() => CancelBtn.IsEnabled = HomeCancelBtn.IsEnabled = true, DispatcherPriority.Background);
     }
 
     private void KeepOpen_Click(object s, RoutedEventArgs e)
@@ -847,6 +790,7 @@ public partial class MainWindow : Window
 
     private void Done_Click(object s, RoutedEventArgs e)
     {
+        if (_homeRun || _homeDone) { ShowPage(PageHome); return; }
         NavHome.IsChecked = true;
         ShowPage(PageHome);
         UpdateHome();
@@ -1078,7 +1022,7 @@ public partial class MainWindow : Window
             long? ms; bool has; lock (_pings) has = _pings.TryGetValue(p.Code, out ms);
             AddCell(g, 3, isBlocked || (has && ms is null) ? "-" : has ? $"{ms} ms" : "…", "Ink", HorizontalAlignment.Right);
 
-            var pill = new Border { CornerRadius = new CornerRadius(999), Padding = new Thickness(10, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 0, 0) };
+            var pill = new Border { CornerRadius = new CornerRadius(5), Padding = new Thickness(10, 2, 10, 3), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(20, 0, 0, 0) };
             pill.SetResourceReference(Border.BackgroundProperty, isBlocked ? "Tint" : "PillG");
             var pt = new TextBlock { Text = isBlocked ? T("sv.blocked") : T("sv.allowed"), FontSize = 12, FontWeight = FontWeights.SemiBold };
             pt.SetResourceReference(TextBlock.ForegroundProperty, isBlocked ? "TintInk" : "PillGInk");
@@ -1418,6 +1362,14 @@ public partial class MainWindow : Window
             rb.Click += (_, _) => SetThemeMode(mode);
             SetLooks.Children.Add(rb);
         }
+        SetMotion.Children.Clear();
+        foreach (var m in Motion.Levels)
+        {
+            var rb = new RadioButton { Style = (Style)FindResource("SegItem"), Content = T("look.motion." + m), IsChecked = m == Motion.Level, GroupName = "setmotion" };
+            var level = m;
+            rb.Click += (_, _) => { Motion.Level = _settings.UiMotion = level; _settings.Save(); };
+            SetMotion.Children.Add(rb);
+        }
     }
 
     private async void SetUpdateChannel(bool beta)
@@ -1658,6 +1610,7 @@ public partial class MainWindow : Window
             TimeSpan.FromSeconds(h.Seconds).ToString(@"mm\:ss"),
             h.Cancelled ? T("hist.r.cancelled") : h.Error > 0 ? T("hist.r.errors", h.Error) : h.Warn > 0 ? T("hist.r.warnings", h.Warn) : T("hist.r.ok"),
             ThemeManager.Res(h.Cancelled || h.Warn > 0 ? "Warn" : h.Error > 0 ? "Error" : "Muted"))).ToList();
+        _barsGrow = true;
         DrawHistoryChart();
     }
 
@@ -1670,6 +1623,9 @@ public partial class MainWindow : Window
         HistEmpty.Visibility = data.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         DrawBars(HistChart, data, 30);
     }
+
+    /// <summary>Al entrar en Historial las barras crecen; al cambiar el tamano de la ventana, no.</summary>
+    private bool _barsGrow;
 
     /// <summary>Barras de una serie: espacio liberado por ejecucion; la ultima, en el color de acento.</summary>
     private void DrawBars(Canvas c, List<RunRecord> data, int slots)
@@ -1709,6 +1665,13 @@ public partial class MainWindow : Window
             rect.SetResourceReference(Border.BackgroundProperty, last ? "Accent" : "Bar");
             Canvas.SetLeft(rect, axisW + i * slot + (slot - bw) / 2); Canvas.SetTop(rect, top + h - bh);
             c.Children.Add(rect);
+            if (_barsGrow)
+            {
+                var grow = new ScaleTransform(1, 1);
+                rect.RenderTransformOrigin = new Point(0.5, 1);
+                rect.RenderTransform = grow;
+                Motion.From(grow, ScaleTransform.ScaleYProperty, 0, 420, i * 18, Motion.Spring);
+            }
             var hit = new Border
             {
                 Width = slot, Height = h, Background = Brushes.Transparent,
@@ -1717,6 +1680,8 @@ public partial class MainWindow : Window
             Canvas.SetLeft(hit, axisW + i * slot); Canvas.SetTop(hit, top);
             c.Children.Add(hit);
         }
+
+        _barsGrow = false;
 
         void DateLabel(int i, bool right)
         {
@@ -1771,7 +1736,7 @@ public partial class MainWindow : Window
             UpdateBar.Visibility = Visibility.Collapsed;
             UpdateNowBtn.IsEnabled = UpdateLaterBtn.IsEnabled = true;
             UpdateBanner.Visibility = Visibility.Visible;
-            UpdateBanner.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(250)));
+            Motion.SlideIn(UpdateBanner, 0, -16, 320);
             Logger.Detail(T("lg.upd.available", _update.Tag, Updater.Current));
         }
         catch (Exception ex)
@@ -1820,12 +1785,26 @@ public partial class MainWindow : Window
         if (lang is not null) Loc.Set(lang);
         if (pal is not null || mode is not null) ThemeManager.Apply(pal ?? ThemeManager.Palette, mode ?? ThemeManager.Mode);
         await Task.Delay(1200);
+        if (Environment.GetEnvironmentVariable("RNX_SNAP_SMALL") == "1") { Width = MinWidth; Height = MinHeight; await Task.Delay(600); }
         var rnd = new Random(7);
         List<RunRecord> Demo() => Enumerable.Range(0, 12).Select(i => new RunRecord(DateTime.Now.AddDays(-12 + i).AddHours(-3), new[] { "todo", "quick", "full" }[i % 3],
             (long)(rnd.Next(40, 1800) * 1048576L), rnd.Next(30, 140), 20, i % 5 == 0 ? 1 : 0, 0, false)).ToList();
         switch (page)
         {
-            case "home": _history = Demo(); DrawHomeChart(); break;
+            case "home": for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(500); _history = Demo(); DrawHomeChart(); await Task.Delay(600); break;
+            case "homerun": case "homedone":
+                // Limpieza simulada: solo se pinta la interfaz, no se ejecuta ningun paso
+                for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(500);
+                HomeRunStart();
+                int stop = page == "homedone" ? _homeRows.Count : 4; long sum = 0;
+                foreach (var r in _homeRows.Take(stop).ToList()) { HomeStep(r.Id, "", StepStatus.Running, sum); sum += Math.Max(0, r.Bytes); HomeStep(r.Id, "", StepStatus.Ok, sum); await Task.Delay(30); }
+                if (page == "homedone") { foreach (var x in _homeExtras.Keys.ToList()) HomeStep(x, "", StepStatus.Ok, sum); HomeRunEnd(sum, false, 0); }
+                else { HomeStep(_homeRows[4].Id, "Windows Update", StepStatus.Running, sum); HomeProgress(0.42); }
+                await Task.Delay(900); break;
+            case "navtest": File.WriteAllLines(file + ".txt", await NavTestAsync()); break;
+            case "search": ToggleSearch(); SearchText.Text = "dr"; await Task.Delay(500); break;
+            case "searchempty": ToggleSearch(); await Task.Delay(500); break;
+            case "dialog": _ = Confirm(T("dlg.warn"), T("dlg.cs2.t"), T("dlg.cs2.x"), T("dlg.cs2.yes"), T("dlg.cancel")); ShowToast(T("toast.nothing")); await Task.Delay(400); break;
             case "custom": NavCustom.IsChecked = true; break;
             case "mods": NavWinMods.IsChecked = true; await Task.Delay(2500); break;
             case "p2p": NavP2P.IsChecked = true; await Task.Delay(800); break;
@@ -1926,7 +1905,8 @@ public partial class MainWindow : Window
             case "wallshold": NavWalls.IsChecked = true; await Task.Delay(7000); for (int i = 0; i < 4; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(4000); } PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight / 2); await Task.Delay(40000); break;
             case "wallsscroll": NavWalls.IsChecked = true; await Task.Delay(8000); for (int i = 0; i < 3; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(5000); _wStatus.Text += $"  [{_wGrid.Children.Count}]"; } PageWalls.ScrollToVerticalOffset(0); await Task.Delay(500); break;
             case "wallswh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "wh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(330); await Task.Delay(400); break;
-            case "nav": NavWinGroup.IsChecked = true; NavGroup_Click(NavWinGroup, new RoutedEventArgs()); NavCs2Group.IsChecked = true; NavGroup_Click(NavCs2Group, new RoutedEventArgs()); await Task.Delay(300); break;
+            case "nav": NavCs2.IsChecked = true; NavCs2Group.IsChecked = true; NavGroup_Click(NavCs2Group, new RoutedEventArgs()); await Task.Delay(700); break;
+            case "navdrivers": NavPcDrivers.IsChecked = true; NavDriversGroup.IsChecked = true; NvBadge.Visibility = DiskBadge.Visibility = Visibility.Visible; UpdateGroupBadges(); NavGroup_Click(NavDriversGroup, new RoutedEventArgs()); await Task.Delay(700); break;
             case "servers": NavServers.IsChecked = true; await Task.Delay(6000); break;
             case "backup": NavBackup.IsChecked = true; break;
             case "log": NavLog.IsChecked = true; break;
@@ -1974,7 +1954,8 @@ public partial class MainWindow : Window
         DialogYes.Content = yes;
         DialogNo.Content = no;
         Dialog.Visibility = Visibility.Visible;
-        Dialog.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
+        Motion.From(Dialog, OpacityProperty, 0, 140);
+        Motion.Pop(DialogBox);
         _dialogTcs = new TaskCompletionSource<bool>();
         return _dialogTcs.Task;
     }
@@ -1991,6 +1972,7 @@ public partial class MainWindow : Window
     private void ShowToast(string text)
     {
         ToastText.Text = text;
+        Motion.Rise(Toast, 18, 320);
         var a = new DoubleAnimationUsingKeyFrames();
         a.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(150))));
         a.KeyFrames.Add(new LinearDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(3200))));

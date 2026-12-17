@@ -11,7 +11,7 @@ namespace RnxCleaner.Core;
 /// </summary>
 public static class AppIcon
 {
-    private static readonly Color Back = Color.FromRgb(0x15, 0x18, 0x1D);
+    private static readonly Color Back = Color.FromRgb(0x1A, 0x1A, 0x18);
     private static string _for = "";
     private static System.Drawing.Icon? _tray;
 

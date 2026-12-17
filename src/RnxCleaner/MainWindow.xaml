@@ -14,110 +14,41 @@
         TextOptions.TextFormattingMode="Display">
 
     <WindowChrome.WindowChrome>
-        <WindowChrome CaptionHeight="34" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
+        <WindowChrome CaptionHeight="56" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" UseAeroCaptionButtons="False"/>
     </WindowChrome.WindowChrome>
 
     <Border x:Name="Root" Background="{DynamicResource Frame}">
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="240"/>
+                <ColumnDefinition Width="92"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <!-- ================= BARRA LATERAL ================= -->
-            <Grid Margin="12,14,12,12">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <StackPanel Orientation="Horizontal" Margin="10,2,0,16">
-                    <Path Data="{StaticResource LogoGeometry}" Fill="{DynamicResource Accent}" Stretch="Uniform" Width="26" Height="26" Margin="0,0,10,0"/>
-                    <TextBlock Text="RNX Cache Cleaner" FontWeight="Bold" FontSize="15" VerticalAlignment="Center"/>
-                </StackPanel>
-                <Border Grid.Row="1" Background="{DynamicResource Scope}" CornerRadius="8" Padding="10,8" Margin="4,0,4,16">
-                    <StackPanel>
-                        <TextBlock x:Name="SysPc" Text="PC" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock x:Name="SysSpec" Text="Windows" FontSize="12.5" Foreground="{DynamicResource Muted}" TextTrimming="CharacterEllipsis"/>
-                    </StackPanel>
-                </Border>
-                <ScrollViewer Grid.Row="2" Grid.RowSpan="2" VerticalScrollBarVisibility="Hidden" Focusable="False">
-                <StackPanel x:Name="Nav" Margin="4,0">
-                    <RadioButton x:Name="NavHome" Content="{c:L nav.home}" Tag="&#xE80F;" Style="{StaticResource NavButton}" GroupName="nav" IsChecked="True" Checked="Nav_Checked"/>
-                    <RadioButton x:Name="NavCustom" Content="{c:L nav.custom}" Tag="&#xE9D5;" Style="{StaticResource NavButton}" GroupName="nav" Checked="Nav_Checked" Visibility="Collapsed"/>
-                    <ToggleButton x:Name="NavGamesGroup" Content="{c:L nav.games}" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
-                    <StackPanel x:Name="NavGamesItems" Visibility="Collapsed">
-                        <ToggleButton x:Name="NavCs2Group" Content="CS2" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Margin="16,1,0,1" Click="NavGroup_Click"/>
-                        <StackPanel x:Name="NavCs2Items" Visibility="Collapsed">
-                            <RadioButton x:Name="NavCs2" Content="{c:L nav.sub.modules}" Tag="&#xE74C;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                            <RadioButton x:Name="NavVideo" Content="{c:L nav.sub.video}" Tag="&#xE7F4;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                            <RadioButton x:Name="NavFonts" Content="{c:L nav.sub.fonts}" Tag="&#xE8D2;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                            <RadioButton x:Name="NavCs2Server" Content="{c:L nav.sub.server}" Tag="&#xE968;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                            <RadioButton x:Name="NavServers" Content="{c:L nav.servers}" Tag="&#xE909;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
+            <!-- ================= SECCIONES ================= -->
+            <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                <Path Data="{StaticResource LogoGeometry}" Fill="{DynamicResource Accent}" Stretch="Uniform" Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Hidden" Focusable="False">
+                    <Grid>
+                        <Border x:Name="RailInd" Width="80" Height="62" VerticalAlignment="Top" CornerRadius="6" Background="{DynamicResource Seg}"><Border.RenderTransform><TranslateTransform/></Border.RenderTransform></Border>
+                        <StackPanel x:Name="Nav">
+                            <RadioButton x:Name="RailHome" Content="{c:L nav.home}" Tag="&#xE74D;" Style="{StaticResource RailButton}" GroupName="rail" IsChecked="True" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailGames" Content="{c:L nav.games}" Tag="&#xE7FC;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailDisplay" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailWin" Content="{c:L nav.s.windows}" Tag="&#xE770;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailTools" Content="{c:L nav.s.tools}" Tag="&#xE90F;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailStyle" Content="{c:L nav.s.style}" Tag="&#xE771;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailSettings" Content="{c:L nav.settings}" Tag="&#xE713;" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
                         </StackPanel>
-                        <ToggleButton x:Name="NavSteamGroup" Content="Steam" Tag="&#xE7FC;" Style="{StaticResource NavGroup}" Margin="16,1,0,1" Click="NavGroup_Click"/>
-                        <StackPanel x:Name="NavSteamItems" Visibility="Collapsed">
-                            <RadioButton x:Name="NavSteamAch" Content="{c:L nav.sub.ach}" Tag="&#xE734;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                            <RadioButton x:Name="NavSteamCards" Content="{c:L nav.sub.cards}" Tag="&#xE8B9;" Style="{StaticResource NavButton}" Margin="32,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        </StackPanel>
-                        <RadioButton x:Name="NavP2P" Content="P2P" Tag="&#xE716;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                    <ToggleButton x:Name="NavDisplayGroup" Content="{c:L nav.display}" Tag="&#xE7F4;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
-                    <StackPanel x:Name="NavDisplayItems" Visibility="Collapsed">
-                        <RadioButton x:Name="NavCustomRes" Content="{c:L nav.customres}" Tag="&#xE740;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavVibrance" Content="{c:L nav.vibrance}" Tag="&#xE790;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavHud" Content="HUD" Tag="&#xE9D9;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                    <ToggleButton x:Name="NavWinGroup" Tag="&#xE770;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="Windows"/><Border x:Name="WinGroupBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border><Border x:Name="WinGroupWarn" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></ToggleButton>
-                    <StackPanel x:Name="NavWinItems" Visibility="Collapsed">
-                        <RadioButton x:Name="NavNvDriver" Tag="&#xE896;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.nvdriver}"/><Border x:Name="NvBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
-                        <RadioButton x:Name="NavPcDrivers" Content="{c:L nav.pcdrivers}" Tag="&#xE7F8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.win.mods}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="5" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
-                        <RadioButton x:Name="NavDrop" Content="{c:L nav.drop}" Tag="&#xE8EA;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinSpice" Content="Spicetify" Tag="&#xE8D6;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinTerm" Content="Terminal" Tag="&#xE756;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinRemote" Content="{c:L nav.remote}" Tag="&#xE703;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinTweaks" Content="{c:L nav.win.tweaks}" Tag="&#xE9F5;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinApps" Content="{c:L nav.win.apps}" Tag="&#xE71D;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinStartup" Content="{c:L nav.win.startup}" Tag="&#xE7E8;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWinTasks" Content="{c:L nav.win.tasks}" Tag="&#xE823;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                    <ToggleButton x:Name="NavPersonalGroup" Content="{c:L nav.personal}" Tag="&#xE771;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
-                    <StackPanel x:Name="NavPersonalItems" Visibility="Collapsed">
-                        <RadioButton x:Name="NavLook" Content="{c:L nav.look}" Tag="&#xE706;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavWalls" Content="{c:L nav.walls}" Tag="&#xE91B;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavClock" Content="{c:L nav.clock}" Tag="&#xE823;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                    <ToggleButton x:Name="NavSettingsGroup" Content="{c:L nav.settings}" Tag="&#xE713;" Style="{StaticResource NavGroup}" Click="NavGroup_Click"/>
-                    <StackPanel x:Name="NavSettingsItems" Visibility="Collapsed">
-                        <RadioButton x:Name="NavSettings" Content="{c:L nav.general}" Tag="&#xE713;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavBackup" Content="{c:L nav.backup}" Tag="&#xE753;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavHistory" Content="{c:L nav.history}" Tag="&#xE9D2;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavLog" Content="{c:L nav.log}" Tag="&#xE9F9;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                        <RadioButton x:Name="NavChangelog" Content="{c:L nav.changelog}" Tag="&#xE789;" Style="{StaticResource NavButton}" Margin="16,1,0,1" GroupName="nav" Checked="Nav_Checked"/>
-                    </StackPanel>
-                </StackPanel>
+                    </Grid>
                 </ScrollViewer>
-                <StackPanel Grid.Row="4" Margin="4,0">
-                    <Button x:Name="CheckUpdatesBtn" Style="{StaticResource LinkButton}" Content="{c:L app.updates}" Click="CheckUpdates_Click" Margin="6,0,0,8" HorizontalAlignment="Left"/>
-                    <!-- Las versiones de prueba son largas: van en su propia linea -->
-                    <TextBlock x:Name="PreviewText" Visibility="Collapsed" FontSize="12" Foreground="{DynamicResource Faint}" TextTrimming="CharacterEllipsis" Margin="6,0,0,8"/>
-                    <DockPanel>
-                        <TextBlock x:Name="VersionText" Text="v5.1" FontSize="12" Foreground="{DynamicResource Faint}" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button x:Name="LangBtn" Style="{StaticResource FootButton}" Click="LangBtn_Click" ToolTip="{c:L tip.lang}">
-                                <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE774;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock x:Name="LangCode" Text="EN" VerticalAlignment="Center"/></StackPanel>
-                            </Button>
-                            <Button x:Name="ColorBtn" Style="{StaticResource FootButton}" Click="ColorBtn_Click" ToolTip="{c:L tip.color}">
-                                <Ellipse Width="12" Height="12" Fill="{DynamicResource Accent}"/>
-                            </Button>
-                            <Button x:Name="ThemeBtn" Style="{StaticResource FootButton}" Click="ThemeBtn_Click" ToolTip="{c:L tip.theme}">
-                                <StackPanel Orientation="Horizontal"><TextBlock x:Name="ThemeIcon" Text="&#xE793;" Style="{StaticResource Icon}" Margin="0,0,6,0"/><TextBlock x:Name="ThemeLabel" Text="System" VerticalAlignment="Center"/></StackPanel>
-                            </Button>
-                        </StackPanel>
-                    </DockPanel>
+                <StackPanel Grid.Row="2" Margin="0,6,0,12">
+                    <Button x:Name="CheckUpdatesBtn" Style="{StaticResource LinkButton}" FontSize="11" Content="-" ToolTip="{c:L app.updates}" Click="CheckUpdates_Click" Margin="4,0,4,6" HorizontalAlignment="Center"/>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button x:Name="LangBtn" Style="{StaticResource FootButton}" Padding="0" Width="28" Height="28" Click="LangBtn_Click" ToolTip="{c:L tip.lang}"><TextBlock x:Name="LangCode" Text="EN" FontSize="11.5" HorizontalAlignment="Center"/></Button>
+                        <Button x:Name="ColorBtn" Style="{StaticResource FootButton}" Padding="0" Width="28" Height="28" Click="ColorBtn_Click" ToolTip="{c:L tip.color}"><Ellipse Width="12" Height="12" Fill="{DynamicResource Accent}" HorizontalAlignment="Center"/></Button>
+                        <Button x:Name="ThemeBtn" Style="{StaticResource FootButton}" Padding="0" Width="28" Height="28" Click="ThemeBtn_Click"><TextBlock x:Name="ThemeIcon" Text="&#xE793;" FontSize="13" Style="{StaticResource Icon}" HorizontalAlignment="Center"/></Button>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Menus de idioma y color -->
@@ -133,84 +64,130 @@
                 </Popup>
             </Grid>
 
-            <!-- ================= HOJA ================= -->
-            <Border Grid.Column="1" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14" Margin="0,8,8,8">
-                <Grid>
+            <!-- ================= PAGINAS ================= -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" WindowChrome.IsHitTestVisibleInChrome="True">
+                        <Button x:Name="SearchBtn" Style="{StaticResource GhostButton}" Height="34" Padding="12,0" FontSize="13" FontWeight="Normal" Margin="0,0,10,0" Click="Search_Click">
+                            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,9,0"/><TextBlock Text="{c:L sr.open}" Foreground="{DynamicResource Muted}"/><TextBlock Text="Ctrl+K" Foreground="{DynamicResource Faint}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center"/></StackPanel>
+                        </Button>
+                        <Button Content="&#xE921;" Style="{StaticResource ChromeButton}" Click="Min_Click"/>
+                        <Button x:Name="MaxBtn" Content="&#xE922;" Style="{StaticResource ChromeButton}" Click="Max_Click"/>
+                        <Button Content="&#xE8BB;" Style="{StaticResource CloseButton}" Click="Close_Click"/>
+                    </StackPanel>
+                    <Grid x:Name="Tabs" HorizontalAlignment="Left" Margin="24,0,0,0">
+                        <Grid WindowChrome.IsHitTestVisibleInChrome="True">
+                            <StackPanel x:Name="TabsHome" Orientation="Horizontal">
+                                <RadioButton x:Name="NavHome" Style="{StaticResource TabButton}" GroupName="nav" IsChecked="True" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.home}"/>
+                                <RadioButton x:Name="NavCustom" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.custom}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsGames" Orientation="Horizontal" Visibility="Collapsed">
+                                <ToggleButton x:Name="NavCs2Group" Content="CS2" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <ToggleButton x:Name="NavSteamGroup" Content="Steam" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <RadioButton x:Name="NavP2P" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="P2P"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsDisplay" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="NavHud" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="HUD"/>
+                                <RadioButton x:Name="NavVibrance" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.vibrance}"/>
+                                <RadioButton x:Name="NavCustomRes" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.customres}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsWin" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="NavWinTweaks" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.tweaks}"/>
+                                <RadioButton x:Name="NavWinMods" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.win.mods}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
+                                <ToggleButton x:Name="NavProgramsGroup" Content="{c:L nav.g.programs}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsTools" Orientation="Horizontal" Visibility="Collapsed">
+                                <ToggleButton x:Name="NavDriversGroup" Content="{c:L nav.drivers}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <ToggleButton x:Name="NavLinkGroup" Content="{c:L nav.g.link}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <RadioButton x:Name="NavWinTerm" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Terminal"/>
+                                <RadioButton x:Name="NavWinSpice" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Spicetify"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsStyle" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="NavLook" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.look}"/>
+                                <RadioButton x:Name="NavWalls" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.walls}"/>
+                                <RadioButton x:Name="NavClock" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.clock}"/>
+                            </StackPanel>
+                            <StackPanel x:Name="TabsSettings" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="NavSettings" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.general}"/>
+                                <RadioButton x:Name="NavBackup" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.backup}"/>
+                                <ToggleButton x:Name="NavActivityGroup" Content="{c:L nav.g.activity}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <RadioButton x:Name="NavChangelog" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.changelog}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Rectangle x:Name="TabInd" Height="3" Width="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,11" Fill="{DynamicResource Accent}" IsHitTestVisible="False"><Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform></Rectangle>
+                    </Grid>
+                </DockPanel>
+                <Grid Grid.Row="1">
                     <!-- ======== LIMPIEZA ======== -->
-                    <Grid x:Name="PageHome" Margin="36,34,36,28">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
+                    <Grid x:Name="PageHome" Margin="24,14,26,22">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <DockPanel>
-                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" WindowChrome.IsHitTestVisibleInChrome="True">
-                                <Border Style="{StaticResource SegBox}" Margin="0,0,10,0">
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
+                                <Border x:Name="HomeModes" Style="{StaticResource SegBox}" Height="44" Margin="0,0,12,0" VerticalAlignment="Bottom">
                                     <StackPanel Orientation="Horizontal">
                                         <RadioButton x:Name="ModeQuick" Content="{c:L mode.quick}" Style="{StaticResource SegItem}" GroupName="mode" Checked="Mode_Checked"/>
                                         <RadioButton x:Name="ModeFull" Content="{c:L mode.full}" Style="{StaticResource SegItem}" GroupName="mode" Checked="Mode_Checked"/>
                                         <RadioButton x:Name="ModeTodo" Content="{c:L mode.todo}" Style="{StaticResource SegItem}" GroupName="mode" Checked="Mode_Checked"/>
                                     </StackPanel>
                                 </Border>
-                                <Button Style="{StaticResource GhostButton}" Content="{c:L nav.custom}" Click="GoCustom_Click" Margin="0,0,10,0"/>
-                                <Button x:Name="CleanBtn" Style="{StaticResource PrimaryButton}" Content="{c:L home.clean}" Click="CleanNow_Click"/>
+                                <Button x:Name="HomeDetailBtn" Style="{StaticResource GhostButton}" Height="44" VerticalAlignment="Bottom" Margin="0,0,8,0" Visibility="Collapsed" Content="{c:L home.detail}" Click="HomeDetail_Click"/>
+                                <Button x:Name="HomeCancelBtn" Style="{StaticResource GhostButton}" Height="44" VerticalAlignment="Bottom" Margin="0,0,12,0" Visibility="Collapsed" Content="{c:L run.cancel}" Click="Cancel_Click"/>
+                                <Button x:Name="CleanBtn" Style="{StaticResource PrimaryButton}" Height="52" MinWidth="150" FontSize="16" Padding="26,0" Content="{c:L home.clean}" Click="CleanNow_Click"/>
                             </StackPanel>
                             <StackPanel Margin="0,0,20,0">
-                                <TextBlock Text="{c:L home.title}" Style="{StaticResource H1}"/>
-                                <TextBlock x:Name="HomeSub" Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" Text="..."/>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock x:Name="HomeTotal" Text="0" FontFamily="{StaticResource Figures}" FontSize="80" LineHeight="70" LineStackingStrategy="BlockLineHeight" Margin="0,8,0,-8"/>
+                                    <TextBlock x:Name="HomeUnit" Text="" FontFamily="{StaticResource Figures}" FontSize="36" Margin="10,0,0,-3" VerticalAlignment="Bottom" LineHeight="32" LineStackingStrategy="BlockLineHeight"/>
+                                </StackPanel>
+                                <TextBlock x:Name="HomeSay" Style="{StaticResource Sub}" FontSize="15" Margin="0,8,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="-"/>
                             </StackPanel>
                         </DockPanel>
 
-                        <Grid Grid.Row="1" Margin="0,24,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <DockPanel><TextBlock x:Name="HomeDiskTotal" DockPanel.Dock="Right" Style="{StaticResource Meta}" Text="-"/><TextBlock Text="{c:L home.disk}" Style="{StaticResource H2}"/></DockPanel>
-                                    <TextBlock Margin="0,8,0,0"><Run x:Name="HomeDiskFree" Text="-" FontSize="34" FontWeight="Bold" FontFamily="{StaticResource Display}"/><Run Text=" "/><Run Text="{c:L home.free}" FontSize="15" Foreground="{DynamicResource Muted}"/></TextBlock>
-                                    <ProgressBar x:Name="HomeDiskBar" Maximum="1" Margin="0,12,0,8"/>
-                                    <DockPanel><TextBlock x:Name="HomeDiskHint" DockPanel.Dock="Right" Style="{StaticResource Meta}" FontSize="12" Text=""/><TextBlock x:Name="HomeDiskUsed" Style="{StaticResource Meta}" FontSize="12" Text="-"/></DockPanel>
-                                </StackPanel>
+                        <Grid Grid.Row="1" Margin="0,18,0,16">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="290"/></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource Card}" Padding="8">
+                                <DockPanel>
+                                    <DockPanel DockPanel.Dock="Top" Margin="12,8,12,8"><TextBlock DockPanel.Dock="Right" Style="{StaticResource Meta}" Text="{c:L home.list.hint}"/><TextBlock Text="{c:L home.list}" Style="{StaticResource H2}"/></DockPanel>
+                                    <ScrollViewer x:Name="HomeScroll" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HomeList"/></ScrollViewer>
+                                </DockPanel>
                             </Border>
-                            <Border Grid.Column="2" Style="{StaticResource Card}">
-                                <StackPanel>
-                                    <CheckBox x:Name="HomeBackupToggle" Style="{StaticResource Toggle}" Click="BackupToggle_Click">
-                                        <TextBlock Text="{c:L home.backup}" Style="{StaticResource H2}"/>
-                                    </CheckBox>
-                                    <TextBlock x:Name="HomeBackupStatus" Style="{StaticResource Sub}" Margin="0,10,0,0" Text="-"/>
-                                    <Button Style="{StaticResource LinkButton}" FontSize="13" Content="{c:L home.backupSettings}" Click="GoBackup_Click" HorizontalAlignment="Left" Margin="0,10,0,0"/>
-                                </StackPanel>
+                            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="8">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Top" Margin="12,8,12,8" Text="{c:L home.also}" Style="{StaticResource H2}"/>
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="HomeExtra"/></ScrollViewer>
+                                </DockPanel>
                             </Border>
                         </Grid>
 
-                        <Grid Grid.Row="2" Margin="0,20,0,0">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.3*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Border Style="{StaticResource Card}">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <DockPanel><TextBlock x:Name="HomeStepsMeta" DockPanel.Dock="Right" Style="{StaticResource Meta}" Text="-"/><TextBlock x:Name="HomeStepsTitle" Style="{StaticResource H2}" Text="-"/></DockPanel>
-                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
-                                        <ItemsControl x:Name="HomeSteps">
-                                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2" VerticalAlignment="Top"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                                        </ItemsControl>
-                                    </ScrollViewer>
-                                </Grid>
-                            </Border>
-                            <Border Grid.Column="2" Style="{StaticResource Card}">
-                                <Grid>
-                                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                                    <DockPanel><TextBlock x:Name="HomeFreedMeta" DockPanel.Dock="Right" Style="{StaticResource Meta}" Text=""/><TextBlock Text="{c:L home.freed}" Style="{StaticResource H2}"/></DockPanel>
-                                    <Canvas x:Name="HomeChart" Grid.Row="1" Margin="0,14,0,0" Background="Transparent" SizeChanged="HomeChart_SizeChanged"/>
-                                    <TextBlock x:Name="HomeChartEmpty" Grid.Row="1" Text="{c:L hist.empty}" Style="{StaticResource Sub}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" Visibility="Collapsed"/>
-                                </Grid>
-                            </Border>
-                        </Grid>
+                        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="0">
+                            <Grid MinHeight="112">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <StackPanel Margin="20,14" VerticalAlignment="Center">
+                                    <DockPanel><TextBlock x:Name="HomeDiskFree" DockPanel.Dock="Right" Style="{StaticResource Meta}" Text="-"/><TextBlock Text="{c:L home.disk}" Style="{StaticResource H2}"/></DockPanel>
+                                    <ProgressBar x:Name="HomeDiskBar" Maximum="1" Margin="0,14,0,12" Foreground="{DynamicResource Ink}"/>
+                                    <TextBlock x:Name="SysSpec" Style="{StaticResource Meta}" TextTrimming="CharacterEllipsis" Text="-"/>
+                                </StackPanel>
+                                <Border Grid.Column="1" Width="1" Background="{DynamicResource Line2}"/>
+                                <StackPanel Grid.Column="2" Margin="20,14" VerticalAlignment="Center">
+                                    <CheckBox x:Name="HomeBackupToggle" Style="{StaticResource Toggle}" Click="BackupToggle_Click"><TextBlock Text="{c:L home.backup}" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis"/></CheckBox>
+                                    <TextBlock x:Name="HomeBackupStatus" Style="{StaticResource Sub}" FontSize="12.5" MaxHeight="36" TextTrimming="CharacterEllipsis" Margin="0,8,0,0" Text="-"/>
+                                    <Button Style="{StaticResource LinkButton}" Content="{c:L home.backupSettings}" Click="GoBackup_Click" HorizontalAlignment="Left" Margin="0,6,0,0"/>
+                                </StackPanel>
+                                <Border Grid.Column="3" Width="1" Background="{DynamicResource Line2}"/>
+                                <DockPanel Grid.Column="4" Margin="20,14">
+                                    <DockPanel DockPanel.Dock="Top"><TextBlock x:Name="HomeFreedMeta" DockPanel.Dock="Right" Style="{StaticResource Meta}" Text=""/><TextBlock Text="{c:L home.freed}" Style="{StaticResource H2}" TextTrimming="CharacterEllipsis"/></DockPanel>
+                                    <TextBlock x:Name="HomeLast" DockPanel.Dock="Bottom" Style="{StaticResource Meta}" FontSize="12" TextTrimming="CharacterEllipsis" Text="-"/>
+                                    <UniformGrid x:Name="HomeChart" Rows="1" Height="44" Margin="0,8,0,8"/>
+                                </DockPanel>
+                            </Grid>
+                        </Border>
                     </Grid>
 
                     <!-- ======== PERSONALIZADA ======== -->
-                    <Grid x:Name="PageCustom" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageCustom" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
-                            <Button Style="{StaticResource LinkButton}" Content="{c:L custom.back}" Click="GoHome_Click" HorizontalAlignment="Left" Margin="0,0,0,6"/>
                             <TextBlock Text="{c:L custom.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,16" Text="{c:L custom.sub}"/>
                             <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
@@ -257,7 +234,7 @@
 
                     <!-- ======== MODULOS CS2 ======== -->
                     <ScrollViewer x:Name="PageCs2" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L cs2.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" Text="{c:L cs2.sub}"/>
 
@@ -339,7 +316,7 @@
 
                     <!-- ======== VIDEO CS2 (cs2_video.txt) ======== -->
                     <ScrollViewer x:Name="PageVideo" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
                                     <Border x:Name="VidAccountsBox" Style="{StaticResource SegBox}" Margin="0,0,8,0"><StackPanel x:Name="VidAccounts" Orientation="Horizontal"/></Border>
@@ -378,7 +355,7 @@
                     </ScrollViewer>
 
                     <!-- ======== FUENTES CS2 (Font Manager) ======== -->
-                    <Grid x:Name="PageFonts" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageFonts" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock Text="{c:L font.title}" Style="{StaticResource H1}"/>
@@ -432,7 +409,7 @@
 
                     <!-- ======== CUSTOM RESOLUTION ======== -->
                     <ScrollViewer x:Name="PageCustomRes" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L res.title}" Style="{StaticResource H1}"/>
                             <TextBlock x:Name="ResSub" Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" Text="-"/>
                             <Border x:Name="ResCard" Style="{StaticResource Card}" Margin="0,22,0,0">
@@ -463,7 +440,7 @@
                     </ScrollViewer>
 
                     <!-- ======== COLOR EN JUEGOS (vibrance) ======== -->
-                    <Grid x:Name="PageVibrance" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageVibrance" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock Text="{c:L vib.title}" Style="{StaticResource H1}"/>
@@ -524,7 +501,7 @@
 
                     <!-- ======== HUD DE RENDIMIENTO ======== -->
                     <ScrollViewer x:Name="PageHud" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L hud.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" Text="{c:L hud.sub}"/>
 
@@ -573,7 +550,7 @@
                                         <TextBlock Text="{c:L hud.pos}" Style="{StaticResource H2}"/>
                                         <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.pos.sub}"/>
                                         <TextBlock Text="{c:L hud.monitor}" Style="{StaticResource Meta}" FontSize="12"/>
-                                        <WrapPanel x:Name="HudMonitors" Margin="0,4,0,14"/>
+                                        <Border Style="{StaticResource SegBox}" Height="Auto" HorizontalAlignment="Left" Margin="0,6,0,14"><WrapPanel x:Name="HudMonitors"/></Border>
                                         <CheckBox x:Name="HudUnlock" Style="{StaticResource Toggle}" Click="HudUnlock_Click">
                                             <TextBlock Text="{c:L hud.unlock}" FontWeight="SemiBold" FontSize="14"/>
                                         </CheckBox>
@@ -648,7 +625,7 @@
 
                     <!-- ======== DRIVER NVIDIA ======== -->
                     <ScrollViewer x:Name="PageNvDriver" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L nvd.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" Text="{c:L nvd.sub}"/>
                             <TextBlock x:Name="NvNoGpu" Visibility="Collapsed" Style="{StaticResource Sub}" Margin="0,24,0,0" Text="{c:L nvd.nogpu}"/>
@@ -734,7 +711,7 @@
 
                     <!-- ======== DRIVERS DEL PC ======== -->
                     <ScrollViewer x:Name="PagePcDrivers" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L pcd.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L pcd.sub}"/>
                             <Border Style="{StaticResource Card}" Margin="0,22,0,0">
@@ -752,7 +729,7 @@
 
                     <!-- ======== WINDOWS → MODS Y ARREGLOS ======== -->
                     <ScrollViewer x:Name="PageMods" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L mods.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L mods.sub}"/>
 
@@ -897,7 +874,7 @@
 
                     <!-- ======== WINDOWS (ajustes, apps, inicio, tareas) ======== -->
                     <ScrollViewer x:Name="PageWin" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <DockPanel>
                                 <StackPanel x:Name="WinActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="12,6,0,0"/>
                                 <StackPanel>
@@ -910,7 +887,7 @@
                     </ScrollViewer>
 
                     <!-- ======== SERVIDORES DE VALVE ======== -->
-                    <Grid x:Name="PageServers" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageServers" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,16">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -950,7 +927,7 @@
 
                     <!-- ======== AJUSTES ======== -->
                     <ScrollViewer x:Name="PageSettings" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L set.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" Text="{c:L set.sub}"/>
 
@@ -1019,7 +996,7 @@
 
                     <!-- ======== AJUSTES → NOVEDADES ======== -->
                     <ScrollViewer x:Name="PageChangelog" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L ch.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,18" TextWrapping="Wrap" Text="{c:L ch.sub}"/>
                             <StackPanel x:Name="ChangelogHost"/>
@@ -1028,7 +1005,7 @@
 
                     <!-- ======== WINDOWS → SPICETIFY ======== -->
                     <ScrollViewer x:Name="PageSpice" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="Spotify · Spicetify" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L sp.sub}"/>
                             <StackPanel x:Name="SpiceHost"/>
@@ -1036,7 +1013,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageCmder" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="Terminal · Cmder" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L cm.sub}"/>
                             <StackPanel x:Name="CmderHost"/>
@@ -1044,15 +1021,15 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageCs2Server" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <DockPanel Margin="0,0,0,22">
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                                     <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="SvOpen_Click" Content="{c:L sv.folder.open}"/>
                                     <Button x:Name="SvFolderBtn" Style="{StaticResource GhostButton}" Click="SvFolder_Click" Content="{c:L sv.folder.change}"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,18,0">
-                                    <TextBlock Text="{c:L sv.title}" Style="{StaticResource H1}"/>
-                                    <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L sv.sub}"/>
+                                    <TextBlock Text="{c:L csv.title}" Style="{StaticResource H1}"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L csv.sub}"/>
                                 </StackPanel>
                             </DockPanel>
                             <StackPanel x:Name="SvTop"/>
@@ -1062,7 +1039,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageRemote" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L rd.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L rd.sub}"/>
                             <StackPanel x:Name="RemoteHost"/>
@@ -1071,7 +1048,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageDrop" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="RNX Drop" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L drop.sub}"/>
                             <StackPanel x:Name="DropHost"/>
@@ -1080,7 +1057,7 @@
 
                     <!-- ======== JUEGOS → STEAM ======== -->
                     <ScrollViewer x:Name="PageSteamAch" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L sa.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L sa.sub}"/>
                             <StackPanel x:Name="SteamAchHost"/>
@@ -1089,7 +1066,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageSteamCards" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L ic.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L ic.sub}"/>
                             <StackPanel x:Name="SteamCardsHost"/>
@@ -1098,7 +1075,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageP2P" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <DockPanel Margin="0,0,0,22">
                                 <StackPanel x:Name="P2PActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center"/>
                                 <StackPanel>
@@ -1112,7 +1089,7 @@
 
                     <!-- ======== PERSONALIZACION ======== -->
                     <ScrollViewer x:Name="PageLook" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L look.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L look.sub}"/>
                             <TextBlock Text="{c:L look.app}" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
@@ -1127,13 +1104,15 @@
                                     </CheckBox>
                                     <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
                                     <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}"><StackPanel x:Name="SetLooks" Orientation="Horizontal"/></Border><TextBlock Text="{c:L first.look}" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
+                                    <Border Height="1" Background="{DynamicResource Line2}" Margin="0,14"/>
+                                    <DockPanel><Border DockPanel.Dock="Right" Style="{StaticResource SegBox}" VerticalAlignment="Center"><StackPanel x:Name="SetMotion" Orientation="Horizontal"/></Border><StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L look.motion}" Style="{StaticResource H2}"/><TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L look.motion.sub}"/></StackPanel></DockPanel>
                                 </StackPanel>
                             </Border>
                         </StackPanel>
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageWalls" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L walls.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L walls.sub}"/>
                             <StackPanel x:Name="WallsHost"/>
@@ -1141,7 +1120,7 @@
                     </ScrollViewer>
 
                     <ScrollViewer x:Name="PageClock" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L nav.clock}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L clock.page.sub}"/>
                             <Border Style="{StaticResource Card}">
@@ -1210,7 +1189,7 @@
 
                     <!-- ======== BACKUP ======== -->
                     <ScrollViewer x:Name="PageBackup" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
-                        <StackPanel Margin="36,34,36,28">
+                        <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L bk.title}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" Text="{c:L bk.sub}"/>
                             <Border Style="{StaticResource Card}">
@@ -1257,7 +1236,7 @@
                     </ScrollViewer>
 
                     <!-- ======== HISTORIAL ======== -->
-                    <Grid x:Name="PageHistory" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageHistory" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="220"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,18">
                             <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="{c:L hist.clear}" VerticalAlignment="Bottom" Click="HistoryClear_Click"/>
@@ -1313,7 +1292,7 @@
                     </Grid>
 
                     <!-- ======== REGISTRO ======== -->
-                    <Grid x:Name="PageLog" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageLog" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                         <DockPanel Margin="0,0,0,16">
                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Bottom">
@@ -1329,12 +1308,12 @@
                     </Grid>
 
                     <!-- ======== PROGRESO ======== -->
-                    <Grid x:Name="PageRun" Visibility="Collapsed" Margin="36,34,36,28">
+                    <Grid x:Name="PageRun" Visibility="Collapsed" Margin="24,10,26,24">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                         <StackPanel>
                             <TextBlock x:Name="RunOverline" Text="-" Style="{StaticResource Overline}"/>
                             <DockPanel>
-                                <TextBlock x:Name="RunPercent" DockPanel.Dock="Right" Text="0%" FontSize="30" FontWeight="Bold" FontFamily="{StaticResource Display}" Foreground="{DynamicResource Accent}"/>
+                                <TextBlock x:Name="RunPercent" DockPanel.Dock="Right" Text="0%" FontSize="44" LineHeight="36" LineStackingStrategy="BlockLineHeight" FontFamily="{StaticResource Figures}" Foreground="{DynamicResource Accent}"/>
                                 <TextBlock x:Name="RunTitle" Text="-" Style="{StaticResource H1}"/>
                             </DockPanel>
                             <ProgressBar x:Name="RunBar" Margin="0,12,0,20" Maximum="1"/>
@@ -1408,15 +1387,8 @@
                         </Border>
                     </Grid>
 
-                    <!-- Botones de ventana -->
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,6,0" WindowChrome.IsHitTestVisibleInChrome="True" Panel.ZIndex="20">
-                        <Button Content="&#xE921;" Style="{StaticResource ChromeButton}" Click="Min_Click"/>
-                        <Button x:Name="MaxBtn" Content="&#xE922;" Style="{StaticResource ChromeButton}" Click="Max_Click"/>
-                        <Button Content="&#xE8BB;" Style="{StaticResource CloseButton}" Click="Close_Click"/>
-                    </StackPanel>
-
                     <!-- Aviso de actualizacion -->
-                    <Border x:Name="UpdateBanner" Width="420" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,24,0" Padding="20,16" Visibility="Collapsed" Panel.ZIndex="15"
+                    <Border x:Name="UpdateBanner" Width="420" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,4,24,0" Padding="20,16" Visibility="Collapsed" Panel.ZIndex="15"
                             Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="12">
                         <StackPanel>
                             <TextBlock Text="{c:L upd.label}" Style="{StaticResource Overline}" Foreground="{DynamicResource Accent}" Margin="0,0,0,4"/>
@@ -1439,15 +1411,66 @@
 
                     <!-- Toast -->
                     <Border x:Name="Toast" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,26" Padding="18,10" Panel.ZIndex="16"
-                            Background="{DynamicResource Ink}" CornerRadius="10" Opacity="0" IsHitTestVisible="False">
+                            Background="{DynamicResource Ink}" CornerRadius="6" Opacity="0" IsHitTestVisible="False">
                         <TextBlock x:Name="ToastText" Text="" FontSize="13" Foreground="{DynamicResource Sheet}"/>
                     </Border>
                 </Grid>
-            </Border>
+            </Grid>
+
+            <!-- ======== DESPLEGABLE DE LAS PESTANAS ======== -->
+            <Canvas Grid.ColumnSpan="2" Panel.ZIndex="20">
+                <Border x:Name="NavMenu" Canvas.Top="54" MinWidth="210" Padding="6" CornerRadius="8" Background="{DynamicResource Menu}" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True">
+                    <Border.RenderTransform><TransformGroup><ScaleTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform>
+                    <Border.Effect><DropShadowEffect BlurRadius="28" ShadowDepth="8" Direction="270" Opacity="0.35"/></Border.Effect>
+                    <Grid>
+                        <StackPanel x:Name="NavCs2Items" Visibility="Collapsed">
+                            <RadioButton x:Name="NavCs2" Tag="&#xE74C;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.modules}"/>
+                            <RadioButton x:Name="NavVideo" Tag="&#xE7F4;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.video}"/>
+                            <RadioButton x:Name="NavFonts" Tag="&#xE8D2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.fonts}"/>
+                            <RadioButton x:Name="NavCs2Server" Tag="&#xE968;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.server}"/>
+                            <RadioButton x:Name="NavServers" Tag="&#xE909;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.servers}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NavSteamItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavSteamAch" Tag="&#xE734;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.ach}"/>
+                            <RadioButton x:Name="NavSteamCards" Tag="&#xE8B9;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.cards}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NavProgramsItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavWinApps" Tag="&#xE71D;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.apps}"/>
+                            <RadioButton x:Name="NavWinStartup" Tag="&#xE7E8;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.startup}"/>
+                            <RadioButton x:Name="NavWinTasks" Tag="&#xE823;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.tasks}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NavDriversItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavNvDriver" Tag="&#xE896;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.nvdriver}"/><Border x:Name="NvBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
+                            <RadioButton x:Name="NavPcDrivers" Tag="&#xE7F8;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.pcdrivers}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NavLinkItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavWinRemote" Tag="&#xE703;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.remote}"/>
+                            <RadioButton x:Name="NavDrop" Tag="&#xE8EA;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.drop}"/>
+                        </StackPanel>
+                        <StackPanel x:Name="NavActivityItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavHistory" Tag="&#xE81C;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.history}"/>
+                            <RadioButton x:Name="NavLog" Tag="&#xE9F9;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.log}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Canvas>
+
+            <!-- ======== BUSCADOR ======== -->
+            <Grid x:Name="SearchLayer" Grid.ColumnSpan="2" Background="{DynamicResource Shade}" Visibility="Collapsed" Panel.ZIndex="25" MouseLeftButtonDown="SearchLayer_Down" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Border x:Name="SearchPanel" Width="580" VerticalAlignment="Top" Margin="0,90,0,0" Padding="8" CornerRadius="10" Background="{DynamicResource Menu}" MouseLeftButtonDown="SearchPanel_Down">
+                    <StackPanel>
+                        <Grid>
+                            <TextBox x:Name="SearchText" Height="48" FontSize="16" Padding="6,0" BorderThickness="0" TextChanged="Search_Changed" PreviewKeyDown="Search_KeyDown"/>
+                            <TextBlock x:Name="SearchHint" Text="{c:L sr.hint}" FontSize="16" Foreground="{DynamicResource Faint}" Margin="15,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                        </Grid>
+                        <StackPanel x:Name="SearchList" Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+            </Grid>
 
             <!-- ======== DIALOGO ======== -->
             <Grid x:Name="Dialog" Grid.ColumnSpan="2" Background="{DynamicResource Shade}" Visibility="Collapsed" Panel.ZIndex="30">
-                <Border Width="540" VerticalAlignment="Center" Padding="28,24" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14">
+                <Border x:Name="DialogBox" Width="540" VerticalAlignment="Center" Padding="28,24" WindowChrome.IsHitTestVisibleInChrome="True" Background="{DynamicResource Sheet}" BorderBrush="{DynamicResource Edge}" BorderThickness="1" CornerRadius="14">
                     <StackPanel>
                         <TextBlock x:Name="DialogOverline" Text="-" Style="{StaticResource Overline}" Foreground="{DynamicResource Warn}"/>
                         <TextBlock x:Name="DialogTitle" Text="-" Style="{StaticResource H2}" FontSize="19" TextWrapping="Wrap"/>

@@ -45,7 +45,7 @@ public partial class MainWindow
             sp.Children.Add(new TextBlock { Text = T("rd.yourid"), Style = (Style)FindResource("Overline") });
             var idRow = new DockPanel { Margin = new Thickness(0, 4, 0, 14) };
             var copy = new Button { Style = (Style)FindResource("GhostButton"), Content = T("cs2.launch.copy"), VerticalAlignment = VerticalAlignment.Center };
-            copy.Click += (_, _) => { try { Clipboard.SetText(id.Replace(" ", "")); ShowToast(T("rd.copied")); } catch (Exception ex) { ShowToast(ex.Message); } };
+            copy.Click += (_, _) => CopyFrom(copy, id.Replace(" ", ""), T("rd.copied"));
             DockPanel.SetDock(copy, Dock.Right);
             idRow.Children.Add(copy);
             var idText = new TextBlock { Text = FormatId(id), FontSize = 30, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Consolas"), VerticalAlignment = VerticalAlignment.Center };
@@ -66,11 +66,9 @@ public partial class MainWindow
             Btn(actions, T("rd.b.open"), !st.UpdateAvailable, () => RemoteLaunchAsync(""));
             if (st.ServiceRunning) Btn(actions, T("rd.b.stop"), false, () => RemoteDo(T("rd.p.stopping"), ct => RemoteDesk.SetServiceAsync(false, ct), T("rd.stopped")));
             else Btn(actions, T("rd.b.start"), true, () => RemoteDo(T("rd.p.starting"), ct => RemoteDesk.SetServiceAsync(true, ct), T("rd.started")));
-            Btn(actions, T("rd.b.uninstall"), false, async () =>
-            {
-                if (!await Confirm("RUSTDESK", T("rd.un.t"), T("rd.un.x"), T("rd.b.uninstall"), T("dlg.cancel"))) return;
-                await RemoteDo(T("rd.p.uninstall"), ct => RemoteDesk.UninstallAsync(ct));
-            });
+            actions.Children.Add(HoldButton(T("rd.b.uninstall"),
+                () => Confirm("RUSTDESK", T("rd.un.t"), T("rd.un.x"), T("rd.b.uninstall"), T("dlg.cancel")),
+                () => RemoteDo(T("rd.p.uninstall"), ct => RemoteDesk.UninstallAsync(ct)), !_rdBusy));
         }
         sp.Children.Add(actions);
         if (_rdBusy || _rdProgress.Length > 0)

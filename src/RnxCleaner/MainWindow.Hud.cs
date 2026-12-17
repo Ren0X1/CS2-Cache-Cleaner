@@ -52,7 +52,7 @@ public partial class MainWindow
         for (int i = 0; i < screens.Count; i++)
         {
             var scr = screens[i];
-            var rb = new RadioButton { Style = (Style)FindResource("SegItem"), GroupName = "hudmon", Margin = new Thickness(0, 0, 6, 6),
+            var rb = new RadioButton { Style = (Style)FindResource("SegItem"), GroupName = "hudmon", Height = 32,
                                        IsChecked = scr.DeviceName == current.DeviceName,
                                        Content = T(scr.Primary ? "hud.monitor.primary" : "hud.monitor.n", i + 1, scr.Bounds.Width, scr.Bounds.Height) };
             var dev = scr.Primary ? "" : scr.DeviceName;

@@ -119,6 +119,12 @@ public sealed class Settings
     public string Palette { get; set; } = "ambar";
     public string ThemeMode { get; set; } = "system";
 
+    /// <summary>Animaciones de la interfaz: full, soft u off. No depende del ajuste de Windows.</summary>
+    public string UiMotion { get; set; } = "full";
+
+    /// <summary>Lo que el usuario ha desmarcado en la lista de Limpieza (solo afecta a su boton).</summary>
+    public List<string> HomeSkip { get; set; } = [];
+
     /// <summary>Canal de actualizaciones: false = normal (solo versiones finales), true = beta (tambien las de prueba).</summary>
     public bool UpdateBeta { get; set; }
 
@@ -152,6 +158,8 @@ public sealed class Settings
         public string? Language { get; set; }
         public string? Palette { get; set; }
         public string? ThemeMode { get; set; }
+        public string? UiMotion { get; set; }
+        public List<string>? HomeSkip { get; set; }
         public bool? UpdateBeta { get; set; }
         public string? LastMode { get; set; }
         public bool? BackupToDrive { get; set; }
@@ -204,7 +212,7 @@ public sealed class Settings
 
     public string ExportPortable() => JsonSerializer.Serialize(new Portable
     {
-        Language = Language, Palette = Palette, ThemeMode = ThemeMode, UpdateBeta = UpdateBeta, LastMode = LastMode,
+        Language = Language, Palette = Palette, ThemeMode = ThemeMode, UiMotion = UiMotion, HomeSkip = HomeSkip, UpdateBeta = UpdateBeta, LastMode = LastMode,
         BackupToDrive = BackupToDrive, DriveFolder = DriveFolder, BackupMaxMB = BackupMaxMB,
         BackupExclude = BackupExclude, CustomSelection = CustomSelection, RestorePoint = RestorePoint,
         FontSize = FontSize, VibranceEnabled = VibranceEnabled, VibranceDefault = VibranceDefault,
@@ -224,6 +232,8 @@ public sealed class Settings
         if (p.Language is { } l) Language = l;
         if (p.Palette is { } pa) Palette = pa;
         if (p.ThemeMode is { } tm) ThemeMode = tm;
+        if (p.UiMotion is { } um) UiMotion = um;
+        if (p.HomeSkip is { } hsk) HomeSkip = hsk;
         if (p.UpdateBeta is { } ub) UpdateBeta = ub;
         if (p.LastMode is { } lm) LastMode = lm;
         if (p.BackupToDrive is { } bd) BackupToDrive = bd;

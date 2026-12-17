@@ -1,69 +1,268 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using RnxCleaner.Core;
 
 namespace RnxCleaner;
 
 /// <summary>
-/// Menu lateral en grupos desplegables (acordeon): Juegos (con CS2 dentro), Pantalla, Windows, Personalizacion y Ajustes.
-/// Al abrir un grupo se cierran los demas, salvo el que contiene la pagina abierta.
+/// Navegacion: secciones a la izquierda y, arriba, las pestanas de la seccion. Las paginas que van juntas (CS2, Steam,
+/// Drivers...) cuelgan de una pestana desplegable. El desplegable es parte de la ventana, no un Popup: asi todas las
+/// paginas son un solo grupo de RadioButton y basta con marcar una desde cualquier sitio para ir a ella.
 /// </summary>
 public partial class MainWindow
 {
-    private sealed record NavGroupDef(ToggleButton Toggle, Panel Items, ToggleButton? Parent);
+    private sealed record TabGroup(ToggleButton Toggle, Panel Items);
+    private sealed class Section(RadioButton rail, Panel tabs)
+    {
+        public RadioButton Rail { get; } = rail;
+        public Panel Tabs { get; } = tabs;
+        public List<RadioButton> Pages { get; } = [];
+        public RadioButton? Last { get; set; }
+    }
 
-    private NavGroupDef[]? _groups;
+    private Section[]? _sections;
+    private TabGroup[]? _groups;
+    private Section? _section;
+    private int _navAt;
+    private bool _navSync;
 
-    private NavGroupDef[] Groups => _groups ??=
+    private TabGroup[] Groups => _groups ??=
     [
-        new(NavGamesGroup, NavGamesItems, null),
-        new(NavCs2Group, NavCs2Items, NavGamesGroup),
-        new(NavSteamGroup, NavSteamItems, NavGamesGroup),
-        new(NavDisplayGroup, NavDisplayItems, null),
-        new(NavWinGroup, NavWinItems, null),
-        new(NavPersonalGroup, NavPersonalItems, null),
-        new(NavSettingsGroup, NavSettingsItems, null),
+        new(NavCs2Group, NavCs2Items), new(NavSteamGroup, NavSteamItems), new(NavProgramsGroup, NavProgramsItems),
+        new(NavDriversGroup, NavDriversItems), new(NavLinkGroup, NavLinkItems), new(NavActivityGroup, NavActivityItems),
     ];
+
+    private Section[] Sections
+    {
+        get
+        {
+            if (_sections is not null) return _sections;
+            _sections =
+            [
+                new(RailHome, TabsHome), new(RailGames, TabsGames), new(RailDisplay, TabsDisplay), new(RailWin, TabsWin),
+                new(RailTools, TabsTools), new(RailStyle, TabsStyle), new(RailSettings, TabsSettings),
+            ];
+            foreach (var s in _sections)
+                foreach (UIElement c in s.Tabs.Children)
+                {
+                    if (c is RadioButton r) s.Pages.Add(r);
+                    else if (Groups.FirstOrDefault(g => g.Toggle == c) is { } g) s.Pages.AddRange(g.Items.Children.OfType<RadioButton>());
+                }
+            return _sections;
+        }
+    }
+
+    private IEnumerable<RadioButton> AllPages => Sections.SelectMany(s => s.Pages);
+
+    /// <summary>1 si la pagina nueva esta mas abajo o a la derecha que la anterior, -1 si no: por ahi entra.</summary>
+    private int _navDir = 1;
+
+    /// <summary>Coloca la seccion, las pestanas y el subrayado en la pagina marcada.</summary>
+    private void SyncNav(object sender)
+    {
+        // Durante InitializeComponent "Limpieza" se marca antes de que exista el resto
+        if (sender is not RadioButton page || NavActivityItems is null || TabInd is null) return;
+        if (Sections.FirstOrDefault(s => s.Pages.Contains(page)) is not { } sec) return;
+        int at = AllPages.ToList().IndexOf(page);
+        _navDir = at >= _navAt ? 1 : -1;
+        _navAt = at;
+        sec.Last = page;
+        bool changed = _section != sec;
+        _section = sec;
+        _navSync = true;
+        sec.Rail.IsChecked = true;
+        _navSync = false;
+        foreach (var s in Sections) s.Tabs.Visibility = s == sec ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var g in Groups) g.Toggle.Tag = g.Items.Children.Contains(page) ? "here" : null;
+        CloseNavMenu();
+        MoveIndicators(changed);
+        if (changed && IsLoaded) HopIcon(sec.Rail);
+    }
+
+    private void MoveIndicators(bool newSection)
+    {
+        if (_section is not { Last: { } page } sec || !IsLoaded) return;
+        // Las pestanas acaban de hacerse visibles: hay que esperar a que tengan tamano
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (_section != sec || sec.Last != page) return;
+            FrameworkElement tab = Groups.FirstOrDefault(g => g.Items.Children.Contains(page))?.Toggle ?? (FrameworkElement)page;
+            if (tab.ActualWidth > 0)
+            {
+                Motion.To(TabInd.RenderTransform, TranslateTransform.XProperty, tab.TranslatePoint(new Point(), Tabs).X, 320, Motion.Spring);
+                Motion.To(TabInd, WidthProperty, tab.ActualWidth, 260);
+            }
+            Motion.To(RailInd.RenderTransform, TranslateTransform.YProperty, sec.Rail.TranslatePoint(new Point(), Nav).Y, 340, Motion.Spring);
+        });
+    }
+
+    private static void HopIcon(RadioButton rail)
+    {
+        if (!Motion.On || rail.Template.FindName("icon", rail) is not TextBlock i) return;
+        var t = new TranslateTransform();
+        i.RenderTransform = t;
+        Motion.From(t, TranslateTransform.YProperty, -6, 380, 0, Motion.Spring);
+    }
+
+    private void Rail_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_navSync || NavActivityItems is null || !IsInitialized) return;
+        if (Sections.FirstOrDefault(s => s.Rail == sender) is { } s && (s.Last ?? s.Pages.FirstOrDefault(p => p.Visibility == Visibility.Visible)) is { } p)
+            p.IsChecked = true;
+    }
+
+    /// <summary>Con los detalles de una limpieza terminada en pantalla, pulsar la seccion o la pestana ya marcada vuelve a su pagina.</summary>
+    private void Rail_Click(object sender, RoutedEventArgs e) { if (_section?.Last is { } p && _section.Rail == sender) Nav_Click(p, e); }
+
+    private void Nav_Click(object sender, RoutedEventArgs e)
+    {
+        CloseNavMenu();
+        if (!_running && PageRun.Visibility == Visibility.Visible) Nav_Checked(sender, e);
+    }
 
     private void NavGroup_Click(object s, RoutedEventArgs e)
     {
-        if (s is ToggleButton t && Groups.FirstOrDefault(g => g.Toggle == t) is { } g) SetGroup(g, t.IsChecked == true);
-    }
-
-    private void SetGroup(NavGroupDef g, bool open)
-    {
-        if (open)
+        if (Groups.FirstOrDefault(x => x.Toggle == s) is not { } g) return;
+        if (g.Toggle.IsChecked != true) { CloseNavMenu(); return; }
+        foreach (var o in Groups)
         {
-            // Se abren tambien los grupos de arriba (CS2 esta dentro de Juegos)
-            if (g.Parent is { } p) SetGroup(Groups.First(x => x.Toggle == p), true);
-            // Acordeon: se cierran los grupos del mismo nivel que no tienen la pagina abierta
-            foreach (var o in Groups)
-                if (o != g && o.Parent == g.Parent && o.Toggle.IsChecked == true && !HasCheckedItem(o.Items))
-                { o.Toggle.IsChecked = false; o.Items.Visibility = Visibility.Collapsed; }
+            o.Toggle.IsChecked = o == g;
+            o.Items.Visibility = o == g ? Visibility.Visible : Visibility.Collapsed;
         }
-        g.Toggle.IsChecked = open;
-        g.Items.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
-        UpdateGroupBadges();
+        Canvas.SetLeft(NavMenu, g.Toggle.TranslatePoint(new Point(), Root).X - 18 - Root.Padding.Left);
+        bool was = NavMenu.Visibility == Visibility.Visible;
+        NavMenu.Visibility = Visibility.Visible;
+        if (was || NavMenu.RenderTransform is not TransformGroup t) return;
+        Motion.From(NavMenu, OpacityProperty, 0, 130);
+        Motion.From(t.Children[0], ScaleTransform.ScaleYProperty, 0.9, 260, 0, Motion.Spring);
+        Motion.From(t.Children[1], TranslateTransform.YProperty, -8, 260, 0, Motion.Spring);
+        int n = 0;
+        foreach (UIElement i in g.Items.Children) Motion.SlideIn(i, 0, -6, 200, n++ * 24);
     }
 
-    /// <summary>Al entrar en una pagina (desde el menu o desde un boton) se abre su grupo.</summary>
-    private void OpenGroupsFor(object sender)
+    private void CloseNavMenu()
     {
-        // Durante InitializeComponent "Limpieza" se marca antes de que existan los grupos
-        if (sender is not RadioButton r || NavSettingsItems is null) return;
-        foreach (var g in Groups)
-            if (g.Items.Children.Contains(r)) SetGroup(g, true);
+        if (NavMenu is null || NavMenu.Visibility != Visibility.Visible) return;
+        NavMenu.Visibility = Visibility.Collapsed;
+        foreach (var g in Groups) g.Toggle.IsChecked = false;
     }
 
-    private static bool HasCheckedItem(Panel p) =>
-        p.Children.OfType<FrameworkElement>().Any(c => c is RadioButton { IsChecked: true } || c is Panel sub && HasCheckedItem(sub));
+    /// <summary>Un clic fuera o Escape cierran el desplegable; Ctrl+K abre el buscador.</summary>
+    private void HookNav()
+    {
+        PreviewMouseDown += (_, e) =>
+        {
+            if (NavMenu.Visibility != Visibility.Visible || e.OriginalSource is not DependencyObject d) return;
+            if (!Inside(d, NavMenu) && !Groups.Any(g => Inside(d, g.Toggle))) CloseNavMenu();
+        };
+        Deactivated += (_, _) => CloseNavMenu();
+        SizeChanged += (_, _) => CloseNavMenu();
+        Loaded += (_, _) => { SyncNav(AllPages.First(p => p.IsChecked == true)); };
+        PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Escape && NavMenu.Visibility == Visibility.Visible) { CloseNavMenu(); e.Handled = true; }
+            else if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control) { ToggleSearch(); e.Handled = true; }
+        };
+        IsVisibleChanged += (_, _) => { if (IsVisible && !_homeDone && PageHome.Visibility == Visibility.Visible) _ = MeasureHomeAsync(false); };
+        // Al cambiar de idioma las pestanas cambian de ancho
+        Loc.Changed += () => MoveIndicators(false);
+    }
 
-    /// <summary>Con Windows cerrado, sus avisos (driver NVIDIA nuevo, problema en un disco) se ven en la cabecera.</summary>
+    /// <summary>Boton que borra o desinstala: mantenerlo pulsado un segundo confirma; un clic corto pregunta como siempre.</summary>
+    private Button HoldButton(string text, Func<Task<bool>> ask, Func<Task> run, bool enabled = true)
+    {
+        var b = new Button { Style = (Style)FindResource("GhostButton"), Content = text, Margin = new Thickness(0, 0, 8, 8), IsEnabled = enabled, ToolTip = Loc.T("hold.tip") };
+        Motion.Hold(b, () => _ = run(), async () => { if (await ask()) await run(); });
+        return b;
+    }
+
+    private void CopyFrom(object button, string text, string? done = null)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            if (Motion.On && button is Button { Content: string } b) Motion.Flash(b, Loc.T("copied")); else ShowToast(done ?? Loc.T("copied"));
+        }
+        catch (Exception ex) { ShowToast(ex.Message); }
+    }
+
+    private static bool Inside(DependencyObject? d, DependencyObject parent)
+    {
+        for (; d is not null; d = d is Visual ? VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d == parent) return true;
+        return false;
+    }
+
+    /// <summary>Los avisos (driver NVIDIA nuevo, problema en un disco) se ven tambien en la seccion, como un punto en el icono.</summary>
     private void UpdateGroupBadges()
     {
-        if (WinGroupBadge is null) return;
-        bool closed = NavWinItems.Visibility != Visibility.Visible;
-        WinGroupBadge.Visibility = closed && NvBadge.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
-        WinGroupWarn.Visibility = closed && DiskBadge.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        if (RailTools is null || DiskBadge is null) return;
+        if (NvBadge.Visibility == Visibility.Visible) RailTools.SetResourceReference(BorderBrushProperty, "Accent"); else RailTools.BorderBrush = Brushes.Transparent;
+        if (DiskBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Warn"); else RailWin.BorderBrush = Brushes.Transparent;
+    }
+
+    /// <summary>Prueba de la navegacion y de una limpieza simulada (--snap x.png navtest): los pasos solo esperan, no borran nada.</summary>
+    private async Task<List<string>> NavTestAsync()
+    {
+        var log = new List<string>();
+        void Check(bool ok, string what) => log.Add((ok ? "OK   " : "FALLO ") + what);
+        foreach (var level in Motion.Levels)
+        {
+            Motion.Level = level;
+            foreach (var sec in Sections)
+                foreach (var p in sec.Pages.Where(x => x.Visibility == Visibility.Visible))
+                {
+                    if (level != "full" && p != sec.Pages[0]) continue;
+                    p.IsChecked = true;
+                    await Task.Delay(1300);
+                    var tab = Groups.FirstOrDefault(g => g.Items.Children.Contains(p))?.Toggle ?? (FrameworkElement)p;
+                    double x = TabInd.TranslatePoint(new Point(), Tabs).X, y = RailInd.TranslatePoint(new Point(), Nav).Y;
+                    Check(PageFor(p).IsVisible && sec.Rail.IsChecked == true && sec.Tabs.IsVisible && Math.Abs(x - tab.TranslatePoint(new Point(), Tabs).X) < 1
+                          && Math.Abs(y - sec.Rail.TranslatePoint(new Point(), Nav).Y) < 1 && AllPages.Count(q => q.IsChecked == true) == 1, $"{level} {p.Name} x={x:0} y={y:0}");
+                }
+        }
+        Motion.Level = "full";
+        NavPcDrivers.IsChecked = true; RailHome.IsChecked = true; RailTools.IsChecked = true;
+        Check(NavPcDrivers.IsChecked == true && PagePcDrivers.IsVisible, "la seccion recuerda su ultima pagina");
+        NavDriversGroup.IsChecked = true; NavGroup_Click(NavDriversGroup, new RoutedEventArgs());
+        Check(NavMenu.IsVisible && NavDriversItems.IsVisible && !NavLinkItems.IsVisible, "se abre el desplegable");
+        NavNvDriver.IsChecked = true;
+        Check(!NavMenu.IsVisible && NavDriversGroup.IsChecked == false && Equals(NavDriversGroup.Tag, "here"), "elegir una pagina lo cierra");
+
+        _srAll = BuildSearchIndex(); SearchText.Text = Loc.T("look.motion"); RenderSearch();
+        Check(_srShown.Count > 0 && _srShown[0].Page == NavLook, "buscar animaciones: " + string.Join(", ", _srShown.Select(f => f.Text)));
+        if (_srShown.Count > 0) OpenFound(_srShown[0]);
+        await Task.Delay(900);
+        Check(PageLook.IsVisible && !SearchLayer.IsVisible, "el buscador lleva a su pagina");
+
+        NavHome.IsChecked = true;
+        for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(300);
+        var ids = _homeRows.Take(3).Select(r => r.Id).ToList();
+        var fake = new RunPlan { Key = "quick", Interactive = false, Cleanup = [.. ids.Select(id => new CleanupItem(id, "", "", true, true, false, async ct => await Task.Delay(500, ct)))] };
+        var run = RunAsync(fake, home: true);
+        await Task.Delay(700);
+        Check(_homeRun && !Nav.IsEnabled && !Tabs.IsEnabled && HomeCancelBtn.IsVisible && PageHome.IsVisible, "limpiando en su pagina: " + CleanBtn.Content);
+        HomeDetail_Click(this, new RoutedEventArgs());
+        Check(PageRun.IsVisible && DoneBtn.IsVisible, "ver detalles");
+        Done_Click(this, new RoutedEventArgs());
+        Check(PageHome.IsVisible && _homeRun, "volver sin cortar la limpieza");
+        for (int w = 0; w < 40 && _homeRun; w++) await Task.Delay(100);
+        await Task.Delay(300);
+        Check(_homeDone && Nav.IsEnabled && ids.All(i => Equals(_homeRows.First(r => r.Id == i).Box.Tag, "done")), "fin: " + HomeSay.Text + " / " + CleanBtn.Content);
+        Check(Dialog.IsVisible, "ofrece reiniciar"); CloseDialog(false);
+        await run;
+        CleanNow_Click(this, new RoutedEventArgs());
+        Check(!_homeDone && !_running && HomeDetailBtn.Visibility != Visibility.Visible, "analizar otra vez no limpia");
+        await Task.Delay(1500);
+
+        var skip = _settings.HomeSkip.ToList();
+        run = RunAsync(fake, home: true); await Task.Delay(200); Cancel_Click(this, new RoutedEventArgs()); await run;
+        Check(_homeDone && Nav.IsEnabled && HomeSay.Text == Loc.T("home.done.cancelled"), "cancelar: " + HomeSay.Text);
+        Check(skip.SequenceEqual(_settings.HomeSkip), "no cambia los ajustes");
+        return log;
     }
 }

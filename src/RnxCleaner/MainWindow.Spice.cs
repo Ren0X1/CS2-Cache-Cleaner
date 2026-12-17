@@ -112,11 +112,9 @@ public partial class MainWindow
                 }));
             if (st.State == Spicetify.Patch.Applied)
                 Btn(T("sp.b.restore"), false, () => SpiceDo(T("sp.b.restore"), (p, ct) => { p.Report(T("sp.p.restore")); return Spicetify.RunAsync(ct, "restore"); }));
-            Btn(T("sp.b.uninstall"), false, async () =>
-            {
-                if (!await Confirm("SPICETIFY", T("sp.un.t"), T("sp.un.x"), T("sp.b.uninstall"), T("dlg.cancel"))) return;
-                await SpiceDo(T("sp.b.uninstall"), async (p, ct) => { p.Report(T("sp.p.restore")); await Spicetify.UninstallAsync(ct); return new Unelevated.Result(0, ""); });
-            });
+            actions.Children.Add(HoldButton(T("sp.b.uninstall"),
+                () => Confirm("SPICETIFY", T("sp.un.t"), T("sp.un.x"), T("sp.b.uninstall"), T("dlg.cancel")),
+                () => SpiceDo(T("sp.b.uninstall"), async (p, ct) => { p.Report(T("sp.p.restore")); await Spicetify.UninstallAsync(ct); return new Unelevated.Result(0, ""); }), !_spBusy));
         }
         sp.Children.Add(actions);
         if (_spBusy || _spProgress.Length > 0)

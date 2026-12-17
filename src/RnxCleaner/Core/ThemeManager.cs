@@ -28,19 +28,19 @@ public static class ThemeManager
 
     private static readonly Dictionary<string, string> Light = new()
     {
-        ["Frame"] = "#EEF0F3", ["Sheet"] = "#FFFFFF", ["Edge"] = "#E2E5EA", ["Line"] = "#E5E8ED", ["Line2"] = "#EFF1F4",
-        ["Ink"] = "#14171C", ["Muted"] = "#626973", ["Faint"] = "#8A919B", ["Nav"] = "#454B55", ["Active"] = "#DDE1E8",
-        ["Scope"] = "#E3E6EB", ["Seg"] = "#F1F3F6", ["SegOn"] = "#FFFFFF", ["SegRing"] = "#E0E4EA", ["Track"] = "#ECEEF2",
-        ["Bar"] = "#D3D9E4", ["PillG"] = "#EFF1F4", ["PillGInk"] = "#4A515C", ["Warn"] = "#B4410C", ["Error"] = "#C42B1C",
-        ["Shade"] = "#99070A0D",
+        ["Frame"] = "#F0F0ED", ["Sheet"] = "#FFFFFF", ["Edge"] = "#DEDED9", ["Line"] = "#DEDED9", ["Line2"] = "#E8E8E4",
+        ["Ink"] = "#191917", ["Muted"] = "#5F5E57", ["Faint"] = "#74736B", ["Nav"] = "#5F5E57", ["Active"] = "#E6E6E1",
+        ["Scope"] = "#FFFFFF", ["Seg"] = "#E8E8E4", ["SegOn"] = "#FFFFFF", ["SegRing"] = "#D3D3CD", ["Track"] = "#D9D9D3",
+        ["Bar"] = "#C6C6BF", ["PillG"] = "#E8E8E4", ["PillGInk"] = "#4F4E48", ["Warn"] = "#B4410C", ["Error"] = "#B92F20",
+        ["Cell"] = "#D6D6D0", ["Menu"] = "#FFFFFF", ["Good"] = "#1D7A40", ["Shade"] = "#8C0E0E0C",
     };
     private static readonly Dictionary<string, string> Dark = new()
     {
-        ["Frame"] = "#0D0F13", ["Sheet"] = "#15181D", ["Edge"] = "#23272E", ["Line"] = "#262B33", ["Line2"] = "#20242B",
-        ["Ink"] = "#E8EBF0", ["Muted"] = "#949CA8", ["Faint"] = "#6E7681", ["Nav"] = "#A9B0BA", ["Active"] = "#232831",
-        ["Scope"] = "#1B1F25", ["Seg"] = "#1D2128", ["SegOn"] = "#2B3039", ["SegRing"] = "#343A44", ["Track"] = "#232831",
-        ["Bar"] = "#363D49", ["PillG"] = "#232831", ["PillGInk"] = "#B3BAC4", ["Warn"] = "#FB923C", ["Error"] = "#FF6B5E",
-        ["Shade"] = "#B3000000",
+        ["Frame"] = "#121211", ["Sheet"] = "#1A1A18", ["Edge"] = "#34342F", ["Line"] = "#34342F", ["Line2"] = "#2B2B28",
+        ["Ink"] = "#F3F2EE", ["Muted"] = "#ABA99F", ["Faint"] = "#8D8B82", ["Nav"] = "#ABA99F", ["Active"] = "#262624",
+        ["Scope"] = "#1A1A18", ["Seg"] = "#262624", ["SegOn"] = "#3A3A35", ["SegRing"] = "#3A3A35", ["Track"] = "#34342F",
+        ["Bar"] = "#44443E", ["PillG"] = "#262624", ["PillGInk"] = "#C2C0B7", ["Warn"] = "#FB923C", ["Error"] = "#FF7466",
+        ["Cell"] = "#3A3A35", ["Menu"] = "#20201E", ["Good"] = "#62C584", ["Shade"] = "#B3000000",
     };
 
     public static string Palette { get; private set; } = "ambar";
@@ -60,6 +60,11 @@ public static class ThemeManager
         foreach (var (k, v) in IsDark ? Dark : Light) res[k] = Brush(v);
         var p = TryCustom(Palette, out var cc) ? Derive(cc) : Pal[Palette];
         res["Accent"] = Brush(IsDark ? p[1] : p[0]);
+        // Tono de los cuadros de los botones: sale del acento, tambien con un color personalizado
+        var acc = (Color)ColorConverter.ConvertFromString(IsDark ? p[1] : p[0]);
+        var onAcc = (Color)ColorConverter.ConvertFromString(IsDark ? p[3] : p[2]);
+        // Se aleja del color del texto para que el boton se siga leyendo igual o mejor
+        res["Accent2"] = Brush(Hex(Mix(acc, Lum(onAcc) > 0.5 ? Colors.Black : White, Lum(onAcc) > 0.5 ? 0.18 : 0.32)));
         res["OnAccent"] = Brush(IsDark ? p[3] : p[2]);
         res["Tint"] = Brush(IsDark ? p[6] : p[4]);
         res["TintInk"] = Brush(IsDark ? p[7] : p[5]);
@@ -108,7 +113,7 @@ public static class ThemeManager
 
     public static string Hex(Color c) => $"#{c.R:X2}{c.G:X2}{c.B:X2}";
 
-    private static readonly Color SheetDark = Color.FromRgb(0x15, 0x18, 0x1D), White = Colors.White, InkLight = Color.FromRgb(0x14, 0x17, 0x1C);
+    private static readonly Color SheetDark = Color.FromRgb(0x1A, 0x1A, 0x18), White = Colors.White, InkLight = Color.FromRgb(0x19, 0x19, 0x17);
 
     /// <summary>
     /// Genera la paleta completa a partir de un color, con el mismo formato que las fijas.

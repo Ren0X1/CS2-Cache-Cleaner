@@ -169,7 +169,7 @@ In **Windows → Mods and fixes**:
 
 ### 🕒 Custom taskbar clock
 
-**Personalization → Taskbar clock** replaces the Windows clock with RNX's: two lines with any time/date format and variables for CPU, GPU, temperatures, VRAM, RAM and network speed, templates, font, size, color and bold, with a live preview. Nothing is injected into Windows: the native clock is hidden with its official *Show time and date in the system tray* setting and RNX draws its clock just left of the tray icons. Clicking it opens the Windows calendar; it hides in fullscreen games; and the Windows clock always comes back when the option is turned off or RNX is closed. Inspired by *Taskbar Clock Customization* for Windhawk by m417z (GPL-3.0), implemented independently.
+**Style → Taskbar clock** replaces the Windows clock with RNX's: two lines with any time/date format and variables for CPU, GPU, temperatures, VRAM, RAM and network speed, templates, font, size, color and bold, with a live preview. Nothing is injected into Windows: the native clock is hidden with its official *Show time and date in the system tray* setting and RNX draws its clock just left of the tray icons. Clicking it opens the Windows calendar; it hides in fullscreen games; and the Windows clock always comes back when the option is turned off or RNX is closed. Inspired by *Taskbar Clock Customization* for Windhawk by m417z (GPL-3.0), implemented independently.
 
 ### 🎮 Open NAT for older Call of Duty games
 
@@ -177,7 +177,7 @@ In **Windows → Mods and fixes**:
 
 ### 🔧 PC drivers
 
-**Windows → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Windows → NVIDIA driver**.
+**Tools → Drivers → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Windows → NVIDIA driver**.
 
 ### 🔑 Activation
 
@@ -189,7 +189,7 @@ The **HUD** tab shows an overlay with **FPS, average, 1 % and 0.1 % lows, framet
 
 ### 🟩 NVIDIA driver
 
-The **NVIDIA driver** tab (NVIDIA cards only) updates the graphics driver **without the NVIDIA App**, like NVCleanstall:
+The **NVIDIA driver** tab (Tools → Drivers) (NVIDIA cards only) updates the graphics driver **without the NVIDIA App**, like NVCleanstall:
 
 - Shows your installed version and the latest **Game Ready** or **Studio** drivers from NVIDIA's official service, in a drop-down with date and size. A **New** badge in the menu and a notice in the tab tell you when you're behind (checked at start and every 12 h, only inside the app).
 - **Download and prepare** gets the official installer from nvidia.com and unpacks it; then choose the components (**Recommended**: driver, PhysX, HD Audio, Control Panel, runtimes; **Minimal**: driver only). **Telemetry, the NVIDIA App and installer ads are always removed.**
@@ -327,7 +327,16 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.6.8 (current)
+### v5.7.0 (current)
+- **New design.** Sections on the left with their icon, and the pages of each one as tabs on top. Pages that belong together are grouped in drop-downs: CS2 and Steam in Games, Programs in Windows, Drivers and Connection in Tools, and Activity in Settings. New neutral light and dark themes; your color, including a custom one, is kept.
+- **New Tools section**: Drivers (NVIDIA and PC), Remote desktop, Phone to PC, Terminal and Spicetify.
+- **New Cleanup page**: it measures how much each item takes up and shows the total you can free before you clean. Untick what you want to keep (your choice is remembered for this button; scheduled and command-line cleanups still run their whole mode). While cleaning you see each item being emptied on the same page, with the full details one click away.
+- **Search (Ctrl+K)**: find any page or setting and go straight to it.
+- **Animations** in buttons, switches, selectors, tabs, menus and pages. They don't depend on the Windows animation setting; choose Full, Soft or None in Style → Appearance.
+- Buttons show their progress, copy buttons confirm in place, and buttons that delete or uninstall can be confirmed by holding them for 1 second (a short click still asks first).
+- Fixed: the Valve servers page showed the title and description of the local server.
+
+### v5.6.8
 - **Local CS2 server** (Games → CS2 → Local server): download, start, stop, update, move and delete your own warm-up server. It lives in its own folder, so its mods never touch the CS2 you play online with. Mode, map (Workshop too), bots, difficulty, aim, grenades, weapon, health and ammo per kill, sounds, password, port and extra commands are all set from RNX, and most changes apply without restarting.
 - **Improved bots** for that server, with [CS2-Bot-Improver](https://github.com/ed0ard/CS2-Bot-Improver) (ed0ard, AGPL-3.0). You can switch back to Valve's bots. Also uses Metamod:Source, CounterStrikeSharp, MultiAddonManager and CS2 QuakeSounds, downloaded from their official releases and checked with SHA-256.
 - **Empty folders and 0-byte files** (Windows → Mods and fixes): searches every internal drive, shows the list and deletes only what you confirm. Windows folders are never touched, programs and projects start unselected, and the last deletion can be created again.
