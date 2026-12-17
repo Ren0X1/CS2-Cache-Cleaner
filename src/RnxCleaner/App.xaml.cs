@@ -1267,6 +1267,8 @@ public partial class App : Application
             MainWindow = new MainWindow(null) { SnapMode = true };
             ShutdownMode = ShutdownMode.OnMainWindowClose;
             MainWindow.Show();
+            MainWindow.Topmost = true; MainWindow.Activate();   // que no quede detras de las demas
+            Dispatcher.BeginInvoke(async () => { await Task.Delay(1500); MainWindow.Topmost = false; });
             if (e.Args.Contains("--update")) ((MainWindow)MainWindow).DemoUpdate();
             return;
         }

@@ -137,9 +137,9 @@ Your settings, Google sign-in, history and backups live in `%LOCALAPPDATA%\RNX C
 
 **Everything** (`/todo` and `/nobackup`) runs all of them: shader cache, mouse config, NVIDIA profile, power plan, network and OEM information. **Custom** has a card for each one too.
 
-### 🔧 Repairs (Windows → Mods and fixes, by hand only)
+### 🔧 Repairs (Windows → Maintenance, by hand only)
 
-In **Windows → Mods and fixes → Repairs**. These are never run by Everything:
+In **Windows → Maintenance → Repairs**. These are never run by Everything:
 
 - **Old and faulty devices** — like Driver Booster: removes devices Windows remembers but that are no longer connected (with `pnputil /remove-device`) and restarts connected devices that report an error. **Shows the full list before doing anything.** Drivers are kept, so anything you plug back in reinstalls by itself (it only loses settings saved for that device). System, CPU, firmware and TPM entries are never touched. A restore point is created first if enabled.
 - **Fix Microsoft Store (AtlasOS)** — runs AtlasOS's `fixStoreIssues.cmd` (bundled unchanged) for when the Store or apps won't install or update: it rebuilds the app deployment database and removes Gaming Services. Only enabled on AtlasOS.
@@ -158,11 +158,11 @@ The **CS2 video** tab edits `Steam\userdata\<account>\730\local\cfg\cs2_video.tx
 ### 📈 Performance history and disk health
 
 - **Performance history** (HUD tab) — with the HUD enabled (even hidden), every game session of 1 minute or more is saved with average FPS, 1 % / 0.1 % lows and maximum temperatures. A chart per game (average FPS bars and a 1 % low line) and a table of the latest sessions show whether a new driver or setting made a difference.
-- **Disk health** (Windows → Mods and fixes → Support) — what Windows knows about each disk: health, SSD wear, temperature, power-on hours, uncorrected errors and free space. It's checked automatically once a day; problems are shown inside the app with a badge in the menu, never as Windows notifications.
+- **Disk health** (Windows → Maintenance → Support) — what Windows knows about each disk: health, SSD wear, temperature, power-on hours, uncorrected errors and free space. It's checked automatically once a day; problems are shown inside the app with a badge in the menu, never as Windows notifications.
 
 ### 🧱 Firewall cleanup and PC report
 
-In **Windows → Mods and fixes**:
+In **Windows → Maintenance**:
 
 - **Firewall rule cleanup** — programs and games leave Windows Firewall rules behind when they're uninstalled or moved. **Scan** lists orphaned rules (the program no longer exists) and exact duplicates; you choose which to remove. A full copy of the firewall is exported first and **Restore copy** brings it back exactly. Windows and RNX rules are never touched.
 - **PC report** — builds an anonymous summary (hardware, Windows, drivers, disks, network, RNX settings and recent errors), saves it to the desktop and copies it to the clipboard to paste into Discord. User name, PC name, IP and MAC addresses are removed.
@@ -173,7 +173,7 @@ In **Windows → Mods and fixes**:
 
 ### 🎮 Open NAT for older Call of Duty games
 
-**Windows → Mods and fixes → Online compatibility → Open port** opens port **3074 TCP + UDP** in the Windows Firewall and on the router through UPnP, so older Call of Duty titles such as **Black Ops II (T6)** don't get Strict or Moderate NAT (long searches, empty lobbies, no hosting). It never duplicates firewall rules, re-points the router mapping if your PC's IP changed and shows whether the port is open in the firewall and on the router. If the router has UPnP disabled, only the firewall is configured and the card tells you. **Close port** removes only RNX's rules and mappings.
+**Windows → Maintenance → Online compatibility → Open port** opens port **3074 TCP + UDP** in the Windows Firewall and on the router through UPnP, so older Call of Duty titles such as **Black Ops II (T6)** don't get Strict or Moderate NAT (long searches, empty lobbies, no hosting). It never duplicates firewall rules, re-points the router mapping if your PC's IP changed and shows whether the port is open in the firewall and on the router. If the router has UPnP disabled, only the firewall is configured and the card tells you. **Close port** removes only RNX's rules and mappings.
 
 ### 🔧 PC drivers
 
@@ -331,6 +331,7 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 - **New update window.** When there is a new version, a small notice lets you open everything that changes before you update: the full list, with new features and fixes apart. The Update button shows the download, and if it fails you can try again.
 - **HUD page**: choose the design from six live miniatures, and see it in the corner you picked over a light or a dark scene, with numbers that move. Size, opacity and rows are right below.
 - **HUD designs**: same look, tidier. Numbers line up between rows and no longer jump when they change, decimals use the same format everywhere, and Esports is easier to read over bright maps.
+- **Windows → Mods and fixes** is now called **Maintenance**.
 - The list of changes is now also shown when GitHub limits the requests from your connection.
 
 ### v5.7.0
