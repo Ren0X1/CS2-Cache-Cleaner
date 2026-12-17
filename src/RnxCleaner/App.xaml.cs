@@ -322,8 +322,9 @@ public partial class App : Application
         {
             SnapMode = true;
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
-            Loc.Set(Shared.Language);
-            ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
+            Loc.Set(sna + 3 < e.Args.Length ? e.Args[sna + 3] : Shared.Language);
+            ThemeManager.Apply(Shared.Palette, sna + 4 < e.Args.Length ? e.Args[sna + 4] : Shared.ThemeMode);
+            GateWindow.Demo = true;
             Window aw = sna + 2 < e.Args.Length && e.Args[sna + 2] == "picker"
                 ? new ColorPickerWindow(System.Windows.Media.Color.FromRgb(0xB1, 0x74, 0xF7), _ => { })
                 : sna + 2 < e.Args.Length && e.Args[sna + 2] == "user" ? new UserWindow()
@@ -332,7 +333,21 @@ public partial class App : Application
             aw.Show();
             Dispatcher.BeginInvoke(async () =>
             {
-                await Task.Delay(800);
+                if (sna + 6 < e.Args.Length)
+                {
+                    await Task.Delay(600);
+                    static System.Windows.Controls.TextBox? Find(DependencyObject o)
+                    {
+                        for (int i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(o); i++)
+                        {
+                            var c = System.Windows.Media.VisualTreeHelper.GetChild(o, i);
+                            if ((c as System.Windows.Controls.TextBox ?? Find(c)) is { } t) return t;
+                        }
+                        return null;
+                    }
+                    foreach (var part in e.Args[sna + 6].Split(',')) { Find(aw)!.Text = part; await Task.Delay(400); }
+                }
+                await Task.Delay(sna + 5 < e.Args.Length ? int.Parse(e.Args[sna + 5]) : 3000);
                 var root = (FrameworkElement)aw.Content;
                 var bmp = new System.Windows.Media.Imaging.RenderTargetBitmap((int)root.ActualWidth, (int)root.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
                 var dv = new System.Windows.Media.DrawingVisual();
@@ -1244,7 +1259,13 @@ public partial class App : Application
         if (e.Args.Contains("--preview"))
         {
             SnapMode = true;
+            Loc.Set(Shared.Language);
+            ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            // Las dos ventanas de primer uso, sin activar ni guardar nada (el codigo que vale es 123456)
+            if (e.Args.Contains("--gates")) { GateWindow.Demo = true; new ActivationWindow().ShowDialog(); new UserWindow().ShowDialog(); GateWindow.Demo = false; }
             MainWindow = new MainWindow(null) { SnapMode = true };
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
             MainWindow.Show();
             return;
         }

@@ -10,7 +10,7 @@ using RnxCleaner.Core;
 namespace RnxCleaner;
 
 /// <summary>
-/// El HUD dibujado: estilos "a1" (clasico tipo RivaTuner), "c1" (panel RNX) y "m" (mezcla).
+/// El HUD dibujado: estilos "a1" (clasico tipo RivaTuner), "c1" (panel RNX), "m" (mezcla), "d" (linea), "f" (esports) y "g" (esferas).
 /// Lo usan la ventana superpuesta y la vista previa de la pestana HUD.
 /// </summary>
 public sealed class HudView : Border
@@ -89,6 +89,7 @@ public sealed class HudView : Border
             "m" => RenderM(d, s, accent),
             "d" => RenderD(d, s, accent),
             "f" => RenderF(d, s, accent),
+            "g" => RenderG(d, s, accent),
             _ => RenderA1(d, s, accent),
         };
     }
@@ -356,6 +357,119 @@ public sealed class HudView : Border
             root.Children.Add(line);
         }
         return root;
+    }
+
+    // ------------------------------------------------------------------
+    //  G · Esferas: FPS grande, barras de frametime y una esfera por componente
+    // ------------------------------------------------------------------
+    private UIElement RenderG(HudData d, Settings s, Brush accent)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Box(s.HudOpacity, B("#1FFFFFFF"), 8, new Thickness(16, 12, 16, 14));
+        Background = new SolidColorBrush(Color.FromArgb((byte)(Math.Clamp(s.HudOpacity + 0.1, 0, 1) * 255), 18, 18, 17));
+
+        var dials = new List<UIElement>();
+        if (s.HudCpu) dials.Add(Dial("CPU", d.CpuLoad, Blue, d.CpuTemp is null ? N(d.CpuLoad) : N(d.CpuTemp) + "°", d.CpuTemp is null ? White : Temp(d.CpuTemp), d.CpuTemp is null ? "%" : N(d.CpuLoad) + "%"));
+        if (s.HudGpu)
+        {
+            dials.Add(Dial("GPU", d.GpuLoad, Green, d.GpuTemp is null ? N(d.GpuLoad) : N(d.GpuTemp) + "°", d.GpuTemp is null ? White : Temp(d.GpuTemp), d.GpuTemp is null ? "%" : N(d.GpuLoad) + "%"));
+            if (d.VramUsedMb is { } vr) dials.Add(Dial("VRAM", d.VramTotalMb is > 0 ? vr / d.VramTotalMb * 100 : 0, Green, (vr / 1024).ToString("0.0", inv), White, "GB"));
+        }
+        if (s.HudRam) dials.Add(Dial("RAM", d.RamTotalMb > 0 ? d.RamUsedMb / d.RamTotalMb * 100 : 0, Blue, d.RamUsedMb is { } ru ? (ru / 1024).ToString("0.0", inv) : "—", White, "GB"));
+        double width = Math.Max(236, dials.Count * 64 - 10);
+
+        var root = new StackPanel { Width = s.HudFps || s.HudGraph ? width : double.NaN };
+        if (s.HudFps)
+        {
+            var top = new DockPanel();
+            var ms = new TextBlock { FontFamily = Sans, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(0, 0, 0, 7) };
+            ms.Inlines.Add(new Run(d.FrameMs > 0 ? d.FrameMs.ToString("0.0", inv) : "—") { FontSize = 15, FontWeight = FontWeights.Bold, Foreground = White });
+            ms.Inlines.Add(new Run(" ms") { FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Unit });
+            DockPanel.SetDock(ms, Dock.Right);
+            top.Children.Add(ms);
+            var big = new TextBlock { FontFamily = Sans, LineHeight = 46, LineStackingStrategy = LineStackingStrategy.BlockLineHeight };
+            big.Inlines.Add(new Run(N(d.Fps)) { FontSize = 46, FontWeight = FontWeights.Bold, Foreground = accent });
+            big.Inlines.Add(new Run(" FPS") { FontSize = 13, FontWeight = FontWeights.Bold, Foreground = Unit });
+            top.Children.Add(big);
+            root.Children.Add(top);
+        }
+        if (s.HudGraph) root.Children.Add(Bars(d.FrameTimes, width, 26, accent));
+        if (s.HudFps)
+        {
+            var lows = new Grid { Margin = new Thickness(0, 8, 0, 0) };
+            int c = 0;
+            foreach (var (k, v) in new[] { ("AVG", d.AvgFps), ("1%", d.Low1), ("0.1%", d.Low01) })
+            {
+                lows.ColumnDefinitions.Add(new ColumnDefinition());
+                var t = new TextBlock { FontFamily = Sans, FontSize = 12 };
+                t.Inlines.Add(new Run(k + " ") { Foreground = Grey, FontWeight = FontWeights.SemiBold });
+                t.Inlines.Add(new Run(N(v)) { Foreground = White, FontWeight = FontWeights.Bold });
+                Add(lows, t, 0, c, new Thickness(0), c == 0 ? HorizontalAlignment.Left : c == 1 ? HorizontalAlignment.Center : HorizontalAlignment.Right);
+                c++;
+            }
+            root.Children.Add(lows);
+        }
+        if (dials.Count > 0)
+        {
+            var g = new Grid { Margin = new Thickness(0, root.Children.Count > 0 ? 12 : 0, 0, 0) };
+            for (int i = 0; i < dials.Count; i++)
+            {
+                // Repartidas a lo ancho, con la primera y la ultima pegadas a los bordes
+                if (i > 0) g.ColumnDefinitions.Add(new ColumnDefinition { MinWidth = 10 });
+                g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                Grid.SetColumn(dials[i], i * 2);
+                g.Children.Add(dials[i]);
+            }
+            root.Children.Add(g);
+        }
+        if (root.Children.Count == 0) root.Children.Add(Txt("RNX HUD", Grey, 13));
+        return root;
+    }
+
+    /// <summary>Esfera abierta por abajo: el arco es la carga (0-100) y dentro va el dato principal.</summary>
+    private static UIElement Dial(string label, float? pct, Brush color, string main, Brush mainC, string sub)
+    {
+        const double size = 54, r = 24, sweep = 270;
+        Path Arc(double deg, Brush b)
+        {
+            Point P(double a) { a = (a + 135) * Math.PI / 180; return new Point(size / 2 + r * Math.Cos(a), size / 2 + r * Math.Sin(a)); }
+            var geo = new StreamGeometry();
+            using (var c = geo.Open()) { c.BeginFigure(P(0), false, false); c.ArcTo(P(deg), new Size(r, r), 0, deg > 180, SweepDirection.Clockwise, true, false); }
+            geo.Freeze();
+            return new Path { Data = geo, Stroke = b, StrokeThickness = 5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+        }
+        var g = new Grid { Width = size, Height = size + 8 };
+        var canvas = new Canvas { Width = size, Height = size, VerticalAlignment = VerticalAlignment.Top };
+        canvas.Children.Add(Arc(sweep, B("#26FFFFFF")));
+        double part = Math.Clamp((pct ?? 0) / 100.0, 0, 1) * sweep;
+        if (part >= 1) canvas.Children.Add(Arc(part, color));
+        g.Children.Add(canvas);
+        var mid = new StackPanel { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 12, 0, 0) };
+        var m = Txt(main, mainC, 15, FontWeights.Bold, Sans); m.HorizontalAlignment = HorizontalAlignment.Center; mid.Children.Add(m);
+        var u = Txt(sub, Unit, 10, FontWeights.SemiBold, Sans); u.HorizontalAlignment = HorizontalAlignment.Center; u.Margin = new Thickness(0, -2, 0, 0); mid.Children.Add(u);
+        g.Children.Add(mid);
+        var l = Txt(label, color, 11, FontWeights.Bold, Sans); l.HorizontalAlignment = HorizontalAlignment.Center; l.VerticalAlignment = VerticalAlignment.Bottom;
+        g.Children.Add(l);
+        return g;
+    }
+
+    /// <summary>Frametime en barras: cada una es el peor fotograma de su tramo; los tirones salen en rojo (el color de temperatura critica).</summary>
+    private static UIElement Bars(float[] ft, double w, double h, Brush color)
+    {
+        const double step = 5, bar = 3;
+        var c = new Canvas { Width = w, Height = h, Margin = new Thickness(0, 6, 0, 0) };
+        if (ft.Length == 0) return c;
+        int n = (int)((w + step - bar) / step);
+        double avg = ft.Average(), top = Math.Max(avg * 2.5, 1);
+        for (int i = 0; i < n; i++)
+        {
+            int a = i * ft.Length / n, b = Math.Max(a + 1, (i + 1) * ft.Length / n);
+            double worst = ft.Skip(a).Take(b - a).Max(), y = Math.Max(2, Math.Min(worst / top, 1) * h);
+            var x = new Rectangle { Width = bar, Height = y, RadiusX = 1, RadiusY = 1, Fill = worst > avg * 1.8 ? Hot : color };
+            Canvas.SetLeft(x, i * step); Canvas.SetTop(x, h - y);
+            c.Children.Add(x);
+        }
+        return c;
     }
 
     // ------------------------------------------------------------------

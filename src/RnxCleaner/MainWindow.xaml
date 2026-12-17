@@ -520,7 +520,7 @@
                             </Border>
 
                             <Grid Margin="0,14,0,0">
-                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
                                         <TextBlock Text="{c:L hud.key}" Style="{StaticResource H2}"/>
@@ -534,7 +534,7 @@
                                         </DockPanel>
                                     </StackPanel>
                                 </Border>
-                                <Border Grid.Column="2" Style="{StaticResource Card}">
+                                <Border Grid.Row="1" Margin="0,14,0,0" Style="{StaticResource Card}">
                                     <StackPanel>
                                         <TextBlock Text="{c:L hud.style}" Style="{StaticResource H2}"/>
                                         <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" Text="{c:L hud.style.sub}"/>

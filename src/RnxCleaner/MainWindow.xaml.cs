@@ -1870,7 +1870,7 @@ public partial class MainWindow : Window
             case "wapps": NavWinApps.IsChecked = true; await Task.Delay(9000); break;
             case "wstartup": NavWinStartup.IsChecked = true; await Task.Delay(2000); break;
             case "wtasks": NavWinTasks.IsChecked = true; await Task.Delay(3000); break;
-            case "hud-a1": case "hud-c1": case "hud-m": case "hud-d": case "hud-f": _settings.HudStyle = page[4..]; if (page == "hud-f") _settings.HudCorner = "tl"; NavHud.IsChecked = true; await Task.Delay(400);
+            case "hud-a1": case "hud-c1": case "hud-m": case "hud-d": case "hud-f": case "hud-g": _settings.HudStyle = page[4..]; if (page == "hud-f") _settings.HudCorner = "tl"; NavHud.IsChecked = true; await Task.Delay(400);
                 PageHud.ScrollToVerticalOffset(HudPreview.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 380); await Task.Delay(300); break;
             case "hud-colors": _settings.HudColors = new() { ["cpu"] = "#FF66CC", ["val"] = "#00FFAA" }; NavHud.IsChecked = true; await Task.Delay(400);
                 PageHud.ScrollToVerticalOffset(HudExtraHost.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 330); await Task.Delay(300); break;

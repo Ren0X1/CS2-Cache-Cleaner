@@ -185,7 +185,7 @@ The first time RNX opens on a PC it asks for a **6-digit activation code** (cont
 
 ### 📊 Performance HUD
 
-The **HUD** tab shows an overlay with **FPS, average, 1 % and 0.1 % lows, frametime graph, CPU, GPU and RAM** (load, clocks, temperatures, VRAM). It's a separate window — **nothing is injected into the game**, so it's anti-cheat safe. Three designs (Classic, RNX panel, Mixed), six positions or a free position (unlock and drag), size, background opacity, rows to show and a **show/hide key** that works in game. It's visible in borderless and in Windows 11 fullscreen. CPU temperature and clock need the free, signed **PawnIO** driver, which RNX can download (signature checked) and open for you.
+The **HUD** tab shows an overlay with **FPS, average, 1 % and 0.1 % lows, frametime graph, CPU, GPU and RAM** (load, clocks, temperatures, VRAM). It's a separate window — **nothing is injected into the game**, so it's anti-cheat safe. Six designs (Classic, RNX panel, Mixed, Line, Esports, Dials), six positions or a free position (unlock and drag), size, background opacity, rows to show and a **show/hide key** that works in game. It's visible in borderless and in Windows 11 fullscreen. CPU temperature and clock need the free, signed **PawnIO** driver, which RNX can download (signature checked) and open for you.
 
 ### 🟩 NVIDIA driver
 
@@ -334,6 +334,9 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 - **Search (Ctrl+K)**: find any page or setting and go straight to it.
 - **Animations** in buttons, switches, selectors, tabs, menus and pages. They don't depend on the Windows animation setting; choose Full, Soft or None in Style → Appearance.
 - Buttons show their progress, copy buttons confirm in place, and buttons that delete or uninstall can be confirmed by holding them for 1 second (a short click still asks first).
+- **New HUD design, Dials**: a big FPS number, frametime bars that mark stutters and a dial for CPU, GPU, VRAM and RAM. Six designs in total.
+- **New activation and username windows.** The code is checked as soon as you type the sixth digit, and the contact details have a copy button.
+- Section icons draw themselves when you select them.
 - Fixed: the Valve servers page showed the title and description of the local server.
 
 ### v5.6.8

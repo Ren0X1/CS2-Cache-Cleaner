@@ -2,8 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using RnxCleaner.Core;
 
 using static RnxCleaner.Core.Loc;
@@ -11,73 +9,62 @@ using static RnxCleaner.Core.Loc;
 namespace RnxCleaner;
 
 /// <summary>Pide el nombre de usuario: tras la activacion, en PCs ya activados que no lo tienen, y al cambiarlo en Ajustes.</summary>
-public sealed class UserWindow : Window
+public sealed class UserWindow : GateWindow
 {
     private readonly TextBox _name;
-    private readonly TextBlock _msg;
+    private readonly Border _box;
+    private readonly TextBlock _count = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
+    private readonly StrokeIcon _tick = new() { Data = "M4 10.5l4 4 8-9", Width = 24, Height = 24, Margin = new Thickness(12, 0, 0, 0), Visibility = Visibility.Hidden };
     private readonly Button _go;
     private bool _busy;
 
-    public UserWindow()
+    public UserWindow() : base(UserAccount.Exists && !Demo ? 0 : 2, T("usr.title"), T("usr.sub"))
     {
-        Title = "RNX Cache Cleaner";
-        Width = 520; SizeToContent = SizeToContent.Height;
-        ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        try { Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Assets/rnx.ico")); } catch { }
-        SetResourceReference(BackgroundProperty, "Sheet");
-        SetResourceReference(ForegroundProperty, "Ink");
-        FontFamily = (FontFamily)FindResource("UiFont");
-
-        var root = new StackPanel { Margin = new Thickness(36, 32, 36, 30) };
-
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 22) };
-        var logo = new Path { Data = (Geometry)FindResource("LogoGeometry"), Stretch = Stretch.Uniform, Width = 30, Height = 30, Margin = new Thickness(0, 0, 12, 0) };
-        logo.SetResourceReference(Shape.FillProperty, "Accent");
-        head.Children.Add(logo);
-        head.Children.Add(new TextBlock { Text = "RNX Cache Cleaner", FontWeight = FontWeights.Bold, FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
-        root.Children.Add(head);
-
-        root.Children.Add(new TextBlock { Text = T("usr.title"), Style = (Style)FindResource("H1"), FontSize = 24 });
-        root.Children.Add(new TextBlock { Text = T("usr.sub"), Style = (Style)FindResource("Sub"), FontSize = 14, Margin = new Thickness(0, 6, 0, 22), TextWrapping = TextWrapping.Wrap });
-
         _name = new TextBox
         {
-            MaxLength = 20, FontSize = 22, FontWeight = FontWeights.SemiBold, Text = UserAccount.Name ?? "",
-            Padding = new Thickness(12, 9, 12, 9), BorderThickness = new Thickness(1),
+            MaxLength = 20, FontSize = 26, FontWeight = FontWeights.SemiBold, Text = Demo ? "" : UserAccount.Name ?? "",
+            BorderThickness = new Thickness(0), Background = Brushes.Transparent, VerticalContentAlignment = VerticalAlignment.Center, Padding = new Thickness(0),
         };
-        _name.SetResourceReference(BackgroundProperty, "Scope");
+        // Sin el marco de la plantilla normal: el marco es el de la caja de fuera
+        var host = new FrameworkElementFactory(typeof(ScrollViewer), "PART_ContentHost");
+        host.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+        _name.Template = new ControlTemplate(typeof(TextBox)) { VisualTree = host };
+        System.Windows.Automation.AutomationProperties.SetName(_name, T("usr.title"));
         _name.SetResourceReference(ForegroundProperty, "Ink");
-        _name.SetResourceReference(BorderBrushProperty, "Edge");
         _name.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
-        _name.TextChanged += (_, _) => Check();
-        _name.KeyDown += (_, e) => { if (e.Key == Key.Enter && _go!.IsEnabled) Save(); };
-        root.Children.Add(_name);
+        _tick.SetResourceReference(StrokeIcon.StrokeProperty, "Good");
+        _count.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
 
-        root.Children.Add(new TextBlock { Text = T("usr.rules"), Style = (Style)FindResource("Sub"), FontSize = 12.5, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap });
-        _msg = new TextBlock { FontSize = 13, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap, MinHeight = 18 };
-        root.Children.Add(_msg);
+        var line = new DockPanel();
+        DockPanel.SetDock(_tick, Dock.Right); line.Children.Add(_tick);
+        DockPanel.SetDock(_count, Dock.Right); line.Children.Add(_count);
+        line.Children.Add(_name);
+        _box = new Border { Height = 68, CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(2), Padding = new Thickness(16, 0, 16, 0), Child = line, Cursor = Cursors.IBeam };
+        _box.SetResourceReference(Border.BackgroundProperty, "Seg");
+        _box.MouseLeftButtonDown += (_, e) => { _name.Focus(); e.Handled = true; };
+        Form.Children.Add(_box);
 
-        _go = new Button { Content = T("usr.btn"), Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(0, 12, 0, 0), IsEnabled = false, Height = 42 };
+        Form.Children.Add(new TextBlock { Text = T("usr.rules"), Style = (Style)FindResource("Sub"), FontSize = 13, Margin = new Thickness(0, 12, 0, 0), TextWrapping = TextWrapping.Wrap });
+        Form.Children.Add(Msg);
+        _go = new Button { Content = T("usr.btn"), Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(0, 8, 0, 0), IsEnabled = false, Height = 44 };
         _go.Click += (_, _) => Save();
-        root.Children.Add(_go);
+        Form.Children.Add(_go);
 
-        Content = root;
+        _name.TextChanged += (_, _) => Check();
+        _name.KeyDown += (_, e) => { if (e.Key == Key.Enter && _go.IsEnabled) Save(); };
         Check();
         Loaded += (_, _) => { _name.Focus(); _name.SelectAll(); };
     }
 
     private void Check()
     {
-        if (_go is null) return;
-        _go.IsEnabled = !_busy && UserAccount.IsValid(_name.Text);
-        _msg.Text = "";
-    }
-
-    private void ShowMsg(string text, string brush)
-    {
-        _msg.Text = text;
-        _msg.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        bool ok = UserAccount.IsValid(_name.Text);
+        _go.IsEnabled = !_busy && ok;
+        _count.Text = $"{_name.Text.Length}/20";
+        if (ok && _tick.Visibility != Visibility.Visible) _tick.Build();
+        _tick.Visibility = ok ? Visibility.Visible : Visibility.Hidden;
+        _box.SetResourceReference(Border.BorderBrushProperty, "Accent");
+        Msg.Text = "";
     }
 
     private async void Save()
@@ -87,19 +74,31 @@ public sealed class UserWindow : Window
         _go.IsEnabled = _name.IsEnabled = false;
         ShowMsg(T("usr.checking"), "Muted");
         UserAccount.Result r;
-        try { r = await UserAccount.SetAsync(_name.Text); }
-        catch (Exception ex) { Logger.Error("USER: " + ex.Message); _busy = false; _name.IsEnabled = true; Check(); ShowMsg(ex.Message, "Error"); return; }
+        try
+        {
+            if (Demo) { await Task.Delay(700); r = UserAccount.Result.Ok; }
+            else r = await UserAccount.SetAsync(_name.Text);
+        }
+        catch (Exception ex) { Logger.Error("USER: " + ex.Message); Fail(ex.Message); return; }
         if (r is UserAccount.Result.Ok or UserAccount.Result.Offline)
         {
-            ShowMsg(T(r == UserAccount.Result.Ok ? "usr.ok" : "usr.offline"), "Accent");
-            await Task.Delay(r == UserAccount.Result.Ok ? 600 : 2500);
+            _box.SetResourceReference(Border.BorderBrushProperty, "Good");
+            ShowMsg(T(r == UserAccount.Result.Ok ? "usr.ok" : "usr.offline"), "Good");
+            await Task.Delay(r == UserAccount.Result.Ok ? 900 : 2500);
             if (IsVisible) DialogResult = true;
             return;
         }
+        Fail(T(r switch { UserAccount.Result.Taken => "usr.taken", UserAccount.Result.TooMany => "usr.rate", _ => "usr.rules" }));
+    }
+
+    private void Fail(string msg)
+    {
         _busy = false;
         _name.IsEnabled = true;
         Check();
-        ShowMsg(T(r switch { UserAccount.Result.Taken => "usr.taken", UserAccount.Result.TooMany => "usr.rate", _ => "usr.rules" }), "Error");
+        _box.SetResourceReference(Border.BorderBrushProperty, "Error");
+        Shake(_box);
+        ShowMsg(msg, "Error");
         _name.Focus(); _name.SelectAll();
     }
 }

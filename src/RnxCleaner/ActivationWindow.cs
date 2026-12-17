@@ -2,8 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Shapes;
 using RnxCleaner.Core;
 
 using static RnxCleaner.Core.Loc;
@@ -11,133 +9,137 @@ using static RnxCleaner.Core.Loc;
 namespace RnxCleaner;
 
 /// <summary>Pantalla de activacion de primer uso: pide el codigo de 6 digitos que da el administrador.</summary>
-public sealed class ActivationWindow : Window
+public sealed class ActivationWindow : GateWindow
 {
     private readonly TextBox _code;
-    private readonly TextBlock _msg;
     private readonly Button _go;
+    private readonly Grid _cells = new() { Height = 68 };
+    private readonly Border[] _cell = new Border[6];
+    private readonly TextBlock[] _digit = new TextBlock[6];
+    private string _shown = "";
+    private bool _busy;
 
-    public ActivationWindow()
+    public ActivationWindow() : base(1, T("act.title"), T("act.sub"))
     {
-        Title = "RNX Cache Cleaner";
-        Width = 520; SizeToContent = SizeToContent.Height;
-        ResizeMode = ResizeMode.NoResize;
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        try { Icon = BitmapFrame.Create(new Uri("pack://application:,,,/Assets/rnx.ico")); } catch { }
-        SetResourceReference(BackgroundProperty, "Sheet");
-        SetResourceReference(ForegroundProperty, "Ink");
-        FontFamily = (FontFamily)FindResource("UiFont");
-
-        var root = new StackPanel { Margin = new Thickness(36, 32, 36, 30) };
-
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 22) };
-        var logo = new Path { Data = (Geometry)FindResource("LogoGeometry"), Stretch = Stretch.Uniform, Width = 30, Height = 30, Margin = new Thickness(0, 0, 12, 0) };
-        logo.SetResourceReference(Shape.FillProperty, "Accent");
-        head.Children.Add(logo);
-        head.Children.Add(new TextBlock { Text = "RNX Cache Cleaner", FontWeight = FontWeights.Bold, FontSize = 17, VerticalAlignment = VerticalAlignment.Center });
-        root.Children.Add(head);
-
-        root.Children.Add(new TextBlock { Text = T("act.title"), Style = (Style)FindResource("H1"), FontSize = 24 });
-        root.Children.Add(new TextBlock { Text = T("act.sub"), Style = (Style)FindResource("Sub"), FontSize = 14, Margin = new Thickness(0, 6, 0, 22), TextWrapping = TextWrapping.Wrap });
-
-        _code = new TextBox
+        // Seis casillas dibujadas; lo que recibe el teclado es una caja transparente encima
+        for (int i = 0; i < 6; i++)
         {
-            MaxLength = 7, FontSize = 30, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
-            Padding = new Thickness(10, 8, 10, 8), BorderThickness = new Thickness(1),
-            FontFamily = (FontFamily)FindResource("Mono"),
-        };
-        _code.SetResourceReference(BackgroundProperty, "Scope");
-        _code.SetResourceReference(ForegroundProperty, "Ink");
-        _code.SetResourceReference(BorderBrushProperty, "Edge");
-        _code.SetResourceReference(TextBox.CaretBrushProperty, "Accent");
-        _code.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
-        _code.TextChanged += (_, _) => { _go!.IsEnabled = Digits.Length == 6 && Activation.LockSeconds == 0; _msg!.Text = ""; };
-        _code.KeyDown += (_, e) => { if (e.Key == Key.Enter && _go!.IsEnabled) TryActivate(); };
-        DataObject.AddPastingHandler(_code, (_, e) =>
-        {
-            if (e.DataObject.GetData(DataFormats.UnicodeText) is string t) { e.CancelCommand(); _code.Text = new string(t.Where(char.IsDigit).Take(6).ToArray()); _code.CaretIndex = _code.Text.Length; }
-        });
-        root.Children.Add(_code);
+            _cells.ColumnDefinitions.Add(new ColumnDefinition());
+            _digit[i] = new TextBlock { FontSize = 32, FontWeight = FontWeights.SemiBold, FontFamily = (FontFamily)FindResource("Display"), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            _cell[i] = new Border { CornerRadius = new CornerRadius(6), BorderThickness = new Thickness(2), Margin = new Thickness(i == 0 ? 0 : 5, 0, i == 5 ? 0 : 5, 0), Child = _digit[i] };
+            _cell[i].SetResourceReference(Border.BackgroundProperty, "Seg");
+            Grid.SetColumn(_cell[i], i);
+            _cells.Children.Add(_cell[i]);
+        }
+        _code = new TextBox { MaxLength = 6, Opacity = 0, Cursor = Cursors.IBeam, BorderThickness = new Thickness(0) };
+        System.Windows.Automation.AutomationProperties.SetName(_code, T("act.sub"));
+        Grid.SetColumnSpan(_code, 6);
+        _cells.Children.Add(_code);
+        Form.Children.Add(_cells);
 
-        _msg = new TextBlock { FontSize = 13, Margin = new Thickness(0, 10, 0, 0), TextWrapping = TextWrapping.Wrap, MinHeight = 18 };
-        root.Children.Add(_msg);
-
-        _go = new Button { Content = T("act.btn"), Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(0, 14, 0, 0), IsEnabled = false, Height = 42 };
+        Form.Children.Add(Msg);
+        _go = new Button { Content = T("act.btn"), Style = (Style)FindResource("PrimaryButton"), Margin = new Thickness(0, 8, 0, 0), IsEnabled = false, Height = 44 };
         _go.Click += (_, _) => TryActivate();
-        root.Children.Add(_go);
+        Form.Children.Add(_go);
 
         // Contacto para pedir el codigo
-        var sep = new Border { Height = 1, Margin = new Thickness(0, 24, 0, 16) };
-        sep.SetResourceReference(Border.BackgroundProperty, "Line2");
-        root.Children.Add(sep);
-        root.Children.Add(new TextBlock { Text = T("act.contact"), Style = (Style)FindResource("Overline"), Margin = new Thickness(0, 0, 0, 8) });
-        root.Children.Add(new TextBlock { Text = T("act.contact.x"), Style = (Style)FindResource("Sub"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 10) });
-        root.Children.Add(ContactRow("", "Discord", Activation.Discord));
-        if (Activation.Email.Length > 0) root.Children.Add(ContactRow("", T("act.mail"), Activation.Email));
+        Form.Children.Add(new TextBlock { Text = T("act.contact.x"), Style = (Style)FindResource("Sub"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 26, 0, 6) });
+        Form.Children.Add(ContactRow("Discord", Activation.Discord));
+        if (Activation.Email.Length > 0) Form.Children.Add(ContactRow(T("act.mail"), Activation.Email));
 
-        if (!Activation.Available) { _code.IsEnabled = false; ShowMsg(T("act.unavailable"), "Error"); }
+        _code.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
+        _code.PreviewKeyDown += (_, e) => { if (e.Key == Key.Space) e.Handled = true; };
+        _code.TextChanged += (_, _) => { ShowMsg("", "Muted"); Draw(); if (_go.IsEnabled) TryActivate(); };
+        _code.SelectionChanged += (_, _) => { if (_code.SelectionLength == 0 && _code.CaretIndex != _code.Text.Length) _code.CaretIndex = _code.Text.Length; };
+        _code.GotKeyboardFocus += (_, _) => Draw();
+        _code.LostKeyboardFocus += (_, _) => Draw();
+        DataObject.AddPastingHandler(_code, (_, e) =>
+        {
+            e.CancelCommand();
+            if (!_code.IsReadOnly && e.DataObject.GetData(DataFormats.UnicodeText) is string t) _code.Text = new string(t.Where(char.IsDigit).Take(6).ToArray());
+        });
 
-        Content = root;
+        Draw();
+        if (!Activation.Available && !Demo) { _code.IsEnabled = false; ShowMsg(T("act.unavailable"), "Error"); }
+        else if (Activation.LockSeconds > 0 && !Demo) _ = UnlockLaterAsync();
         Loaded += (_, _) => _code.Focus();
     }
 
     private string Digits => new(_code.Text.Where(char.IsDigit).ToArray());
 
-    private FrameworkElement ContactRow(string icon, string label, string value)
+    /// <summary>Pinta las casillas; la cifra nueva entra desde abajo.</summary>
+    private void Draw(string? edge = null)
     {
-        var sp = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 3, 0, 3) };
-        var ic = new TextBlock { Text = icon, Style = (Style)FindResource("Icon"), FontSize = 14, Width = 22, VerticalAlignment = VerticalAlignment.Center };
-        ic.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
-        sp.Children.Add(ic);
-        sp.Children.Add(new TextBlock { Text = label + ":", Style = (Style)FindResource("Sub"), FontSize = 13.5, Width = 80, VerticalAlignment = VerticalAlignment.Center });
-        var val = new TextBlock { Text = value, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-        val.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
-        sp.Children.Add(val);
-        return sp;
+        if (_busy && edge is null) return;   // el verde o el rojo del resultado se quedan
+        var d = Digits;
+        for (int i = 0; i < 6; i++)
+        {
+            var was = i < _shown.Length ? _shown[i] : ' ';
+            _digit[i].Text = i < d.Length ? d[i].ToString() : "";
+            if (i < d.Length && d[i] != was) Motion.SlideIn(_digit[i], 0, 14, 220);
+            _cell[i].SetResourceReference(Border.BorderBrushProperty, edge ?? (i < d.Length || (i == d.Length && _code.IsKeyboardFocused) ? "Accent" : "Seg"));
+        }
+        _shown = d;
+        _go.IsEnabled = !_busy && d.Length == 6 && (Demo || Activation.LockSeconds == 0);
     }
 
-    private void ShowMsg(string text, string brush)
+    private FrameworkElement ContactRow(string label, string value)
     {
-        _msg.Text = text;
-        _msg.SetResourceReference(TextBlock.ForegroundProperty, brush);
+        var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+        var copy = new Button { Content = T("gate.copy"), Style = (Style)FindResource("GhostButton"), Height = 30, Padding = new Thickness(12, 0, 12, 0), FontSize = 12.5 };
+        System.Windows.Automation.AutomationProperties.SetName(copy, T("gate.copy") + " " + label);
+        copy.Click += (_, _) => { try { Clipboard.SetText(value); Motion.Flash(copy, T("copied")); } catch { } };
+        DockPanel.SetDock(copy, Dock.Right);
+        row.Children.Add(copy);
+        row.Children.Add(new TextBlock { Text = label, Style = (Style)FindResource("Sub"), FontSize = 13.5, Width = 76, VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock { Text = value, FontSize = 13.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis });
+        return row;
     }
 
     private async void TryActivate()
     {
+        if (_busy) return;
+        _busy = true;
         _go.IsEnabled = false;
-        var r = Activation.TryActivate(Digits);
-        switch (r)
+        var r = Demo ? Digits == "123456" ? Activation.Result.Ok : Activation.Result.Wrong : Activation.TryActivate(Digits);
+        if (r == Activation.Result.Ok)
         {
-            case Activation.Result.Ok:
-                ShowMsg(T("act.ok"), "Accent");
-                await Task.Delay(700);
-                DialogResult = true;
-                return;
-            case Activation.Result.Locked:
-                ShowMsg(T("act.locked", Activation.LockSeconds), "Error");
-                break;
-            case Activation.Result.Unavailable:
-                ShowMsg(T("act.unavailable"), "Error");
-                return;
-            default:
-                ShowMsg(Activation.LockSeconds > 0 ? T("act.locked", Activation.LockSeconds) : T("act.wrong"), "Error");
-                break;
+            _code.IsReadOnly = true;
+            Draw("Good");
+            ShowMsg(T("act.ok"), "Good");
+            await Task.Delay(900);
+            if (IsVisible) DialogResult = true;
+            return;
         }
-        _code.SelectAll();
-        // Breve pausa entre intentos
+        Draw("Error");
+        Shake(_cells);
+        if (r == Activation.Result.Unavailable) { ShowMsg(T("act.unavailable"), "Error"); return; }
+        bool locked = !Demo && Activation.LockSeconds > 0;
+        var msg = locked ? T("act.locked", Activation.LockSeconds) : T("act.wrong");
+        ShowMsg(msg, "Error");
+        // Breve pausa entre intentos; luego se vacian las casillas y el aviso se queda
+        _code.IsReadOnly = true;
         await Task.Delay(1500);
-        _go.IsEnabled = Digits.Length == 6 && Activation.LockSeconds == 0;
-        if (Activation.LockSeconds > 0) _ = UnlockLaterAsync();
+        _code.IsReadOnly = false;
+        _busy = false;
+        _code.Text = "";
+        Msg.Text = msg;
+        Msg.SetResourceReference(TextBlock.ForegroundProperty, "Error");
+        _code.Focus();
+        if (locked) _ = UnlockLaterAsync();
     }
 
     private async Task UnlockLaterAsync()
     {
+        _code.IsReadOnly = true;
         while (Activation.LockSeconds > 0)
         {
-            ShowMsg(T("act.locked", Activation.LockSeconds), "Error");
+            Msg.Text = T("act.locked", Activation.LockSeconds);
+            Msg.SetResourceReference(TextBlock.ForegroundProperty, "Error");
             await Task.Delay(1000);
         }
-        _msg.Text = "";
-        _go.IsEnabled = Digits.Length == 6;
+        _code.IsReadOnly = false;
+        Msg.Text = "";
+        Draw();
     }
 }
