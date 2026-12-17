@@ -1914,7 +1914,7 @@ public partial class MainWindow : Window
             case "first": ShowFirstRun(); break;
             case "history": NavHistory.IsChecked = true; RefreshHistory(Demo()); break;
             case "update":
-                UpdateTitle.Text = T("upd.title", "5.1.1"); UpdateSub.Text = T("upd.sub", Updater.Current);
+                UpdateTitle.Text = T("upd.title", "5.7.1"); UpdateSub.Text = T("upd.sub", Updater.Current);
                 ShowUpdateNotes(Updater.WhatsNew(File.Exists("notes_demo.md") ? File.ReadAllText("notes_demo.md") : ""));
                 UpdateBanner.Visibility = Visibility.Visible; break;
             case "run":
