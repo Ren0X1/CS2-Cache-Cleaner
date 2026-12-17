@@ -1239,6 +1239,17 @@ public partial class App : Application
             return;
         }
 
+#if DEBUG
+        // Solo en desarrollo: la ventana nueva junto a la RNX instalada, sin HUD, bandeja ni reloj
+        if (e.Args.Contains("--preview"))
+        {
+            SnapMode = true;
+            MainWindow = new MainWindow(null) { SnapMode = true };
+            MainWindow.Show();
+            return;
+        }
+#endif
+
         // Limpieza programada (Programador de tareas): minimizada, sin preguntas y con aviso al final
         bool scheduled = auto is not null && e.Args.Any(a => a.Equals(Scheduler.Flag, StringComparison.OrdinalIgnoreCase));
 
