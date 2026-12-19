@@ -62,7 +62,7 @@ public partial class App
         // Digital Vibrance siempre activo mientras RNX este abierta
         StartVibrance();
         ApplyHud();
-        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); }
+        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); KeepCustomRes(); }
         if (!SnapMode)
         {
             _ = Task.Run(NvidiaDriver.CleanWork);
@@ -72,6 +72,21 @@ public partial class App
     }
 
     /// <summary>Bloquear drivers de Windows Update: activado por defecto, se aplica al arrancar (solo lo activa; si el usuario lo apaga en RNX, no se toca).</summary>
+    /// <summary>Resoluciones personalizadas: la primera vez se apuntan las que hay; luego se recrean si el driver las borro.</summary>
+    private static void KeepCustomRes()
+    {
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (!Unelevated.IsElevated) return;
+                if (Shared.CustomResKept.Count == 0) { var now = CustomRes.AddedAll(); if (now.Count > 0) { Shared.CustomResKept = now; Shared.Save(); } return; }
+                CustomRes.Reapply(Shared.CustomResKept);
+            }
+            catch (Exception ex) { Logger.Warn("CUSTOM RES: " + ex.Message); }
+        });
+    }
+
     private static void ApplyWuDrivers()
     {
         try { if (Shared.WuDriversBlock && Unelevated.IsElevated && !WuDrivers.Blocked()) WuDrivers.Set(true); }

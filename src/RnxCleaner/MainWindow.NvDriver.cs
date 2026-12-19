@@ -239,6 +239,8 @@ public partial class MainWindow
         {
             NvidiaDriver.Prepare(_nvDir, _nvSel);
             NvProgress.Text = T("nvd.installing");
+            // Las resoluciones personalizadas viven en la clave del driver: se apuntan antes para crearlas otra vez despues
+            try { var now = await Task.Run(CustomRes.AddedAll); if (now.Count > 0) { _settings.CustomResKept = [.. _settings.CustomResKept.Union(now)]; _settings.Save(); } } catch { }
             // Nada debe leer la GPU mientras se cambia el driver (el HUD y Digital Vibrance se pausan)
             await App.PauseGpuAsync();
             int code;
@@ -251,6 +253,12 @@ public partial class MainWindow
             {
                 NvidiaDriver.CleanWork();
                 _nvDir = null; _nvComps = [];
+                try
+                {
+                    var back = await Task.Run(() => CustomRes.Reapply(_settings.CustomResKept));
+                    if (back.Count > 0) NvProgress.Text += "\n" + T("nvd.res.back", string.Join(", ", back));
+                }
+                catch (Exception ex) { Logger.Warn(T("lg.res.fail", ex.Message)); }
                 if (await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("nvd.reboot"), T("dlg.restart.yes"), T("dlg.restart.no")))
                 {
                     await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30);

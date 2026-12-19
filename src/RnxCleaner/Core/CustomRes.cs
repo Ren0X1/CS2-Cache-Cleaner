@@ -209,6 +209,50 @@ public static partial class CustomRes
         return g.Vendor == Vendor.Nvidia ? RestoreNvidia(k) : RestoreAmd(k);
     }
 
+    /// <summary>Las que ha anadido el usuario: la lista actual menos la de fabrica (la copia .bak o la de por defecto).</summary>
+    public static List<Res> Added(Gpu g)
+    {
+        using var k = Open(g, false);
+        return k is null ? [] : Added(k, g.Vendor);
+    }
+
+    public static List<Res> Added(RegistryKey k, Vendor v)
+    {
+        if (v == Vendor.Nvidia)
+        {
+            var bak = k.GetValue("NV_Modes.bak") is string[] b ? string.Join(" ", b) : "";
+            var baseline = bak.Contains('=') ? Parse(bak) : [.. NvidiaDefault];
+            return [.. ReadNvidia(k).Except(baseline)];
+        }
+        return [.. ReadAmd(k).Except(AmdDefault)];
+    }
+
+    /// <summary>Todas las anadidas, en todas las graficas ("WxH").</summary>
+    public static List<string> AddedAll() => [.. Gpus().SelectMany(Added).Distinct().OrderBy(r => r).Select(r => r.ToString())];
+
+    /// <summary>
+    /// Vuelve a crear las resoluciones guardadas que falten (al reinstalar el driver se pierden). Devuelve las anadidas.
+    /// </summary>
+    public static List<string> Reapply(IEnumerable<string> kept)
+    {
+        var done = new List<string>();
+        var want = ParseKept(kept);
+        if (want.Count == 0) return done;
+        foreach (var g in Gpus())
+        {
+            var cur = Read(g);
+            var missing = want.Where(r => !cur.Contains(r)).ToList();
+            if (missing.Count == 0) continue;
+            Write(g, cur.Concat(missing));
+            foreach (var r in missing) { Logger.Ok(T("lg.res.reapplied", r, g.Name)); done.Add(r.ToString()); }
+        }
+        return [.. done.Distinct()];
+    }
+
+    public static List<Res> ParseKept(IEnumerable<string> kept) =>
+        [.. kept.Select(s => s.Split('x')).Where(p => p.Length == 2 && int.TryParse(p[0], out _) && int.TryParse(p[1], out _))
+                .Select(p => new Res(int.Parse(p[0]), int.Parse(p[1]))).Where(r => Valid(r.W, r.H)).Distinct()];
+
     public static void Add(Gpu g, Res r)
     {
         var l = Read(g);

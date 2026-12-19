@@ -327,7 +327,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.4 (current)
+### v5.7.5 (current)
+- **Fixed: custom resolutions (for example 1352x1080) were lost after installing the graphics driver.** RNX now remembers the resolutions you added and creates them again as soon as the driver is installed, before the restart notice, so they are there after restarting. If the driver was installed another way (Windows Update, NVIDIA app), RNX creates them again when it starts. The list also travels in the backup.
+
+### v5.7.4
 - **Update window when you turn on the PC.** If RNX starts with Windows and there is a new version, the update window opens on its own, without the program behind it, so you can update, leave it for later or open RNX. Opening the app still shows the notice at the top right as always.
 - **Block drivers from Windows Update is now on by default** and is applied as soon as RNX is installed. You can turn it off in Tools → Driver NVIDIA whenever you want, and RNX remembers your choice.
 - **More settings travel in the backup** (RNX settings in Google Drive): start with Windows, scheduled cleanup, HUD preview background and lock, your New PC list, network device names, Gaming PC choices, benchmark results and the driver block. When you restore them they are applied at once.

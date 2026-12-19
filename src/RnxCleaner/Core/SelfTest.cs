@@ -1107,6 +1107,26 @@ oiaja" };
             C(DiskMap.Squarify([], 0, 0, 10, 10).Count == 0 && DiskMap.Squarify([0, 0], 0, 0, 10, 10).Count == 0, "vacio sin errores");
             L("unidades: " + string.Join(", ", DiskMap.Drives().Select(d => d.Label)));
 
+            // Resoluciones personalizadas sobre una clave de prueba en HKCU (no se toca la del driver)
+            const string tk = @"Software\RNX_selftest_res";
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(tk))
+                {
+                    var r1352 = new CustomRes.Res(1352, 1080);
+                    CustomRes.WriteNvidia(k, CustomRes.ReadNvidia(k).Append(r1352));
+                    var added = CustomRes.Added(k, CustomRes.Vendor.Nvidia);
+                    C(added.Count == 1 && added[0] == r1352, "resoluciones: detecta solo la anadida (" + string.Join(" ", added) + ")");
+                    // El driver nuevo deja la lista de fabrica
+                    k.DeleteValue("NV_Modes", false);
+                    var cur = CustomRes.ReadNvidia(k);
+                    var missing = CustomRes.ParseKept(["1352x1080", "basura", "1x1"]).Where(r => !cur.Contains(r)).ToList();
+                    CustomRes.WriteNvidia(k, cur.Concat(missing));
+                    C(missing.Count == 1 && CustomRes.ReadNvidia(k).Contains(r1352) && CustomRes.ReadNvidia(k).Count == cur.Count + 1, "resoluciones: tras reinstalar el driver se crea otra vez 1352x1080");
+                }
+            }
+            finally { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(tk, false); }
+
             // Ajustes del backup (solo en memoria)
             var s1 = new Settings { Autostart = true, ScheduleFreq = "weekly", HudScene = "rust", HudLocked = false, VideoAccount = "123", WuDriversBlock = false,
                 NewPcApps = ["7zip.7zip|7-Zip"], LanKnown = ["aa-bb"], LanNames = new() { ["aa-bb"] = "Movil" }, GcAccepted = ["mouse=on"],

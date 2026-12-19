@@ -320,6 +320,9 @@ public partial class MainWindow
         try
         {
             await Task.Run(change);
+            // Lo que queda anadido es lo que se recuerda (y viaja en el backup)
+            _settings.CustomResKept = await Task.Run(CustomRes.AddedAll);
+            _settings.Save();
             _resChanged = true;
             ShowToast(T("res.toast"));
         }
