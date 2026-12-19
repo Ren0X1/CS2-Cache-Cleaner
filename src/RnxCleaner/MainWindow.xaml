@@ -1042,6 +1042,7 @@
                                         <TextBox x:Name="BenchNote" VerticalContentAlignment="Center" MaxLength="60" ToolTip="{c:L bench.note.tip}"/>
                                     </DockPanel>
                                     <TextBlock x:Name="BenchState" FontSize="12.5" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                    <Button x:Name="BenchAdminBtn" Style="{StaticResource GhostButton}" HorizontalAlignment="Left" Margin="0,10,0,0" Visibility="Collapsed" Click="BenchAdmin_Click" Content="{c:L bench.admin.btn}"/>
                                     <ProgressBar x:Name="BenchBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed"/>
                                     <UniformGrid x:Name="BenchResult" Columns="3" Margin="0,16,0,0" Visibility="Collapsed"/>
                                 </StackPanel>

@@ -43,6 +43,15 @@ public partial class MainWindow
     private void Bench_Click(object s, RoutedEventArgs e)
     {
         if (_bench is not null) { StopBench(cancelled: true); return; }
+        // Los eventos de fotogramas de Windows solo se pueden leer como administrador
+        if (!Unelevated.IsElevated)
+        {
+            BenchStatus(T("bench.admin"));
+            BenchState.SetResourceReference(TextBlock.ForegroundProperty, "Warn");
+            BenchAdminBtn.Visibility = Visibility.Visible;
+            return;
+        }
+        BenchAdminBtn.Visibility = Visibility.Collapsed;
         try { _bench = new BenchRecorder(); }
         catch (Exception ex) { BenchStatus(T("bench.fail", ex.Message)); return; }
         BenchResult.Visibility = Visibility.Collapsed;
@@ -62,6 +71,20 @@ public partial class MainWindow
         };
         _benchTimer.Start();
         Logger.Info("BENCHMARK: " + T("bench.waiting"));
+    }
+
+    /// <summary>Reabre RNX como administrador (Windows pide permiso) en esta misma pagina.</summary>
+    private void BenchAdmin_Click(object s, RoutedEventArgs e)
+    {
+        try
+        {
+            var exe = Environment.ProcessPath!;
+            var args = string.Join(" ", Environment.GetCommandLineArgs().Skip(1).Select(a => a.Contains(' ') ? "\"" + a + "\"" : a));
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, args) { UseShellExecute = true, Verb = "runas" });
+            Application.Current.Shutdown();
+        }
+        catch (System.ComponentModel.Win32Exception) { BenchStatus(T("bench.admin.no")); }
+        catch (Exception ex) { BenchStatus(T("bench.fail", ex.Message)); }
     }
 
     private void StopBench(bool cancelled)
