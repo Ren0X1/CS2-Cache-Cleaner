@@ -70,6 +70,8 @@ public sealed class Settings
     public List<BenchRun> BenchRuns { get; set; } = [];
     /// <summary>PC para jugar: puntos que el usuario quiere como estan ("id=valor"); si el valor cambia, se vuelve a revisar.</summary>
     public List<string> GcAccepted { get; set; } = [];
+    /// <summary>Que Windows Update no instale drivers. Activado por defecto; RNX lo aplica al arrancar.</summary>
+    public bool WuDriversBlock { get; set; } = true;
     public Dictionary<string, string> LanNames { get; set; } = [];
     // Reloj de la barra de tareas (Windows → Mods y arreglos)
     /// <summary>Llevar el color de la app a Windows (seleccion, recuadro del raton, menus, enfasis).</summary>
@@ -203,6 +205,17 @@ public sealed class Settings
         public List<string>? WinTweaks { get; set; }
         public List<string>? PcIgnore { get; set; }
         public List<string>? NewPcApps { get; set; }
+        public bool? Autostart { get; set; }
+        public string? ScheduleFreq { get; set; }
+        public string? ScheduleMode { get; set; }
+        public string? HudScene { get; set; }
+        public bool? HudLocked { get; set; }
+        public string? VideoAccount { get; set; }
+        public List<string>? LanKnown { get; set; }
+        public Dictionary<string, string>? LanNames { get; set; }
+        public List<BenchRun>? BenchRuns { get; set; }
+        public List<string>? GcAccepted { get; set; }
+        public bool? WuDriversBlock { get; set; }
         public bool? WinColors { get; set; }
         public List<Wallpapers.Item>? WallFavs { get; set; }
         public string? WallFit { get; set; }
@@ -232,6 +245,7 @@ public sealed class Settings
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, NewPcApps = NewPcApps, WinColors = WinColors,
+        Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock,
         WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
@@ -278,6 +292,17 @@ public sealed class Settings
         if (p.WinTweaks is { } wt) WinTweaks = wt;
         if (p.PcIgnore is { } pi) PcIgnore = pi;
         if (p.NewPcApps is { } npa) NewPcApps = npa;
+        if (p.Autostart is { } x0) Autostart = x0;
+        if (p.ScheduleFreq is { } x1) ScheduleFreq = x1;
+        if (p.ScheduleMode is { } x2) ScheduleMode = x2;
+        if (p.HudScene is { } x3) HudScene = x3;
+        if (p.HudLocked is { } x4) HudLocked = x4;
+        if (p.VideoAccount is { } x5) VideoAccount = x5;
+        if (p.LanKnown is { } x6) LanKnown = x6;
+        if (p.LanNames is { } x7) LanNames = x7;
+        if (p.BenchRuns is { } x8) BenchRuns = x8;
+        if (p.GcAccepted is { } x9) GcAccepted = x9;
+        if (p.WuDriversBlock is { } x10) WuDriversBlock = x10;
         if (p.WinColors is { } wc) WinColors = wc;
         if (p.WallFavs is { } wf) WallFavs = wf;
         if (p.WallFit is { } wfit) WallFit = wfit;

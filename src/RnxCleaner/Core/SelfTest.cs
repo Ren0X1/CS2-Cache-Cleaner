@@ -1106,6 +1106,16 @@ oiaja" };
             C(!overlap, "sin solaparse");
             C(DiskMap.Squarify([], 0, 0, 10, 10).Count == 0 && DiskMap.Squarify([0, 0], 0, 0, 10, 10).Count == 0, "vacio sin errores");
             L("unidades: " + string.Join(", ", DiskMap.Drives().Select(d => d.Label)));
+
+            // Ajustes del backup (solo en memoria)
+            var s1 = new Settings { Autostart = true, ScheduleFreq = "weekly", HudScene = "rust", HudLocked = false, VideoAccount = "123", WuDriversBlock = false,
+                NewPcApps = ["7zip.7zip|7-Zip"], LanKnown = ["aa-bb"], LanNames = new() { ["aa-bb"] = "Movil" }, GcAccepted = ["mouse=on"],
+                BenchRuns = [new() { Note = "x", Avg = 500, Low1 = 200, Low01 = 150 }], ShaderPath = @"X:\no" };
+            var json = s1.ExportPortable();
+            var s2 = new Settings(); s2.ImportPortable(json);
+            C(s2.Autostart && s2.ScheduleFreq == "weekly" && s2.HudScene == "rust" && !s2.HudLocked && s2.VideoAccount == "123" && !s2.WuDriversBlock, "backup: inicio, programacion, HUD, video y bloqueo de drivers");
+            C(s2.NewPcApps.Count == 1 && s2.LanNames["aa-bb"] == "Movil" && s2.LanKnown.Count == 1 && s2.GcAccepted[0] == "mouse=on" && s2.BenchRuns[0].Low1 == 200, "backup: PC nuevo, red, PC para jugar y pruebas");
+            C(!json.Contains("ShaderPath") && !json.Contains("FirstRunDone") && new Settings().WuDriversBlock, "lo que depende del PC no viaja y bloquear drivers viene activado");
             L("carpetas por defecto: " + string.Join(", ", Duplicates.DefaultFolders().Select(Path.GetFileName)));
         }
         catch (Exception ex) { L("FALLO excepcion: " + ex); ok = false; }

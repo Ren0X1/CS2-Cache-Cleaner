@@ -327,7 +327,13 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.3 (current)
+### v5.7.4 (current)
+- **Update window when you turn on the PC.** If RNX starts with Windows and there is a new version, the update window opens on its own, without the program behind it, so you can update, leave it for later or open RNX. Opening the app still shows the notice at the top right as always.
+- **Block drivers from Windows Update is now on by default** and is applied as soon as RNX is installed. You can turn it off in Tools → Driver NVIDIA whenever you want, and RNX remembers your choice.
+- **More settings travel in the backup** (RNX settings in Google Drive): start with Windows, scheduled cleanup, HUD preview background and lock, your New PC list, network device names, Gaming PC choices, benchmark results and the driver block. When you restore them they are applied at once.
+- Benchmark: if RNX is open without administrator rights, it explains it and offers to reopen as administrator.
+
+### v5.7.3
 - **Program updates in Drivers PC.** Besides drivers and game components (Java, Visual C++, .NET, DirectX), it now lists your outdated programs from winget and updates them together. Each one can be discarded like a driver so it no longer appears, and restored from the discarded list.
 - **New Disks page** in Windows → Maintenance, now a drop-down with Repairs and Disks. It brings together disk health, a map of what each folder takes up (click a block to open it), duplicate files (you choose what goes to the Recycle Bin; an optional button marks every copy except the oldest) and empty folders.
 - **New PC** in Windows → Programs: keep a list of your usual programs and install them all at once with winget. Suggestions by category (browsers, game stores, voice and chat, hardware tools, archives…), a search for any other program, and a button to take them from what this PC has. The list travels with your settings in Google Drive.

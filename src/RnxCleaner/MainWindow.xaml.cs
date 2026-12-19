@@ -1493,6 +1493,7 @@ public partial class MainWindow : Window
             ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
             SyncWinColors();
             App.StartVibrance();
+            ApplyRestored();
             RefreshTexts();
             LoadSettingsIntoUi();
             Logger.Ok(T("lg.cfg.restored"));
@@ -1500,6 +1501,19 @@ public partial class MainWindow : Window
         }
         catch (Exception ex) { Logger.Error(T("lg.cfg.fail", ex.Message)); ShowToast(T("lg.cfg.fail", ex.Message)); }
         finally { RestoreCfgBtn.IsEnabled = true; }
+    }
+
+    /// <summary>Lo restaurado que vive fuera de RNX: se aplica al momento, cada cosa por separado.</summary>
+    private void ApplyRestored()
+    {
+        void Try(string what, Action a) { try { a(); } catch (Exception ex) { Logger.Warn(what + ": " + ex.Message); } }
+        Try("autostart", () => { if (Scheduler.AutostartExists() != _settings.Autostart) Scheduler.SetAutostart(_settings.Autostart); });
+        Try("schedule", () => Scheduler.Apply(_settings.ScheduleFreq, _settings.ScheduleMode));
+        Try("hud", App.RestartHud);
+        Try("clock", App.ApplyClock);
+        Try("walls", App.ApplyWallAuto);
+        Try("spice", () => { App.ResetSpiceTries(); App.ApplySpiceAuto(); });
+        Try("wudrivers", () => { if (WuDrivers.Blocked() != _settings.WuDriversBlock) WuDrivers.Set(_settings.WuDriversBlock); });
     }
 
     private async Task RefreshDriveAsync()

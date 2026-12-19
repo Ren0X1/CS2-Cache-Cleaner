@@ -18,7 +18,8 @@ public partial class MainWindow
 
     private void WuDrv_Click(object s, RoutedEventArgs e)
     {
-        try { WuDrivers.Set(WuDrvToggle.IsChecked == true); }
+        bool on = WuDrvToggle.IsChecked == true;
+        try { WuDrivers.Set(on); _settings.WuDriversBlock = on; _settings.Save(); }
         catch (UnauthorizedAccessException) { ShowToast(T("wud.admin")); }
         catch (Exception ex) { ShowToast(T("lg.wt.fail", ex.Message)); }
         RenderWuDrv();

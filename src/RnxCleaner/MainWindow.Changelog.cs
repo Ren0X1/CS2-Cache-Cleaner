@@ -118,7 +118,7 @@ public partial class MainWindow
     }
 
     /// <summary>Markdown en linea: **negrita**, *cursiva*, `codigo` y [enlace](url) (se muestra solo el texto).</summary>
-    private static void AddMarkdown(InlineCollection into, string text)
+    internal static void AddMarkdown(InlineCollection into, string text)
     {
         text = Regex.Replace(text, @"\[([^\]]+)\]\([^)]+\)", "$1");
         foreach (Match m in Regex.Matches(text, @"\*\*(.+?)\*\*|`([^`]+)`|(?<![*\w])\*(?!\s)(.+?)(?<!\s)\*(?![*\w])|[^*`]+|[*`]"))

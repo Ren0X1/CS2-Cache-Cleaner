@@ -1289,6 +1289,14 @@ public partial class App : Application
             MainWindow.Topmost = true; MainWindow.Activate();   // que no quede detras de las demas
             Dispatcher.BeginInvoke(async () => { await Task.Delay(1500); MainWindow.Topmost = false; });
             if (e.Args.Contains("--update")) ((MainWindow)MainWindow).DemoUpdate();
+            if (e.Args.Contains("--bootupdate"))
+            {
+                UpdateWindow.Demo = true;
+                var body = "<!--notes-->\n- **Cleanup profiles**: save what you tick with a name.\n- **HUD**: the Dials design can show the GPU power draw.\n- Fixed: the total was not updated after emptying the Recycle Bin.\n<!--/notes-->";
+                var u = new UpdateInfo(AppVer.Parse("9.9.9")!, "v9.9.9", "", body, null, 0, null, null, 0, null, false);
+                MainWindow.Hide();
+                new UpdateWindow(u, Updater.NoteLines(u.Notes)).Show();
+            }
             return;
         }
 #endif
@@ -1329,7 +1337,7 @@ public partial class App : Application
         MainWindow = w;
         if (auto is null) StartBackground();
         // Inicio con Windows (/bandeja): solo el icono y el observador de color
-        if (trayStart) { if (!KeepInTray) Shutdown(); return; }
+        if (trayStart) { if (!KeepInTray) Shutdown(); else _ = UpdateWindow.CheckAtBootAsync(); return; }
         w.Show();
     }
 

@@ -968,6 +968,8 @@ public static class Strings
         ["wud.admin"] = ["This needs administrator rights", "Esto necesita permisos de administrador", "Нужны права администратора", "Dafür sind Administratorrechte nötig", "Cela demande les droits d'administrateur", "需要管理员权限"],
         ["lg.wud.on"] = ["Windows Update driver installs blocked", "Bloqueada la instalación de drivers desde Windows Update", "Установка драйверов через Windows Update заблокирована", "Treiberinstallation über Windows Update blockiert", "Installation de pilotes par Windows Update bloquée", "已阻止 Windows 更新安装驱动"],
         ["lg.wud.off"] = ["Windows Update can install drivers again", "Windows Update vuelve a poder instalar drivers", "Windows Update снова может устанавливать драйверы", "Windows Update kann wieder Treiber installieren", "Windows Update peut de nouveau installer des pilotes", "Windows 更新可再次安装驱动"],
+        ["upd.boot.title"] = ["A new version of RNX is ready", "Hay una versión nueva de RNX", "Доступна новая версия RNX", "Eine neue Version von RNX ist da", "Une nouvelle version de RNX est disponible", "RNX 有新版本"],
+        ["upd.boot.open"] = ["Open RNX", "Abrir RNX", "Открыть RNX", "RNX öffnen", "Ouvrir RNX", "打开 RNX"],
         ["nav.home"] = ["Cleanup", "Limpieza", "Очистка", "Bereinigung", "Nettoyage", "清理"],
         ["nav.custom"] = ["Custom", "Personalizada", "Выборочная", "Benutzerdefiniert", "Personnalisé", "自定义"],
         ["nav.cs2"] = ["CS2 modules", "Módulos CS2", "Модули CS2", "CS2-Module", "Modules CS2", "CS2 模块"],

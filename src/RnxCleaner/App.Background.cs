@@ -62,13 +62,20 @@ public partial class App
         // Digital Vibrance siempre activo mientras RNX este abierta
         StartVibrance();
         ApplyHud();
-        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); }
+        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); }
         if (!SnapMode)
         {
             _ = Task.Run(NvidiaDriver.CleanWork);
             WatchNvidiaDriver();
             KeepCloudAlive();
         }
+    }
+
+    /// <summary>Bloquear drivers de Windows Update: activado por defecto, se aplica al arrancar (solo lo activa; si el usuario lo apaga en RNX, no se toca).</summary>
+    private static void ApplyWuDrivers()
+    {
+        try { if (Shared.WuDriversBlock && Unelevated.IsElevated && !WuDrivers.Blocked()) WuDrivers.Set(true); }
+        catch (Exception ex) { Logger.Warn("WU DRIVERS: " + ex.Message); }
     }
 
     // ---- Salud de los discos: una vez al dia, en segundo plano; el aviso es solo dentro de la app
