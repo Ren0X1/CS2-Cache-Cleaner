@@ -700,6 +700,17 @@
                                     </Border>
                                 </StackPanel>
                             </StackPanel>
+                            <!-- Que Windows Update no instale drivers por su cuenta -->
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <DockPanel>
+                                    <CheckBox x:Name="WuDrvToggle" DockPanel.Dock="Right" Style="{StaticResource Toggle}" VerticalAlignment="Center" Click="WuDrv_Click"/>
+                                    <StackPanel Margin="0,0,18,0">
+                                        <TextBlock Text="{c:L wud.title}" Style="{StaticResource H2}"/>
+                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L wud.sub}"/>
+                                        <TextBlock x:Name="WuDrvState" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" Text="-"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
 

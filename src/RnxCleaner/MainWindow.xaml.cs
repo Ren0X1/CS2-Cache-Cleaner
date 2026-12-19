@@ -296,7 +296,7 @@ public partial class MainWindow : Window
         if (sender == NavVibrance) LoadVibrance();
         if (sender == NavCustomRes) RenderRes();
         if (sender == NavHud) LoadHud();
-        if (sender == NavNvDriver) LoadNvDriver();
+        if (sender == NavNvDriver) { LoadNvDriver(); RenderWuDrv(); }
         if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); }
         if (sender == NavDisks) LoadDisks();
         if (sender == NavNewPc) LoadNewPc();
@@ -1854,7 +1854,7 @@ public partial class MainWindow : Window
             case "vibrance": NavVibrance.IsChecked = true; break;
             case "customres": NavCustomRes.IsChecked = true; break;
             case "hud": NavHud.IsChecked = true; break;
-            case "nvdriver": NavNvDriver.IsChecked = true; await Task.Delay(4000); break;
+            case "nvdriver": NavNvDriver.IsChecked = true; await Task.Delay(4000); PageNvDriver.ScrollToEnd(); await Task.Delay(400); break;
             case "pcdrivers":
                 NavPcDrivers.IsChecked = true;
                 // Solo en memoria (la captura no guarda nada): un componente descartado para ver la seccion

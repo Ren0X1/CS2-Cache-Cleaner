@@ -334,6 +334,7 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 - **Network devices** in Tools → Connection: what is connected to your network (router, PCs, phones, consoles, printers), with ping, new devices marked and names you can give them. It only asks who is there; nothing is touched.
 - **Gaming PC** in Games: checks monitor refresh rate, Game Mode, background recording, mouse acceleration, power plan, GPU scheduling, memory integrity and startup programs, explains each one and lets you decide. Security settings only open the Windows page.
 - **CS2 benchmark**: measure average FPS and 1 % / 0.1 % lows on a Workshop benchmark map and compare runs. RNX counts the frames itself, without touching the game; it only counts while CS2 is in front and stops by itself.
+- **Block drivers from Windows Update** in Tools → Driver NVIDIA: a switch so Windows keeps updating but stops replacing your drivers. Turn it off whenever you want.
 - **Spicetify re-apply after a Spotify update is now reliable**: it checks every minute, waits for the update to finish and retries if it fails.
 
 ### v5.7.2
