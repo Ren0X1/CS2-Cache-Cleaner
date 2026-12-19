@@ -1815,7 +1815,10 @@ public partial class MainWindow : Window
                 _settings.BenchRuns = [new() { Date = DateTime.Now.AddDays(-2), Note = "drivers 26.1", Avg = 512.4, Low1 = 231.0, Low01 = 158.2, Seconds = 60, Frames = 30744 },
                     new() { Date = DateTime.Now, Note = "RNX Performance", Avg = 538.9, Low1 = 262.7, Low01 = 171.5, Seconds = 60, Frames = 32334 }];
                 ShowBenchResult(_settings.BenchRuns[^1]); RenderBenchList(); await Task.Delay(600); break;
-            case "gamecheck": NavGameCheck.IsChecked = true; await Task.Delay(2500); break;
+            case "gamecheck":
+                // Ejemplo en memoria (no se guarda): la aceleracion del raton elegida por el usuario
+                if (Environment.GetEnvironmentVariable("RNX_SNAP_KEEP") == "1") _settings.GcAccepted = ["mouse=on"];
+                NavGameCheck.IsChecked = true; await Task.Delay(2500); break;
             case "lan":
                 // Solo un ping a cada direccion de la red local y la tabla ARP
                 NavLan.IsChecked = true; await Task.Delay(400);

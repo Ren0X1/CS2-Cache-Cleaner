@@ -22,8 +22,9 @@ public partial class MainWindow
         try
         {
             var items = await Task.Run(GameCheck.Read);
+            items = [.. items.Select(i => i.State == GameCheck.State.Warn && _settings.GcAccepted.Contains(i.Id + "=" + i.Value) ? i with { State = GameCheck.State.Good } : i)];
             int warn = items.Count(i => i.State == GameCheck.State.Warn);
-            GcSummary.Text = warn == 0 ? T("gc.allgood") : T("gc.warn", warn);
+            GcSummary.Text = warn == 0 ? T("gc.allgood") : warn == 1 ? T("gc.warn1") : T("gc.warn", warn);
             GcSummary.SetResourceReference(TextBlock.ForegroundProperty, warn == 0 ? "Good" : "Warn");
             RenderGameCheck(items);
         }
@@ -52,6 +53,20 @@ public partial class MainWindow
                 btns.Children.Add(b);
             }
             bool warn = it.State == GameCheck.State.Warn;
+            var acceptKey = it.Id + "=" + it.Value;
+            bool accepted = _settings.GcAccepted.Contains(acceptKey);
+            if (warn || accepted)
+            {
+                var keep = new Button { Style = (Style)FindResource("LinkButton"), Content = T(accepted ? "gc.unkeep" : "gc.keep"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0) };
+                keep.Click += async (_, _) =>
+                {
+                    _settings.GcAccepted.RemoveAll(k => k.StartsWith(it.Id + "="));
+                    if (!accepted) _settings.GcAccepted.Add(acceptKey);
+                    if (!App.SnapMode) _settings.Save();
+                    await LoadGameCheckAsync();
+                };
+                btns.Children.Add(keep);
+            }
             switch (it.Id)
             {
                 case "gamemode": Btn(T(it.Value == "on" ? "gc.turnoff" : "gc.turnon"), warn, () => GameCheck.SetGameMode(it.Value != "on")); break;
@@ -82,6 +97,7 @@ public partial class MainWindow
             var run = new System.Windows.Documents.Run("   " + val);
             run.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, warn ? "Warn" : "Muted");
             head.Inlines.Add(run);
+            if (accepted) { var mine = new System.Windows.Documents.Run("  ·  " + T("gc.kept")); mine.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Good"); head.Inlines.Add(mine); }
             sp.Children.Add(head);
             sp.Children.Add(new TextBlock { Text = T("gc." + it.Id + ".x"), Style = (Style)FindResource("Sub"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
             dp.Children.Add(sp);

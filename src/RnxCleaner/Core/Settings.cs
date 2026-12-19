@@ -68,6 +68,8 @@ public sealed class Settings
     public List<string> LanKnown { get; set; } = [];
     /// <summary>Resultados de la prueba de rendimiento de CS2 (los ultimos 30).</summary>
     public List<BenchRun> BenchRuns { get; set; } = [];
+    /// <summary>PC para jugar: puntos que el usuario quiere como estan ("id=valor"); si el valor cambia, se vuelve a revisar.</summary>
+    public List<string> GcAccepted { get; set; } = [];
     public Dictionary<string, string> LanNames { get; set; } = [];
     // Reloj de la barra de tareas (Windows → Mods y arreglos)
     /// <summary>Llevar el color de la app a Windows (seleccion, recuadro del raton, menus, enfasis).</summary>
