@@ -12,7 +12,7 @@ namespace RnxCleaner.Core;
 /// <summary>
 /// "Drivers PC": drivers de todos los dispositivos (salvo NVIDIA, que tiene su propia pestana) desde fuentes
 /// oficiales y firmadas (Windows Update y Catalogo de Microsoft Update, como OpenDriverUpdater) y componentes
-/// de juego (Java, Visual C++, .NET, DirectX...) con winget, al estilo de Driver Booster.
+/// de juego (Java, Visual C++, .NET, DirectX...) y programas con winget, al estilo de Driver Booster.
 /// </summary>
 public static class PcDrivers
 {
@@ -280,17 +280,23 @@ public static class PcDrivers
 
     public static bool IsComponent(string id) => !IsNvidia(id) && ComponentIds.Any(p => id.StartsWith(p, StringComparison.OrdinalIgnoreCase));
 
-    private static string? Winget()
+    internal static string? Winget()
     {
         var p = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\WindowsApps\winget.exe");
         return File.Exists(p) ? p : "winget.exe";
     }
 
-    public static async Task<List<Component>> ComponentsAsync(CancellationToken ct)
+    /// <summary>Todo lo que winget puede actualizar, separado en componentes de juego y programas. NVIDIA queda fuera.</summary>
+    public static async Task<(List<Component> Components, List<Component> Programs)> UpgradesAsync(CancellationToken ct)
     {
         var (code, output) = await RunCaptureAsync(Winget()!, "upgrade --accept-source-agreements --disable-interactivity", ct);
-        return ParseWinget(output).Where(c => IsComponent(c.Id)).ToList();
+        // Un nombre o Id recortado con "…" no se puede pedir a winget
+        var all = ParseWinget(output).Where(c => !IsNvidia(c.Id) && !IsNvidia(c.Name) && !c.Id.EndsWith('…')).ToList();
+        return (all.Where(c => IsComponent(c.Id)).ToList(), all.Where(c => !IsComponent(c.Id)).ToList());
     }
+
+    /// <summary>Programas que se actualizan solos y que Spicetify modifica: al actualizarlos hay que volver a aplicarlo.</summary>
+    public static bool IsSpotify(Component c) => c.Id.Equals("Spotify.Spotify", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Lee la tabla de "winget upgrade" (en cualquier idioma) por la posicion de las columnas.</summary>
     public static List<Component> ParseWinget(string output)
@@ -316,13 +322,25 @@ public static class PcDrivers
 
     public static async Task<bool> UpgradeComponentAsync(Component c, CancellationToken ct)
     {
-        var (code, output) = await RunCaptureAsync(Winget()!, $"upgrade --id {c.Id} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity", ct);
-        bool ok = code == 0 || output.Contains("Successfully installed", StringComparison.OrdinalIgnoreCase) || output.Contains("Instalado correctamente", StringComparison.OrdinalIgnoreCase);
+        var args = $"upgrade --id {c.Id} -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+        var (code, output) = await RunCaptureAsync(Winget()!, args, ct);
+        bool ok = Installed(code, output);
+        // Algunos programas instalados solo para el usuario (Spotify, por ejemplo) no se dejan instalar como administrador
+        if (!ok && Unelevated.IsElevated)
+        {
+            var r = await Unelevated.RunAsync($"\"{Winget()}\" {args}", TimeSpan.FromMinutes(20), ct);
+            ok = Installed(r.ExitCode, r.Output);
+            if (ok) Logger.Detail(T("lg.pcd.user", c.Name));
+            else code = r.ExitCode;
+        }
         Logger.Info(T("lg.pcd.comp", c.Name, c.Available, ok ? "OK" : $"0x{code:X8}"));
         return ok;
     }
 
-    private static async Task<(int Code, string Output)> RunCaptureAsync(string file, string args, CancellationToken ct)
+    internal static bool Installed(int code, string output) =>
+        code == 0 || output.Contains("Successfully installed", StringComparison.OrdinalIgnoreCase) || output.Contains("Instalado correctamente", StringComparison.OrdinalIgnoreCase);
+
+    internal static async Task<(int Code, string Output)> RunCaptureAsync(string file, string args, CancellationToken ct)
     {
         var psi = new ProcessStartInfo(file, args)
         {

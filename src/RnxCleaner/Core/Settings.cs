@@ -62,6 +62,13 @@ public sealed class Settings
     public List<string> WinTweaks { get; set; } = [];
     /// <summary>Drivers PC descartados por el usuario ("dev:nombre|etiqueta" o "comp:id|etiqueta"): no vuelven a salir en los analisis.</summary>
     public List<string> PcIgnore { get; set; } = [];
+    /// <summary>PC nuevo: programas de winget que el usuario quiere tener ("id|nombre"). Viaja con los ajustes a Drive.</summary>
+    public List<string> NewPcApps { get; set; } = [];
+    /// <summary>Dispositivos de tu red ya vistos (MAC), para marcar los nuevos, y los nombres que les pone el usuario.</summary>
+    public List<string> LanKnown { get; set; } = [];
+    /// <summary>Resultados de la prueba de rendimiento de CS2 (los ultimos 30).</summary>
+    public List<BenchRun> BenchRuns { get; set; } = [];
+    public Dictionary<string, string> LanNames { get; set; } = [];
     // Reloj de la barra de tareas (Windows → Mods y arreglos)
     /// <summary>Llevar el color de la app a Windows (seleccion, recuadro del raton, menus, enfasis).</summary>
     public bool WinColors { get; set; }
@@ -193,6 +200,7 @@ public sealed class Settings
         public bool[]? HudRows { get; set; }
         public List<string>? WinTweaks { get; set; }
         public List<string>? PcIgnore { get; set; }
+        public List<string>? NewPcApps { get; set; }
         public bool? WinColors { get; set; }
         public List<Wallpapers.Item>? WallFavs { get; set; }
         public string? WallFit { get; set; }
@@ -221,7 +229,7 @@ public sealed class Settings
         VibrancePrimaryOnly = VibrancePrimaryOnly, VibranceProfiles = VibranceProfiles,
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
-        WinTweaks = WinTweaks, PcIgnore = PcIgnore, WinColors = WinColors,
+        WinTweaks = WinTweaks, PcIgnore = PcIgnore, NewPcApps = NewPcApps, WinColors = WinColors,
         WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
@@ -267,6 +275,7 @@ public sealed class Settings
         if (p.HudRows is { Length: 5 } hr) (HudCpu, HudRam, HudGpu, HudFps, HudGraph) = (hr[0], hr[1], hr[2], hr[3], hr[4]);
         if (p.WinTweaks is { } wt) WinTweaks = wt;
         if (p.PcIgnore is { } pi) PcIgnore = pi;
+        if (p.NewPcApps is { } npa) NewPcApps = npa;
         if (p.WinColors is { } wc) WinColors = wc;
         if (p.WallFavs is { } wf) WallFavs = wf;
         if (p.WallFit is { } wfit) WallFit = wfit;
@@ -309,4 +318,15 @@ public sealed class Settings
         }
         catch (Exception ex) { Logger.Warn(T("lg.settingsFail", ex.Message)); }
     }
+}
+
+public sealed class BenchRun
+{
+    public DateTime Date { get; set; }
+    public string Note { get; set; } = "";
+    public double Avg { get; set; }
+    public double Low1 { get; set; }
+    public double Low01 { get; set; }
+    public double Seconds { get; set; }
+    public int Frames { get; set; }
 }

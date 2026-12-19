@@ -698,7 +698,8 @@ oiaja" };
             C(true, $"Catalogo: {cat.Count} mas nuevos en {sw.ElapsedMilliseconds} ms");
             foreach (var u in cat) L($"   {u.DeviceName} [{u.Class}] | {u.Current} -> {u.NewVersion} ({u.NewDate:yyyy-MM-dd}) | {u.Title}");
             sw.Restart();
-            var comps = await PcDrivers.ComponentsAsync(CancellationToken.None);
+            var (comps, progs) = await PcDrivers.UpgradesAsync(CancellationToken.None);
+            C(true, $"programas: {progs.Count}");
             C(comps.Any(c => c.Id.StartsWith("Oracle.Java", StringComparison.OrdinalIgnoreCase)), $"componentes: {comps.Count} en {sw.ElapsedMilliseconds} ms");
             foreach (var c in comps) L($"   {c.Name} | {c.Id} | {c.Current} -> {c.Available}");
         }
@@ -1048,5 +1049,68 @@ oiaja" };
         var o = p.StandardOutput.ReadToEnd();
         p.WaitForExit();
         return o;
+    }
+
+    /// <summary>Mapa del disco y duplicados sobre una carpeta temporal propia (se borra al terminar).</summary>
+    public static async Task DisksAsync(string reportPath)
+    {
+        var sb = new StringBuilder(); bool ok = true;
+        void L(string s) => sb.AppendLine(s);
+        void C(bool cond, string what) { L((cond ? "[OK]   " : "[FAIL] ") + what); ok &= cond; }
+        var root = Path.Combine(Path.GetTempPath(), "rnx_disks_" + Guid.NewGuid().ToString("N")[..8]);
+        try
+        {
+            await Task.Run(() =>
+            {
+                var rnd = new Random(3);
+                byte[] Bytes(int n) { var b = new byte[n]; rnd.NextBytes(b); return b; }
+                Directory.CreateDirectory(Path.Combine(root, "a", "b"));
+                Directory.CreateDirectory(Path.Combine(root, "c"));
+                var big = Bytes(300_000); var small = Bytes(2_000_000);
+                File.WriteAllBytes(Path.Combine(root, "a", "uno.bin"), big);
+                File.WriteAllBytes(Path.Combine(root, "a", "b", "uno (1).bin"), big);
+                File.WriteAllBytes(Path.Combine(root, "c", "uno copia.bin"), big);
+                // Mismo tamano y mismo comienzo, distinto final: no son duplicados
+                var other = (byte[])big.Clone(); other[^1] ^= 0xFF;
+                File.WriteAllBytes(Path.Combine(root, "c", "parecido.bin"), other);
+                File.WriteAllBytes(Path.Combine(root, "c", "dos.bin"), small);
+                File.WriteAllBytes(Path.Combine(root, "dos-otra.bin"), small);
+                File.WriteAllBytes(Path.Combine(root, "pequeno.bin"), Bytes(10));
+                File.WriteAllBytes(Path.Combine(root, "c", "pequeno2.bin"), File.ReadAllBytes(Path.Combine(root, "pequeno.bin")));
+            });
+            var sw = Stopwatch.StartNew();
+            var g = await Task.Run(() => Duplicates.Find([root], 1024, null, CancellationToken.None));
+            L($"duplicados en {sw.ElapsedMilliseconds} ms: " + string.Join(" | ", g.Select(x => x.Files.Count + "x" + x.Size)));
+            C(g.Count == 2, "dos grupos (los de 10 bytes no cuentan por el minimo)");
+            C(g.Count == 2 && g[0].Size == 2_000_000 && g[0].Files.Count == 2, "primero el que mas espacio desperdicia");
+            C(g.Count == 2 && g[1].Files.Count == 3 && !g[1].Files.Any(f => f.Path.EndsWith("parecido.bin")), "el parecido no es duplicado");
+            var g2 = await Task.Run(() => Duplicates.Find([root, Path.Combine(root, "c")], 1, null, CancellationToken.None));
+            C(g2.Count == 3 && g2.Sum(x => x.Files.Count) == 7, "carpetas que se solapan no cuentan dos veces el mismo archivo");
+
+            var n = await Task.Run(() => DiskMap.Scan(root, null, CancellationToken.None));
+            long real = Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories).Sum(f => new FileInfo(f).Length);
+            C(n.Size == real, $"mapa: {n.Size} bytes = {real}");
+            C(n.Children[0].Name == "c" && n.Children[0].Children.Count == 0 && n.FileCount == 2, "carpetas de mayor a menor y archivos sueltos aparte");
+            var a = n.Children.First(x => x.Name == "a");
+            C(a.Children.Single().Parent == a && a.FilesSize == 300_000, "padres y archivos propios");
+
+            double[] v = [500, 300, 120, 50, 20, 10];
+            var t = DiskMap.Squarify(v, 0, 0, 400, 200);
+            double area = t.Sum(x => x.W * x.H);
+            C(t.Count == 6 && Math.Abs(area - 80000) < 0.5, $"bloques: {t.Count}, area {area:0}");
+            C(t.All(x => x.X >= -0.01 && x.Y >= -0.01 && x.X + x.W <= 400.01 && x.Y + x.H <= 200.01), "dentro del rectangulo");
+            C(t.All(x => Math.Abs(x.W * x.H - v[x.Index] / 1000 * 80000) < 0.5), "cada bloque en proporcion a su tamano");
+            bool overlap = false;
+            for (int i = 0; i < t.Count; i++) for (int j = i + 1; j < t.Count; j++)
+                if (Math.Min(t[i].X + t[i].W, t[j].X + t[j].W) - Math.Max(t[i].X, t[j].X) > 0.01 && Math.Min(t[i].Y + t[i].H, t[j].Y + t[j].H) - Math.Max(t[i].Y, t[j].Y) > 0.01) overlap = true;
+            C(!overlap, "sin solaparse");
+            C(DiskMap.Squarify([], 0, 0, 10, 10).Count == 0 && DiskMap.Squarify([0, 0], 0, 0, 10, 10).Count == 0, "vacio sin errores");
+            L("unidades: " + string.Join(", ", DiskMap.Drives().Select(d => d.Label)));
+            L("carpetas por defecto: " + string.Join(", ", Duplicates.DefaultFolders().Select(Path.GetFileName)));
+        }
+        catch (Exception ex) { L("FALLO excepcion: " + ex); ok = false; }
+        finally { try { Directory.Delete(root, true); } catch { } }
+        L(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+        await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
     }
 }

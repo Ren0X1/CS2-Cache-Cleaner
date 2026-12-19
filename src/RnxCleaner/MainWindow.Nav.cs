@@ -32,7 +32,7 @@ public partial class MainWindow
 
     private TabGroup[] Groups => _groups ??=
     [
-        new(NavCs2Group, NavCs2Items), new(NavSteamGroup, NavSteamItems), new(NavProgramsGroup, NavProgramsItems),
+        new(NavCs2Group, NavCs2Items), new(NavSteamGroup, NavSteamItems), new(NavMaintGroup, NavMaintItems), new(NavProgramsGroup, NavProgramsItems),
         new(NavDriversGroup, NavDriversItems), new(NavLinkGroup, NavLinkItems), new(NavActivityGroup, NavActivityItems),
     ];
 

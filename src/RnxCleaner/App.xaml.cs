@@ -1128,6 +1128,15 @@ public partial class App : Application
             return;
         }
 
+        int sdk = Array.FindIndex(e.Args, a => a.Equals("--selftest-disks", StringComparison.OrdinalIgnoreCase));
+        if (sdk >= 0 && sdk + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = SelfTest.DisksAsync(e.Args[sdk + 1]).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int spd = Array.FindIndex(e.Args, a => a.Equals("--selftest-pcdrivers", StringComparison.OrdinalIgnoreCase));
         if (spd >= 0 && spd + 1 < e.Args.Length)
         {

@@ -8,59 +8,64 @@ namespace RnxCleaner;
 
 /// <summary>
 /// Spicetify: cuando Spotify se actualiza solo, deja su interfaz original y se pierde la personalizacion.
-/// Mientras RNX este abierta (tambien en la bandeja) se vigila la carpeta de Spotify y se vuelve a aplicar sola.
-/// No se programa nada en Windows.
+/// Mientras RNX este abierta (tambien en la bandeja) se mira cada minuto si hay que volver a aplicarlo.
+/// Es una comprobacion de archivos, sin coste: no se programa nada en Windows.
 /// </summary>
 public partial class App
 {
-    private static FileSystemWatcher? _spiceWatch;
     private static DispatcherTimer? _spiceTimer;
     private static bool _spiceBusy;
+    /// <summary>Intentos con la version actual de Spotify; con otra version se empieza de cero.</summary>
+    private static string _spiceTriedVer = "";
+    private static int _spiceTries;
+    private static DateTime _spiceNext;
+    private const int SpiceMaxTries = 3;
 
     /// <summary>Aviso para la ventana: (correcto, version de Spotify).</summary>
     public static event Action<bool, string>? SpiceReapplied;
 
     public static void ApplySpiceAuto()
     {
-        bool on = Shared.SpiceAuto && !SnapMode && File.Exists(Spicetify.Cli) && Directory.Exists(Path.Combine(Spicetify.SpotifyDir, "Apps"));
-        if (!on)
-        {
-            _spiceWatch?.Dispose(); _spiceWatch = null;
-            _spiceTimer?.Stop(); _spiceTimer = null;
-            return;
-        }
-        if (_spiceWatch is not null) return;
-        _spiceWatch = new FileSystemWatcher(Path.Combine(Spicetify.SpotifyDir, "Apps"), "xpui.spa") { NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite, EnableRaisingEvents = true };
-        _spiceWatch.Created += (_, _) => Current?.Dispatcher.BeginInvoke(() => _ = CheckSpiceAsync(TimeSpan.FromSeconds(60)));
-        _spiceWatch.Renamed += (_, _) => Current?.Dispatcher.BeginInvoke(() => _ = CheckSpiceAsync(TimeSpan.FromSeconds(60)));
-        // Por si la actualizacion fue con RNX cerrada: al arrancar y cada 20 minutos
-        _spiceTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(20) };
-        _spiceTimer.Tick += (_, _) => _ = CheckSpiceAsync(TimeSpan.Zero);
+        bool on = Shared.SpiceAuto && !SnapMode && File.Exists(Spicetify.Cli);
+        if (!on) { _spiceTimer?.Stop(); _spiceTimer = null; return; }
+        if (_spiceTimer is not null) return;
+        _spiceTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
+        _spiceTimer.Tick += (_, _) => _ = CheckSpiceAsync();
         _spiceTimer.Start();
-        _ = CheckSpiceAsync(TimeSpan.FromSeconds(90));
+        _ = CheckSpiceAsync();
     }
 
-    private static async Task CheckSpiceAsync(TimeSpan wait)
+    private static async Task CheckSpiceAsync()
     {
-        if (_spiceBusy) return;
+        if (_spiceBusy || DateTime.Now < _spiceNext) return;
         _spiceBusy = true;
         try
         {
-            // Se deja terminar al actualizador de Spotify antes de tocar nada
-            if (wait > TimeSpan.Zero) await Task.Delay(wait);
             if (Spicetify.PatchState() != Spicetify.Patch.NeedsReapply) return;
+            // Con la interfaz recien escrita, el actualizador de Spotify puede no haber terminado: se espera al minuto siguiente
+            var spa = Path.Combine(Spicetify.SpotifyDir, "Apps", "xpui.spa");
+            if (DateTime.Now - File.GetLastWriteTime(spa) < TimeSpan.FromSeconds(60)) return;
             string ver = "";
             try { ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(Spicetify.SpotifyExe).FileVersion ?? ""; } catch { }
-            if (ver.Length > 0 && Shared.SpiceAutoDone == ver) return;   // ya se intento con esta version
+            if (ver != _spiceTriedVer) { _spiceTriedVer = ver; _spiceTries = 0; }
+            if (_spiceTries >= SpiceMaxTries) return;   // ya se ha intentado con esta version; queda el boton de la pagina
+            _spiceTries++;
             Logger.Info(T("lg.spice.update", ver));
             var r = await Spicetify.ReapplyAsync(CancellationToken.None);
             bool ok = Spicetify.PatchState() == Spicetify.Patch.Applied;
-            Shared.SpiceAutoDone = ver;
-            Shared.Save();
-            if (ok) Logger.Ok(T("lg.spice.reapplied", ver)); else Logger.Warn(T("lg.spice.fail", r.Output.Split('\n').LastOrDefault()?.Trim() ?? ""));
-            SpiceReapplied?.Invoke(ok, ver);
+            if (ok) { Shared.SpiceAutoDone = ver; Shared.Save(); Logger.Ok(T("lg.spice.reapplied", ver)); }
+            else
+            {
+                Logger.Warn(T("lg.spice.fail", r.Output.Split('\n').LastOrDefault()?.Trim() ?? ""));
+                _spiceNext = DateTime.Now.AddMinutes(3);
+            }
+            // Se avisa del exito y del ultimo intento fallido, no de cada reintento
+            if (ok || _spiceTries >= SpiceMaxTries) SpiceReapplied?.Invoke(ok, ver);
         }
-        catch (Exception ex) { Logger.Warn(T("lg.spice.fail", ex.Message)); }
+        catch (Exception ex) { Logger.Warn(T("lg.spice.fail", ex.Message)); _spiceNext = DateTime.Now.AddMinutes(3); }
         finally { _spiceBusy = false; }
     }
+
+    /// <summary>Al aplicar a mano desde la pagina se puede volver a intentar solo con la misma version.</summary>
+    public static void ResetSpiceTries() { _spiceTries = 0; _spiceNext = DateTime.MinValue; }
 }

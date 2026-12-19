@@ -327,7 +327,16 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.2 (current)
+### v5.7.3 (current)
+- **Program updates in Drivers PC.** Besides drivers and game components (Java, Visual C++, .NET, DirectX), it now lists your outdated programs from winget and updates them together. Each one can be discarded like a driver so it no longer appears, and restored from the discarded list.
+- **New Disks page** in Windows → Maintenance, now a drop-down with Repairs and Disks. It brings together disk health, a map of what each folder takes up (click a block to open it), duplicate files (you choose what goes to the Recycle Bin; an optional button marks every copy except the oldest) and empty folders.
+- **New PC** in Windows → Programs: keep a list of your usual programs and install them all at once with winget. Suggestions by category (browsers, game stores, voice and chat, hardware tools, archives…), a search for any other program, and a button to take them from what this PC has. The list travels with your settings in Google Drive.
+- **Network devices** in Tools → Connection: what is connected to your network (router, PCs, phones, consoles, printers), with ping, new devices marked and names you can give them. It only asks who is there; nothing is touched.
+- **Gaming PC** in Games: checks monitor refresh rate, Game Mode, background recording, mouse acceleration, power plan, GPU scheduling, memory integrity and startup programs, explains each one and lets you decide. Security settings only open the Windows page.
+- **CS2 benchmark**: measure average FPS and 1 % / 0.1 % lows on a Workshop benchmark map and compare runs. RNX counts the frames itself, without touching the game; it only counts while CS2 is in front and stops by itself.
+- **Spicetify re-apply after a Spotify update is now reliable**: it checks every minute, waits for the update to finish and retries if it fails.
+
+### v5.7.2
 - **Cleaning opens the progress screen again.** The Cleanup page is now only the analysis; when you press Clean you see each step, what it frees and the live log. When you go back, the page measures everything again.
 - **Google Drive upload progress.** While the backup uploads you see a bar with how much has been sent and which file it is on. When it finishes it tells you how much was uploaded, or that nothing had changed since the last copy.
 

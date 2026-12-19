@@ -85,6 +85,7 @@
                             <StackPanel x:Name="TabsGames" Orientation="Horizontal" Visibility="Collapsed">
                                 <ToggleButton x:Name="NavCs2Group" Content="CS2" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <ToggleButton x:Name="NavSteamGroup" Content="Steam" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <RadioButton x:Name="NavGameCheck" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.gamecheck}"/>
                                 <RadioButton x:Name="NavP2P" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="P2P"/>
                             </StackPanel>
                             <StackPanel x:Name="TabsDisplay" Orientation="Horizontal" Visibility="Collapsed">
@@ -94,7 +95,7 @@
                             </StackPanel>
                             <StackPanel x:Name="TabsWin" Orientation="Horizontal" Visibility="Collapsed">
                                 <RadioButton x:Name="NavWinTweaks" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.tweaks}"/>
-                                <RadioButton x:Name="NavWinMods" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.win.mods}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
+                                <ToggleButton x:Name="NavMaintGroup" Content="{c:L nav.win.mods}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <ToggleButton x:Name="NavProgramsGroup" Content="{c:L nav.g.programs}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                             </StackPanel>
                             <StackPanel x:Name="TabsTools" Orientation="Horizontal" Visibility="Collapsed">
@@ -723,7 +724,7 @@
                     <!-- ======== WINDOWS → MODS Y ARREGLOS ======== -->
                     <ScrollViewer x:Name="PageMods" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
-                            <TextBlock Text="{c:L mods.title}" Style="{StaticResource H1}"/>
+                            <TextBlock Text="{c:L nav.win.repairs}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L mods.sub}"/>
 
                                 <TextBlock Text="{c:L mods.repairs}" Style="{StaticResource Overline}" Margin="0,0,0,8"/>
@@ -754,53 +755,6 @@
                                         <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L ol.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L ol.sub}"/></StackPanel>
                                     </DockPanel>
                                 </Border>
-                                <!-- Carpetas vacias y archivos de 0 bytes -->
-                                <Border Style="{StaticResource Card}" Margin="0,12,0,0">
-                                    <StackPanel>
-                                        <DockPanel>
-                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                                                <Button x:Name="EiUndoBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="EiUndo_Click" Content="{c:L ei.undo}" Visibility="Collapsed"/>
-                                                <Button x:Name="EiScanBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="EiScan_Click" Content="{c:L pcd.scan}"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L ei.title}" FontWeight="SemiBold"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L ei.sub}"/></StackPanel>
-                                        </DockPanel>
-                                        <TextBlock x:Name="EiState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
-                                        <ProgressBar x:Name="EiBar" Style="{StaticResource ThinBar}" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
-                                        <StackPanel x:Name="EiResults" Visibility="Collapsed">
-                                            <WrapPanel x:Name="EiTabs" Margin="0,12,0,0"/>
-                                            <TextBlock x:Name="EiNote" Style="{StaticResource Sub}" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
-                                            <Border Background="{DynamicResource Track}" CornerRadius="8" Padding="4">
-                                                <ListBox x:Name="EiList" Height="320" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ink}" HorizontalContentAlignment="Stretch"
-                                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
-                                                    <ListBox.ItemContainerStyle>
-                                                        <Style TargetType="ListBoxItem">
-                                                            <Setter Property="Focusable" Value="False"/>
-                                                            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter Margin="8,3"/></ControlTemplate></Setter.Value></Setter>
-                                                        </Style>
-                                                    </ListBox.ItemContainerStyle>
-                                                    <ListBox.ItemTemplate>
-                                                        <DataTemplate>
-                                                            <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" Foreground="{DynamicResource Ink}" Click="EiItem_Click" ToolTip="{Binding Path}">
-                                                                <StackPanel Orientation="Horizontal">
-                                                                    <TextBlock Text="{Binding Kind}" Width="80" FontSize="12" Foreground="{DynamicResource Muted}"/>
-                                                                    <TextBlock Text="{Binding Path}" FontSize="12.5"/>
-                                                                </StackPanel>
-                                                            </CheckBox>
-                                                        </DataTemplate>
-                                                    </ListBox.ItemTemplate>
-                                                </ListBox>
-                                            </Border>
-                                            <DockPanel Margin="0,12,0,0">
-                                                <Button x:Name="EiDeleteBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="EiDelete_Click" Content="-"/>
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="EiAll_Click" Content="{c:L ei.all}"/>
-                                                    <Button Style="{StaticResource GhostButton}" Click="EiNone_Click" Content="{c:L ei.none}"/>
-                                                </StackPanel>
-                                            </DockPanel>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-
                                 <!-- Open NAT para Call of Duty antiguos (antes: T6-Open-Nat-Script) -->
                                 <TextBlock Text="{c:L nat.section}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
                                 <Border Style="{StaticResource Card}" Margin="0,0,0,0">
@@ -836,18 +790,6 @@
 
                             <!-- Informe del PC -->
                             <TextBlock Text="{c:L rep.section}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
-                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Button x:Name="DiskBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="DiskCheck_Click" Content="{c:L dh.check}"/>
-                                        <StackPanel Margin="0,0,18,0">
-                                            <TextBlock Text="{c:L dh.title}" FontWeight="SemiBold"/>
-                                            <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dh.sub}"/>
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <StackPanel x:Name="DiskList" Margin="0,6,0,0"/>
-                                </StackPanel>
-                            </Border>
                             <Border Style="{StaticResource Card}">
                                 <StackPanel>
                                     <DockPanel>
@@ -862,6 +804,255 @@
                             </Border>
 
                             <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,18,0,0" TextWrapping="Wrap" Text="{c:L clock.credit}"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== WINDOWS → MANTENIMIENTO → DISCOS ======== -->
+                    <ScrollViewer x:Name="PageDisks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.disks}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dk.sub}"/>
+                            <Border Style="{StaticResource Card}" Margin="0,22,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="DiskBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="DiskCheck_Click" Content="{c:L dh.check}"/>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="{c:L dh.title}" Style="{StaticResource H2}"/>
+                                            <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dh.sub}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <StackPanel x:Name="DiskList" Margin="0,6,0,0"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Que ocupa el disco -->
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="DmScanBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Margin="8,0,0,0" Click="DmScan_Click" Content="{c:L pcd.scan}"/>
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}" VerticalAlignment="Center"><StackPanel x:Name="DmDrives" Orientation="Horizontal"/></Border>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="{c:L dm.title}" Style="{StaticResource H2}"/>
+                                            <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dm.sub}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="DmState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="DmBar" Style="{StaticResource ThinBar}" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="DmResults" Visibility="Collapsed" Margin="0,14,0,0">
+                                        <DockPanel Margin="0,0,0,10">
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                                <Button x:Name="DmUpBtn" Style="{StaticResource GhostButton}" Height="32" Padding="12,0" FontSize="13" Margin="8,0,0,0" Click="DmUp_Click" Content="{c:L dm.up}"/>
+                                                <Button Style="{StaticResource GhostButton}" Height="32" Padding="12,0" FontSize="13" Margin="8,0,0,0" Click="DmOpen_Click" Content="{c:L dm.open}"/>
+                                            </StackPanel>
+                                            <WrapPanel x:Name="DmPath" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="280"/></Grid.ColumnDefinitions>
+                                            <Canvas x:Name="DmMap" Height="380" ClipToBounds="True" Background="{DynamicResource Track}" SizeChanged="DmMap_SizeChanged"/>
+                                            <ScrollViewer Grid.Column="2" Height="380" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="DmList"/></ScrollViewer>
+                                        </Grid>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Duplicados -->
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="DupScanBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Margin="8,0,0,0" Click="DupScan_Click" Content="{c:L pcd.scan}"/>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="{c:L dup.title}" Style="{StaticResource H2}"/>
+                                            <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dup.sub}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="0,12,0,0">
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}" VerticalAlignment="Center"><StackPanel x:Name="DupMin" Orientation="Horizontal"/></Border>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="32" Padding="12,0" FontSize="13" Margin="8,0,8,0" VerticalAlignment="Center" Click="DupFolders_Click" Content="{c:L dup.folders.change}"/>
+                                        <TextBlock x:Name="DupFolders" Style="{StaticResource Sub}" FontSize="12.5" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="-"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="DupState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="DupBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="DupResults" Visibility="Collapsed" Margin="0,12,0,0">
+                                        <Border Background="{DynamicResource Track}" CornerRadius="8" Padding="12,6">
+                                            <ScrollViewer MaxHeight="420" VerticalScrollBarVisibility="Auto"><StackPanel x:Name="DupList"/></ScrollViewer>
+                                        </Border>
+                                        <DockPanel Margin="0,12,0,0">
+                                            <Button x:Name="DupDeleteBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="DupDelete_Click" Content="-"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="DupMark_Click" Content="{c:L dup.mark}" ToolTip="{c:L dup.mark.tip}"/>
+                                                <Button Style="{StaticResource GhostButton}" Click="DupNone_Click" Content="{c:L ei.none}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Carpetas vacias y archivos de 0 bytes -->
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button x:Name="EiUndoBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="EiUndo_Click" Content="{c:L ei.undo}" Visibility="Collapsed"/>
+                                            <Button x:Name="EiScanBtn" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="EiScan_Click" Content="{c:L pcd.scan}"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L ei.title}" Style="{StaticResource H2}"/><TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L ei.sub}"/></StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="EiState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextTrimming="CharacterEllipsis" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="EiBar" Style="{StaticResource ThinBar}" IsIndeterminate="True" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="EiResults" Visibility="Collapsed">
+                                        <WrapPanel x:Name="EiTabs" Margin="0,12,0,0"/>
+                                        <TextBlock x:Name="EiNote" Style="{StaticResource Sub}" FontSize="12" Margin="0,2,0,8" TextWrapping="Wrap"/>
+                                        <Border Background="{DynamicResource Track}" CornerRadius="8" Padding="4">
+                                            <ListBox x:Name="EiList" Height="320" Background="Transparent" BorderThickness="0" Foreground="{DynamicResource Ink}" HorizontalContentAlignment="Stretch"
+                                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling">
+                                                <ListBox.ItemContainerStyle>
+                                                    <Style TargetType="ListBoxItem">
+                                                        <Setter Property="Focusable" Value="False"/>
+                                                        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem"><ContentPresenter Margin="8,3"/></ControlTemplate></Setter.Value></Setter>
+                                                    </Style>
+                                                </ListBox.ItemContainerStyle>
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <CheckBox IsChecked="{Binding Selected, Mode=TwoWay}" Foreground="{DynamicResource Ink}" Click="EiItem_Click" ToolTip="{Binding Path}">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <TextBlock Text="{Binding Kind}" Width="80" FontSize="12" Foreground="{DynamicResource Muted}"/>
+                                                                <TextBlock Text="{Binding Path}" FontSize="12.5"/>
+                                                            </StackPanel>
+                                                        </CheckBox>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </Border>
+                                        <DockPanel Margin="0,12,0,0">
+                                            <Button x:Name="EiDeleteBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="EiDelete_Click" Content="-"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="EiAll_Click" Content="{c:L ei.all}"/>
+                                                <Button Style="{StaticResource GhostButton}" Click="EiNone_Click" Content="{c:L ei.none}"/>
+                                            </StackPanel>
+                                        </DockPanel>
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== WINDOWS → PROGRAMAS → PC NUEVO ======== -->
+                    <ScrollViewer x:Name="PageNewPc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.newpc}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L np.sub}"/>
+                            <Border Style="{StaticResource Card}" Margin="0,22,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="NpFromPcBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Margin="8,0,0,0" Click="NpFromPc_Click" Content="{c:L np.frompc}"/>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock x:Name="NpTitle" Text="{c:L np.list}" Style="{StaticResource H2}"/>
+                                            <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L np.list.sub}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock Text="{c:L np.suggested}" Style="{StaticResource Overline}" Margin="0,16,0,2"/>
+                                    <StackPanel x:Name="NpSuggest"/>
+                                    <TextBlock Text="{c:L np.other}" Style="{StaticResource Overline}" Margin="0,14,0,0"/>
+                                    <DockPanel Margin="0,8,0,0">
+                                        <Button x:Name="NpSearchBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Margin="8,0,0,0" Click="NpSearch_Click" Content="{c:L np.search}"/>
+                                        <TextBox x:Name="NpSearch" VerticalContentAlignment="Center" KeyDown="NpSearch_KeyDown" ToolTip="{c:L np.search.tip}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="NpState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="NpBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="NpResults" Margin="0,10,0,0"/>
+                                    <Border Background="{DynamicResource Track}" CornerRadius="8" Padding="12,6" Margin="0,12,0,0">
+                                        <StackPanel x:Name="NpList"/>
+                                    </Border>
+                                    <DockPanel Margin="0,12,0,0">
+                                        <Button x:Name="NpInstallBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Click="NpInstall_Click" Content="-"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="NpMissing_Click" Content="{c:L np.missing}"/>
+                                            <Button Style="{StaticResource GhostButton}" Click="NpNone_Click" Content="{c:L ei.none}"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="GoBackup_Click" Content="{c:L home.backupSettings}"/>
+                                    <StackPanel Margin="0,0,18,0">
+                                        <TextBlock Text="{c:L np.settings}" Style="{StaticResource H2}"/>
+                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L np.settings.sub}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== HERRAMIENTAS → CONEXION → DISPOSITIVOS DE TU RED ======== -->
+                    <ScrollViewer x:Name="PageLan" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.lan}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L lan.sub}"/>
+                            <Border Style="{StaticResource Card}" Margin="0,22,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="LanScanBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Margin="8,0,0,0" Click="LanScan_Click" Content="{c:L pcd.scan}"/>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock x:Name="LanTitle" Text="{c:L lan.title}" Style="{StaticResource H2}"/>
+                                            <TextBlock x:Name="LanNet" Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" Text="-"/>
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <TextBlock x:Name="LanState" FontSize="12.5" FontWeight="SemiBold" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="LanBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <StackPanel x:Name="LanList" Margin="0,12,0,0"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,12,0,0" TextWrapping="Wrap" Text="{c:L lan.note}"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== JUEGOS → PC PARA JUGAR ======== -->
+                    <ScrollViewer x:Name="PageGameCheck" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="GcRefresh_Click" Content="{c:L sv.refresh}"/>
+                                <TextBlock Text="{c:L nav.gamecheck}" Style="{StaticResource H1}"/>
+                            </DockPanel>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L gc.sub}"/>
+                            <TextBlock x:Name="GcSummary" FontSize="13" FontWeight="SemiBold" Margin="0,16,0,0"/>
+                            <StackPanel x:Name="GcList" Margin="0,10,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- ======== CS2 → PRUEBA DE RENDIMIENTO ======== -->
+                    <ScrollViewer x:Name="PageBench" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.bench}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L bench.sub}"/>
+                            <Border Style="{StaticResource Card}" Margin="0,22,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{c:L bench.step1}" Style="{StaticResource H2}"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,10" TextWrapping="Wrap" Text="{c:L bench.step1.x}"/>
+                                    <WrapPanel x:Name="BenchMaps"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{c:L bench.step2}" Style="{StaticResource H2}"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap" Text="{c:L bench.step2.x}"/>
+                                    <DockPanel>
+                                        <Button x:Name="BenchBtn" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Click="Bench_Click" Content="{c:L bench.start}"/>
+                                        <Border DockPanel.Dock="Right" Style="{StaticResource SegBox}" VerticalAlignment="Center" Margin="10,0,0,0"><StackPanel x:Name="BenchDur" Orientation="Horizontal"/></Border>
+                                        <TextBox x:Name="BenchNote" VerticalContentAlignment="Center" MaxLength="60" ToolTip="{c:L bench.note.tip}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="BenchState" FontSize="12.5" FontWeight="SemiBold" Margin="0,12,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                    <ProgressBar x:Name="BenchBar" Style="{StaticResource ThinBar}" Maximum="1" Margin="0,8,0,0" Visibility="Collapsed"/>
+                                    <UniformGrid x:Name="BenchResult" Columns="3" Margin="0,16,0,0" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="{c:L bench.history}" Style="{StaticResource H2}"/>
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="12" Margin="0,4,0,10" TextWrapping="Wrap" Text="{c:L bench.history.x}"/>
+                                    <StackPanel x:Name="BenchList"/>
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
 
@@ -1417,16 +1608,22 @@
                             <RadioButton x:Name="NavVideo" Tag="&#xE7F4;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.video}"/>
                             <RadioButton x:Name="NavFonts" Tag="&#xE8D2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.fonts}"/>
                             <RadioButton x:Name="NavCs2Server" Tag="&#xE968;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.server}"/>
+                            <RadioButton x:Name="NavBench" Tag="&#xEC4A;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.bench}"/>
                             <RadioButton x:Name="NavServers" Tag="&#xE909;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.servers}"/>
                         </StackPanel>
                         <StackPanel x:Name="NavSteamItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavSteamAch" Tag="&#xE734;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.ach}"/>
                             <RadioButton x:Name="NavSteamCards" Tag="&#xE8B9;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.cards}"/>
                         </StackPanel>
+                        <StackPanel x:Name="NavMaintItems" Visibility="Collapsed">
+                            <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.repairs}"/>
+                            <RadioButton x:Name="NavDisks" Tag="&#xEDA2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.disks}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
+                        </StackPanel>
                         <StackPanel x:Name="NavProgramsItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavWinApps" Tag="&#xE71D;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.apps}"/>
                             <RadioButton x:Name="NavWinStartup" Tag="&#xE7E8;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.startup}"/>
                             <RadioButton x:Name="NavWinTasks" Tag="&#xE823;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.tasks}"/>
+                            <RadioButton x:Name="NavNewPc" Tag="&#xE7F4;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.newpc}"/>
                         </StackPanel>
                         <StackPanel x:Name="NavDriversItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavNvDriver" Tag="&#xE896;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.nvdriver}"/><Border x:Name="NvBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="{c:L nvd.badge}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
@@ -1435,6 +1632,7 @@
                         <StackPanel x:Name="NavLinkItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavWinRemote" Tag="&#xE703;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.remote}"/>
                             <RadioButton x:Name="NavDrop" Tag="&#xE8EA;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.drop}"/>
+                            <RadioButton x:Name="NavLan" Tag="&#xE968;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.lan}"/>
                         </StackPanel>
                         <StackPanel x:Name="NavActivityItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavHistory" Tag="&#xE81C;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.history}"/>

@@ -119,6 +119,7 @@ public partial class MainWindow : Window
         if (PageNvDriver.Visibility == Visibility.Visible) RenderNvDriver();
         if (PagePcDrivers.Visibility == Visibility.Visible) RenderPcDrivers();
         if (PageMods.Visibility == Visibility.Visible) LoadMods();
+        if (PageDisks.Visibility == Visibility.Visible) { LoadDisks(); RenderDiskMap(); RenderDup(); }
         if (PageWin.Visibility == Visibility.Visible) LoadWindows(_winMode);
         if (PageSettings.Visibility == Visibility.Visible || PageLook.Visibility == Visibility.Visible) RenderSettings();
         _ = RefreshDriveAsync();
@@ -242,6 +243,11 @@ public partial class MainWindow : Window
         RadioButton r when r == NavNvDriver => PageNvDriver,
         RadioButton r when r == NavPcDrivers => PagePcDrivers,
         RadioButton r when r == NavWinMods => PageMods,
+        RadioButton r when r == NavDisks => PageDisks,
+        RadioButton r when r == NavNewPc => PageNewPc,
+        RadioButton r when r == NavLan => PageLan,
+        RadioButton r when r == NavGameCheck => PageGameCheck,
+        RadioButton r when r == NavBench => PageBench,
         RadioButton r when r == NavWinTweaks || r == NavWinApps || r == NavWinStartup || r == NavWinTasks => PageWin,
         RadioButton r when r == NavSettings => PageSettings,
         RadioButton r when r == NavLook => PageLook,
@@ -291,7 +297,12 @@ public partial class MainWindow : Window
         if (sender == NavCustomRes) RenderRes();
         if (sender == NavHud) LoadHud();
         if (sender == NavNvDriver) LoadNvDriver();
-        if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); RenderDisks(); }
+        if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); }
+        if (sender == NavDisks) LoadDisks();
+        if (sender == NavNewPc) LoadNewPc();
+        if (sender == NavLan) LoadLan();
+        if (sender == NavGameCheck) _ = LoadGameCheckAsync();
+        if (sender == NavBench) LoadBench();
         if (sender == NavPcDrivers) LoadPcDrivers();
         if (sender == NavWinTweaks) LoadWindows("tweaks");
         if (sender == NavWinApps) LoadWindows("apps");
@@ -319,7 +330,7 @@ public partial class MainWindow : Window
     {
         if (PageHome is null) return;
         bool was = page.Visibility == Visibility.Visible;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
@@ -1790,7 +1801,40 @@ public partial class MainWindow : Window
                     HudHistory.Demo = Enumerable.Range(0, 18).Select(i => new HudHistory.Session("cs2", t0.AddDays(i * 0.8), rh.Next(900, 3600), 380 + rh.Next(-40, 60) + (i > 10 ? 35 : 0), 190 + rh.Next(-30, 30) + (i > 10 ? 25 : 0), 120 + rh.Next(-20, 20), 70 + rh.Next(0, 12), 62 + rh.Next(0, 10), 45, 80)).ToList();
                     NavHud.IsChecked = true; await Task.Delay(1500); PageHud.ScrollToEnd(); await Task.Delay(500); break;
                 }
-            case "disks": NavWinMods.IsChecked = true; await Task.Delay(800); DiskCheck_Click(this, new RoutedEventArgs()); await Task.Delay(9000); PageMods.ScrollToEnd(); await Task.Delay(500); break;
+            case "disks": NavDisks.IsChecked = true; await Task.Delay(800); DiskCheck_Click(this, new RoutedEventArgs()); await Task.Delay(9000); await Task.Delay(500); break;
+            case "diskmap":
+                // Solo lee: recorre la carpeta del usuario para dibujar el mapa
+                NavDisks.IsChecked = true; await Task.Delay(500);
+                _dmDrive = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                DmScan_Click(this, new RoutedEventArgs());
+                for (int w = 0; w < 600 && _dmCts is not null; w++) await Task.Delay(200);
+                PageDisks.ScrollToVerticalOffset(DmMap.TransformToAncestor(PageDisks).Transform(new Point(0, 0)).Y + PageDisks.VerticalOffset - 200); await Task.Delay(800); break;
+            case "bench":
+                NavBench.IsChecked = true; await Task.Delay(300);
+                // Resultados de ejemplo solo para la captura (no se guardan)
+                _settings.BenchRuns = [new() { Date = DateTime.Now.AddDays(-2), Note = "drivers 26.1", Avg = 512.4, Low1 = 231.0, Low01 = 158.2, Seconds = 60, Frames = 30744 },
+                    new() { Date = DateTime.Now, Note = "RNX Performance", Avg = 538.9, Low1 = 262.7, Low01 = 171.5, Seconds = 60, Frames = 32334 }];
+                ShowBenchResult(_settings.BenchRuns[^1]); RenderBenchList(); await Task.Delay(600); break;
+            case "gamecheck": NavGameCheck.IsChecked = true; await Task.Delay(2500); break;
+            case "lan":
+                // Solo un ping a cada direccion de la red local y la tabla ARP
+                NavLan.IsChecked = true; await Task.Delay(400);
+                LanScan_Click(this, new RoutedEventArgs());
+                for (int w = 0; w < 300 && _lanCts is not null; w++) await Task.Delay(200);
+                await Task.Delay(600); break;
+            case "newpc":
+                // Solo lee lo instalado y busca en winget; no instala nada
+                NavNewPc.IsChecked = true;
+                for (int w = 0; w < 400 && _npBusy; w++) await Task.Delay(200);
+                if (_settings.NewPcApps.Count == 0) { NpFromPc_Click(this, new RoutedEventArgs()); await Task.Delay(300); }
+                NpSearch.Text = "discord"; await NpSearchAsync();
+                await Task.Delay(800); break;
+            case "dups":
+                NavDisks.IsChecked = true; await Task.Delay(500);
+                DupScan_Click(this, new RoutedEventArgs());
+                for (int w = 0; w < 900 && _dupCts is not null; w++) await Task.Delay(200);
+                DupMark_Click(this, new RoutedEventArgs());
+                PageDisks.ScrollToVerticalOffset(DupList.TransformToAncestor(PageDisks).Transform(new Point(0, 0)).Y + PageDisks.VerticalOffset - 260); await Task.Delay(800); break;
             case "modsbottom": NavWinMods.IsChecked = true; await Task.Delay(2500); PageMods.ScrollToEnd(); await Task.Delay(400); break;
             case "devices":
             {
@@ -1814,7 +1858,9 @@ public partial class MainWindow : Window
                 _settings.PcIgnore.Add("comp:microsoft.gameinput|Microsoft GameInput");
                 _pcShowIgnored = true;
                 await ScanPcDriversAsync();
-                await Task.Delay(500); break;
+                await Task.Delay(500);
+                if (Environment.GetEnvironmentVariable("RNX_SNAP_SCROLL") is { } sy) { PagePcDrivers.ScrollToVerticalOffset(double.Parse(sy)); await Task.Delay(300); }
+                break;
             case "wtweaks": NavWinTweaks.IsChecked = true; await Task.Delay(5000); break;
             case "wapps": NavWinApps.IsChecked = true; await Task.Delay(9000); break;
             case "wstartup": NavWinStartup.IsChecked = true; await Task.Delay(2000); break;

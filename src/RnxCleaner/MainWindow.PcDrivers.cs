@@ -12,7 +12,7 @@ public partial class MainWindow
 {
     private List<PcDrivers.Device>? _pcDevices;
     private List<PcDrivers.DriverUpdate> _pcUpdates = [];
-    private List<PcDrivers.Component> _pcComps = [];
+    private List<PcDrivers.Component> _pcComps = [], _pcProgs = [];
     private readonly HashSet<string> _pcSel = new(StringComparer.OrdinalIgnoreCase);
     private bool _pcBusy, _pcShowUpToDate, _pcShowIgnored;
     private string _pcStatus = "";
@@ -38,11 +38,13 @@ public partial class MainWindow
             // Si Windows Update ya ofrece el mismo dispositivo, se queda esa opcion (es la que Windows elige)
             _pcUpdates = [.. wu, .. cat.Where(c => !wu.Any(w => w.DeviceName.Equals(c.DeviceName, StringComparison.OrdinalIgnoreCase)))];
             _pcStatus = T("pcd.scan.comps"); _pcProgress = null; RenderPcDrivers();
-            try { _pcComps = await PcDrivers.ComponentsAsync(CancellationToken.None); } catch (Exception ex) { Logger.Detail("WINGET: " + ex.Message); _pcComps = []; }
+            try { (_pcComps, _pcProgs) = await PcDrivers.UpgradesAsync(CancellationToken.None); } catch (Exception ex) { Logger.Detail("WINGET: " + ex.Message); _pcComps = []; _pcProgs = []; }
             _pcSel.Clear();
             foreach (var u in _pcUpdates) _pcSel.Add("d:" + u.Id);
             foreach (var c in _pcComps) _pcSel.Add("c:" + c.Id);
+            foreach (var c in _pcProgs) _pcSel.Add("p:" + c.Id);
             Logger.Info(T("lg.pcd.scan", VisibleUpdates.Count, VisibleComps.Count, _pcDevices.Count));
+            Logger.Info(T("lg.pcd.progs", VisibleProgs.Count));
             _pcStatus = "";
         }
         catch (Exception ex) { _pcStatus = T("lg.wt.fail", ex.Message); Logger.Error(_pcStatus); }
@@ -53,9 +55,9 @@ public partial class MainWindow
     {
         PcHost.Children.Clear();
         PcActions.Children.Clear();
-        var vUpd = VisibleUpdates; var vComp = VisibleComps;
-        int nd = vUpd.Count, nc = vComp.Count;
-        int selCount = vUpd.Count(u => _pcSel.Contains("d:" + u.Id)) + vComp.Count(c => _pcSel.Contains("c:" + c.Id));
+        var vUpd = VisibleUpdates; var vComp = VisibleComps; var vProg = VisibleProgs;
+        int nd = vUpd.Count, nc = vComp.Count, np = vProg.Count;
+        int selCount = vUpd.Count(u => _pcSel.Contains("d:" + u.Id)) + vComp.Count(c => _pcSel.Contains("c:" + c.Id)) + vProg.Count(c => _pcSel.Contains("p:" + c.Id));
 
         // Resumen arriba (como Driver Booster)
         if (_pcBusy)
@@ -63,8 +65,9 @@ public partial class MainWindow
         else if (_pcDevices is null)
             PcSummary.Text = T("pcd.idle");
         else
-            PcSummary.Text = nd + nc == 0 ? T("pcd.allgood") : T("pcd.summary", nd, nc);
-        PcSummary.SetResourceReference(TextBlock.ForegroundProperty, !_pcBusy && nd + nc > 0 ? "Accent" : "Ink");
+            PcSummary.Text = nd + nc + np == 0 ? T("pcd.allgood")
+                : T("pcd.summary", string.Join("  ·  ", new[] { (nd, "pcd.n.drivers"), (nc, "pcd.n.comps"), (np, "pcd.n.progs") }.Where(x => x.Item1 > 0).Select(x => T(x.Item2, x.Item1))));
+        PcSummary.SetResourceReference(TextBlock.ForegroundProperty, !_pcBusy && nd + nc + np > 0 ? "Accent" : "Ink");
         PcBar.Visibility = _pcBusy ? Visibility.Visible : Visibility.Collapsed;
         PcBar.IsIndeterminate = _pcBusy && _pcProgress is null;
         if (_pcProgress is { } p) PcBar.Value = p;
@@ -105,6 +108,28 @@ public partial class MainWindow
                 if (i > 0) Sep(sp);
                 var c = vComp[i];
                 sp.Children.Add(PcRow("c:" + c.Id, c.Name, c.Current + "  →  " + c.Available, "winget", () => Discard(IgnKey(c), c.Name, "c:" + c.Id)));
+            }
+            PcHost.Children.Add(Card(sp, 8));
+        }
+
+        if (np > 0)
+        {
+            var head = new DockPanel { Margin = new Thickness(0, 22, 0, 0) };
+            bool allOn = vProg.All(c => _pcSel.Contains("p:" + c.Id));
+            var toggle = new Button { Style = (Style)FindResource("LinkButton"), Content = T(allOn ? "pcd.none" : "pcd.all"), IsEnabled = !_pcBusy, VerticalAlignment = VerticalAlignment.Bottom };
+            toggle.Click += (_, _) => { foreach (var c in vProg) { if (allOn) _pcSel.Remove("p:" + c.Id); else _pcSel.Add("p:" + c.Id); } RenderPcDrivers(); };
+            DockPanel.SetDock(toggle, Dock.Right);
+            head.Children.Add(toggle);
+            var h = Header(T("pcd.programs", np)); h.Margin = new Thickness(0);
+            head.Children.Add(h);
+            PcHost.Children.Add(head);
+            var sp = new StackPanel();
+            bool spice = System.IO.File.Exists(Spicetify.Cli);
+            for (int i = 0; i < vProg.Count; i++)
+            {
+                if (i > 0) Sep(sp);
+                var c = vProg[i];
+                sp.Children.Add(PcRow("p:" + c.Id, c.Name, c.Current + "  →  " + c.Available + (spice && PcDrivers.IsSpotify(c) ? "  ·  " + T("pcd.spicetify") : ""), "winget", () => Discard(ProgKey(c), c.Name, "p:" + c.Id)));
             }
             PcHost.Children.Add(Card(sp, 8));
         }
@@ -153,7 +178,7 @@ public partial class MainWindow
                     dp.Children.Add(back);
                     var left = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) };
                     left.Children.Add(new TextBlock { Text = label, FontWeight = FontWeights.SemiBold, FontSize = 13, TextTrimming = TextTrimming.CharacterEllipsis });
-                    left.Children.Add(new TextBlock { Text = T(entry.StartsWith("comp:") ? "pcd.ign.comp" : "pcd.ign.dev"), Style = (Style)FindResource("Sub"), FontSize = 11.5 });
+                    left.Children.Add(new TextBlock { Text = T(entry.StartsWith("comp:") ? "pcd.ign.comp" : entry.StartsWith("prog:") ? "pcd.ign.prog" : "pcd.ign.dev"), Style = (Style)FindResource("Sub"), FontSize = 11.5 });
                     dp.Children.Add(left);
                     sp.Children.Add(dp);
                 }
@@ -192,6 +217,8 @@ public partial class MainWindow
     private bool Ignored(string key) => _settings.PcIgnore.Any(x => x.Split('|')[0] == key);
     private List<PcDrivers.DriverUpdate> VisibleUpdates => _pcUpdates.Where(u => !Ignored(IgnKey(u))).ToList();
     private List<PcDrivers.Component> VisibleComps => _pcComps.Where(c => !Ignored(IgnKey(c))).ToList();
+    private static string ProgKey(PcDrivers.Component c) => "prog:" + c.Id.Trim().ToLowerInvariant();
+    private List<PcDrivers.Component> VisibleProgs => _pcProgs.Where(c => !Ignored(ProgKey(c))).ToList();
 
     private void Discard(string key, string label, string selKey)
     {
@@ -212,6 +239,7 @@ public partial class MainWindow
         // Si estaba en el ultimo analisis, vuelve a aparecer seleccionado
         foreach (var u in _pcUpdates.Where(u => IgnKey(u) == entry.Split('|')[0])) _pcSel.Add("d:" + u.Id);
         foreach (var c in _pcComps.Where(c => IgnKey(c) == entry.Split('|')[0])) _pcSel.Add("c:" + c.Id);
+        foreach (var c in _pcProgs.Where(c => ProgKey(c) == entry.Split('|')[0])) _pcSel.Add("p:" + c.Id);
         RenderPcDrivers();
     }
 
@@ -220,7 +248,7 @@ public partial class MainWindow
     private async void PcUpdate_Click(object s, RoutedEventArgs e)
     {
         var drivers = VisibleUpdates.Where(u => _pcSel.Contains("d:" + u.Id)).ToList();
-        var comps = VisibleComps.Where(c => _pcSel.Contains("c:" + c.Id)).ToList();
+        var comps = VisibleComps.Where(c => _pcSel.Contains("c:" + c.Id)).Concat(VisibleProgs.Where(c => _pcSel.Contains("p:" + c.Id))).ToList();
         if (drivers.Count + comps.Count == 0) return;
         var list = string.Join("\n", drivers.Select(d => "· " + d.DeviceName + "  " + d.NewVersion).Concat(comps.Select(c => "· " + c.Name + "  " + c.Available)));
         if (!await Confirm(T("pcd.title").ToUpper(Culture), T("pcd.confirm.t", drivers.Count + comps.Count), T("pcd.confirm.x"), T("pcd.update", drivers.Count + comps.Count), T("dlg.cancel"), list)) return;
@@ -273,6 +301,7 @@ public partial class MainWindow
         finally { PcDrivers.CleanWork(); _pcBusy = false; }
 
         ShowToast(T("pcd.done", ok, fail));
+        if (comps.Any(PcDrivers.IsSpotify) && System.IO.File.Exists(Spicetify.Cli)) ShowToast(T("pcd.spicetify.after"));
         _pcDevices = null;
         await ScanPcDriversAsync();
         if (reboot && await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("pcd.reboot"), T("dlg.restart.yes"), T("dlg.restart.no")))

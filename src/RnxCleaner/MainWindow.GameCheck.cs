@@ -1,0 +1,107 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using RnxCleaner.Core;
+
+using static RnxCleaner.Core.Loc;
+
+namespace RnxCleaner;
+
+/// <summary>Juegos → PC para jugar: cada ajuste con su explicacion; el usuario decide cada uno.</summary>
+public partial class MainWindow
+{
+    private bool _gcBusy;
+
+    private void GcRefresh_Click(object s, RoutedEventArgs e) => _ = LoadGameCheckAsync();
+
+    private async Task LoadGameCheckAsync()
+    {
+        if (_gcBusy) return;
+        _gcBusy = true;
+        GcSummary.Text = T("gc.reading");
+        try
+        {
+            var items = await Task.Run(GameCheck.Read);
+            int warn = items.Count(i => i.State == GameCheck.State.Warn);
+            GcSummary.Text = warn == 0 ? T("gc.allgood") : T("gc.warn", warn);
+            GcSummary.SetResourceReference(TextBlock.ForegroundProperty, warn == 0 ? "Good" : "Warn");
+            RenderGameCheck(items);
+        }
+        catch (Exception ex) { GcSummary.Text = T("lg.wt.fail", ex.Message); }
+        finally { _gcBusy = false; }
+    }
+
+    private void RenderGameCheck(List<GameCheck.Item> items)
+    {
+        GcList.Children.Clear();
+        foreach (var it in items.OrderBy(i => i.State switch { GameCheck.State.Warn => 0, GameCheck.State.Info => 1, _ => 2 }))
+        {
+            var card = new Border { Style = (Style)FindResource("Card"), Margin = new Thickness(0, 0, 0, 10) };
+            var dp = new DockPanel();
+            var btns = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(16, 0, 0, 0) };
+            DockPanel.SetDock(btns, Dock.Right);
+            void Btn(string text, bool primary, Action a)
+            {
+                var b = new Button { Style = (Style)FindResource(primary ? "PrimaryButton" : "GhostButton"), Content = text, Margin = new Thickness(8, 0, 0, 0) };
+                b.Click += async (_, _) =>
+                {
+                    try { a(); } catch (Exception ex) { ShowToast(T("lg.wt.fail", ex.Message)); }
+                    Logger.Info("PC PARA JUGAR: " + it.Id + " → " + text);
+                    await Task.Delay(400); await LoadGameCheckAsync();
+                };
+                btns.Children.Add(b);
+            }
+            bool warn = it.State == GameCheck.State.Warn;
+            switch (it.Id)
+            {
+                case "gamemode": Btn(T(it.Value == "on" ? "gc.turnoff" : "gc.turnon"), warn, () => GameCheck.SetGameMode(it.Value != "on")); break;
+                case "dvr": Btn(T(it.Value == "on" ? "gc.turnoff" : "gc.turnon"), warn, () => GameCheck.SetBackgroundRecording(it.Value != "on")); break;
+                case "mouse": Btn(T(it.Value == "on" ? "gc.turnoff" : "gc.turnon"), warn, () => GameCheck.SetMouseAccel(it.Value != "on")); break;
+                case "power":
+                    if (warn) btns.Children.Add(PowerBtn());
+                    break;
+                case "startup": Btn(T("gc.see"), warn, () => NavWinStartup.IsChecked = true); break;
+                default: Btn(T("gc.open"), warn, () => GameCheck.OpenPage(it.Id)); break;
+            }
+            dp.Children.Add(btns);
+
+            var dot = new Border { Width = 10, Height = 10, CornerRadius = new CornerRadius(5), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 6, 14, 0) };
+            dot.SetResourceReference(Border.BackgroundProperty, it.State switch { GameCheck.State.Warn => "Warn", GameCheck.State.Good => "Good", _ => "Muted" });
+            DockPanel.SetDock(dot, Dock.Left); dp.Children.Add(dot);
+
+            var sp = new StackPanel();
+            var head = new TextBlock { FontSize = 14.5, TextWrapping = TextWrapping.Wrap };
+            head.Inlines.Add(new System.Windows.Documents.Run(T("gc." + it.Id)) { FontWeight = FontWeights.SemiBold });
+            var val = it.Id switch
+            {
+                "hz" => T("gc.hz.v", it.Value.Split('|')[0], it.Value.Split('|')[1]),
+                "power" => it.Value,
+                "startup" => T("gc.startup.v", it.Value),
+                _ => T("gc.v." + it.Value),
+            };
+            var run = new System.Windows.Documents.Run("   " + val);
+            run.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, warn ? "Warn" : "Muted");
+            head.Inlines.Add(run);
+            sp.Children.Add(head);
+            sp.Children.Add(new TextBlock { Text = T("gc." + it.Id + ".x"), Style = (Style)FindResource("Sub"), FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 5, 0, 0) });
+            dp.Children.Add(sp);
+            card.Child = dp;
+            GcList.Children.Add(card);
+        }
+    }
+
+    private Button PowerBtn()
+    {
+        var b = new Button { Style = (Style)FindResource("PrimaryButton"), Content = T("gc.power.apply"), Margin = new Thickness(8, 0, 0, 0) };
+        b.Click += async (_, _) =>
+        {
+            b.IsEnabled = false;
+            bool ok = false;
+            try { ok = await PowerPlan.ApplyAsync(_settings); } catch (Exception ex) { Logger.Error(ex.Message); }
+            Logger.Info("PC PARA JUGAR: power → " + (ok ? "OK" : "FAIL"));
+            if (!ok) ShowToast(T("gc.power.fail"));
+            await LoadGameCheckAsync();
+        };
+        return b;
+    }
+}

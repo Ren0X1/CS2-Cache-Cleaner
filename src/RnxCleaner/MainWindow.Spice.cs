@@ -139,7 +139,7 @@ public partial class MainWindow
             head.Children.Add(new TextBlock { Text = T("sp.auto"), Style = (Style)FindResource("H2") });
             head.Children.Add(new TextBlock { Text = T("sp.auto.sub"), Style = (Style)FindResource("Sub"), Margin = new Thickness(0, 4, 0, 0), TextWrapping = TextWrapping.Wrap });
             tg.Content = head;
-            tg.Click += (_, _) => { _settings.SpiceAuto = tg.IsChecked == true; _settings.SpiceAutoDone = ""; _settings.Save(); App.ApplySpiceAuto(); };
+            tg.Click += (_, _) => { _settings.SpiceAuto = tg.IsChecked == true; _settings.SpiceAutoDone = ""; _settings.Save(); App.ResetSpiceTries(); App.ApplySpiceAuto(); };
             var asp = new StackPanel();
             asp.Children.Add(tg);
             asp.Children.Add(new Border { Height = 1, Margin = new Thickness(0, 14, 0, 14), Background = (Brush)FindResource("Line2") });
