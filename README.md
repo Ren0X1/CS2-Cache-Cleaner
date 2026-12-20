@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.5 (current)
+### v5.7.6 (current)
+- **Process Lasso** (the free version, from winget) in the suggested programs, under "Hardware and performance".
+- Clearer names: **Windows → Programs → Install** (the page is "Install programs") and **Games → Gaming**.
+
+### v5.7.5
 - **Fixed: custom resolutions (for example 1352x1080) were lost after installing the graphics driver.** RNX now remembers the resolutions you added and creates them again as soon as the driver is installed, before the restart notice, so they are there after restarting. If the driver was installed another way (Windows Update, NVIDIA app), RNX creates them again when it starts. The list also travels in the backup.
 
 ### v5.7.4

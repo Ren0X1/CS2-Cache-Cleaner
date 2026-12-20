@@ -950,7 +950,7 @@
                     <!-- ======== WINDOWS → PROGRAMAS → PC NUEVO ======== -->
                     <ScrollViewer x:Name="PageNewPc" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
-                            <TextBlock Text="{c:L nav.newpc}" Style="{StaticResource H1}"/>
+                            <TextBlock Text="{c:L np.page}" Style="{StaticResource H1}"/>
                             <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L np.sub}"/>
                             <Border Style="{StaticResource Card}" Margin="0,22,0,0">
                                 <StackPanel>

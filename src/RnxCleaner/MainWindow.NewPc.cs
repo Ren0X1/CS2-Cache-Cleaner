@@ -179,7 +179,7 @@ public partial class MainWindow
     {
         var apps = _settings.NewPcApps.Select(NewPc.FromKey).Where(a => _npSel.Contains(a.Id)).ToList();
         if (apps.Count == 0 || _npBusy) return;
-        if (!await Confirm(T("nav.newpc").ToUpper(Culture), T("np.confirm.t", apps.Count), T("np.confirm.x"), T("np.install", apps.Count), T("dlg.cancel"), string.Join("\n", apps.Select(a => "· " + a.Name)))) return;
+        if (!await Confirm(T("np.page").ToUpper(Culture), T("np.confirm.t", apps.Count), T("np.confirm.x"), T("np.install", apps.Count), T("dlg.cancel"), string.Join("\n", apps.Select(a => "· " + a.Name)))) return;
         _npBusy = true; RenderNewPc();
         int ok = 0, i = 0;
         var failed = new List<string>();
