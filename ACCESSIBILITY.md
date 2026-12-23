@@ -11,7 +11,7 @@ RNX Cache Cleaner should be usable by as many people as possible. This page desc
 ## What RNX offers
 
 - **Dark and light themes**, with a selectable accent colour.
-- **Animations can be reduced or turned off** in Settings → Appearance.
+- **Animations can be reduced or turned off** in Style → Appearance.
 - **Search with Ctrl+K** to jump to any page without going through the menus.
 - **Keyboard**: standard controls (buttons, switches, text boxes, lists) can be reached with Tab and used with the keyboard.
 - Texts explain what each option does and what it changes, and risky actions ask for confirmation first.
