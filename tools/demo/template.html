@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RNX Cache Cleaner · Demo</title>
+<style>
+  :root {
+    --frame: {{frame}}; --ink: {{ink}}; --muted: {{muted}}; --faint: {{faint}}; --accent: {{accent}};
+    --on-accent: {{onAccent}}; --sheet: {{sheet}}; --edge: {{edge}}; --menu: {{menu}}; --seg: {{seg}}; --line: {{line}};
+    --icons: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: #0a0a09; color: var(--ink); font: 14px/1.4 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 16px;
+    overflow: hidden;
+  }
+  .caption { color: var(--faint); font-size: 13px; text-align: center; }
+  .caption b { color: var(--muted); font-weight: 600; }
+
+  .win {
+    width: min(1240px, 100%); height: min(800px, calc(100vh - 70px)); background: var(--frame);
+    border: 1px solid #2a2a27; border-radius: 10px; overflow: hidden; position: relative;
+    display: grid; grid-template-columns: 92px 1fr; box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+
+  /* ---------- barra lateral ---------- */
+  .rail { display: flex; flex-direction: column; align-items: center; padding-top: 12px; min-height: 0; }
+  .logo { width: 34px; height: 34px; margin: 8px 0 22px; }
+  .logo path { fill: var(--accent); }
+  .rail nav { display: flex; flex-direction: column; align-items: center; gap: 0; flex: 1; }
+  .rail button {
+    width: 80px; height: 62px; border: 0; border-radius: 6px; background: transparent; color: #b6b4ab;
+    font: 11.5px "Segoe UI", system-ui, sans-serif; cursor: pointer; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px; transition: background .15s, color .15s;
+  }
+  .rail button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.45; stroke-linecap: round; stroke-linejoin: round; }
+  .rail button:hover { color: var(--ink); }
+  .rail button[aria-current="true"] { background: var(--seg); color: var(--ink); }
+  .rail button[aria-current="true"] svg { stroke: var(--accent); }
+  .rail .foot { padding: 6px 0 12px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .rail .ver { font-size: 11px; color: var(--faint); }
+  .rail .row { display: flex; gap: 2px; align-items: center; }
+  .rail .row span { width: 28px; height: 28px; display: grid; place-items: center; font-size: 11.5px; color: var(--muted); }
+  .rail .dot { width: 12px !important; height: 12px !important; border-radius: 50%; background: var(--accent); margin: 0 8px; }
+  .rail .moon { font-family: var(--icons); font-size: 13px !important; }
+
+  /* ---------- barra de pestanas ---------- */
+  .main { display: grid; grid-template-rows: 58px 1fr; min-width: 0; min-height: 0; }
+  .top { display: flex; align-items: center; justify-content: space-between; min-width: 0; }
+  .tabs { display: flex; align-items: stretch; height: 100%; margin-left: 24px; position: relative; overflow: hidden; }
+  .tab {
+    border: 0; background: none; color: var(--muted); font: 15px "Segoe UI", system-ui, sans-serif; padding: 0 12px;
+    cursor: pointer; display: flex; align-items: center; gap: 7px; white-space: nowrap; position: relative;
+  }
+  .tab:first-child { padding-left: 0; }
+  .tab:hover, .tab.open { color: var(--ink); }
+  .tab.here { color: var(--ink); }
+  .tab .chev { font-family: var(--icons); font-size: 9px; transition: transform .2s; }
+  .tab.open .chev { transform: rotate(180deg); }
+  .ind { position: absolute; height: 3px; bottom: 11px; background: var(--accent); transition: left .25s ease, width .25s ease; pointer-events: none; }
+  .right { display: flex; align-items: center; gap: 0; margin-right: 10px; flex-shrink: 0; }
+  .search {
+    height: 34px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 6px; background: transparent; color: var(--muted);
+    display: flex; align-items: center; gap: 9px; font: 13px "Segoe UI", system-ui, sans-serif; margin-right: 10px; cursor: pointer;
+  }
+  .search:hover { color: var(--ink); background: var(--seg); }
+  .search i { font-family: var(--icons); font-style: normal; font-size: 13px; color: var(--ink); }
+  .search kbd { font: 11px "Segoe UI", system-ui; color: var(--faint); }
+  .chrome { width: 46px; height: 34px; display: grid; place-items: center; font-family: var(--icons); font-size: 10px; color: var(--muted); }
+
+  /* ---------- pagina ---------- */
+  .page { overflow-y: auto; overflow-x: hidden; min-height: 0; scrollbar-width: thin; scrollbar-color: #3a3a35 transparent; }
+  .page img { display: block; width: 100%; height: auto; }
+  .page img.in { animation: enter .28s ease both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
+
+  /* ---------- desplegable ---------- */
+  .menu {
+    position: absolute; top: 54px; min-width: 210px; padding: 6px; border-radius: 8px; background: var(--menu);
+    box-shadow: 0 8px 28px rgba(0,0,0,.45); z-index: 20; display: none;
+  }
+  .menu.show { display: block; animation: drop .16s ease both; }
+  @keyframes drop { from { opacity: 0; transform: translateY(-6px) scale(.98); } }
+  .menu button {
+    width: 100%; height: 38px; border: 0; border-radius: 6px; background: none; color: var(--ink); cursor: pointer;
+    display: flex; align-items: center; gap: 12px; padding: 0 12px; font: 14px "Segoe UI", system-ui, sans-serif; text-align: left;
+  }
+  .menu button:hover { background: var(--seg); }
+  .menu button i { font-family: var(--icons); font-style: normal; font-size: 15px; width: 18px; color: var(--muted); }
+  .menu button[aria-current="true"] i, .menu button[aria-current="true"] { color: var(--accent); }
+
+  /* ---------- buscador ---------- */
+  .finder { position: absolute; inset: 0; background: rgba(0,0,0,.45); display: none; z-index: 30; }
+  .finder.show { display: block; }
+  .finder .box {
+    position: absolute; top: 70px; left: 50%; transform: translateX(-50%); width: min(560px, 90%); background: var(--sheet);
+    border: 1px solid var(--edge); border-radius: 10px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.5);
+  }
+  .finder input {
+    width: 100%; height: 50px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--ink);
+    padding: 0 18px; font: 15px "Segoe UI", system-ui, sans-serif; outline: none;
+  }
+  .finder ul { list-style: none; max-height: 360px; overflow-y: auto; padding: 6px; }
+  .finder li button {
+    width: 100%; border: 0; background: none; color: var(--ink); text-align: left; padding: 9px 12px; border-radius: 6px;
+    font: 14px "Segoe UI", system-ui, sans-serif; cursor: pointer; display: flex; justify-content: space-between; gap: 12px;
+  }
+  .finder li button span { color: var(--faint); font-size: 12.5px; }
+  .finder li button:hover, .finder li button.sel { background: var(--seg); }
+  .finder .none { color: var(--faint); padding: 14px 12px; }
+
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<p class="caption"><b>RNX Cache Cleaner</b> · demo navegable con capturas reales · pulsa las secciones de la izquierda, las pestañas de arriba o <b>Ctrl+K</b></p>
+
+<div class="win">
+  <aside class="rail">
+    <svg class="logo" viewBox="0 0 10 10" aria-hidden="true"><path d="LOGO_PATH"/></svg>
+    <nav id="rail" aria-label="Secciones"></nav>
+    <div class="foot">
+      <span class="ver" id="ver"></span>
+      <div class="row"><span>ES</span><span class="dot"></span><span class="moon">&#xE793;</span></div>
+    </div>
+  </aside>
+  <section class="main">
+    <header class="top">
+      <div class="tabs" id="tabs"><div class="ind" id="ind"></div></div>
+      <div class="right">
+        <button class="search" id="openFind"><i>&#xE721;</i><span id="searchLabel"></span><kbd>Ctrl+K</kbd></button>
+        <span class="chrome">&#xE921;</span><span class="chrome">&#xE922;</span><span class="chrome">&#xE8BB;</span>
+      </div>
+    </header>
+    <div class="page" id="page"><img id="shot" alt=""></div>
+  </section>
+  <div class="menu" id="menu"></div>
+  <div class="finder" id="finder"><div class="box"><input id="q" placeholder="" autocomplete="off"><ul id="results"></ul></div></div>
+</div>
+
+<script>
+const DATA = /*DATA*/null;
+const $ = id => document.getElementById(id);
+const pages = [];          // {id, label, section, group}
+const lastOf = {};         // ultima pagina de cada seccion
+let current = null, openGroup = null;
+
+for (const s of DATA.sections)
+  for (const t of s.tabs)
+    for (const p of (t.kind === 'page' ? [t] : t.items))
+      if (DATA.imgs[p.id]) pages.push({ id: p.id, label: p.label, section: s, group: t.kind === 'group' ? t : null });
+
+$('ver').textContent = DATA.version;
+$('searchLabel').textContent = DATA.search;
+$('q').placeholder = DATA.search + '…';
+
+// Logo: el encuadre sale del propio trazado
+const logo = document.querySelector('.logo');
+const bb = logo.querySelector('path').getBBox();
+logo.setAttribute('viewBox', `${bb.x} ${bb.y} ${bb.width} ${bb.height}`);
+
+function icon(d) {
+  return `<svg viewBox="0 0 20 20" aria-hidden="true">${d.split('|').map(p => `<path d="${p}"/>`).join('')}</svg>`;
+}
+
+for (const s of DATA.sections) {
+  const b = document.createElement('button');
+  b.innerHTML = icon(s.icon) + `<span>${s.label}</span>`;
+  b.dataset.section = s.id;
+  b.onclick = () => go(lastOf[s.id] || firstPage(s));
+  $('rail').appendChild(b);
+}
+
+function firstPage(s) { return pages.find(p => p.section === s).id; }
+
+function renderTabs(sec, page) {
+  const bar = $('tabs');
+  bar.querySelectorAll('.tab').forEach(e => e.remove());
+  let here = null;
+  for (const t of sec.tabs) {
+    const hasShot = t.kind === 'page' ? !!DATA.imgs[t.id] : t.items.some(i => DATA.imgs[i.id]);
+    if (!hasShot) continue;
+    const b = document.createElement('button');
+    b.className = 'tab';
+    b.innerHTML = t.kind === 'group' ? `${t.label}<span class="chev">&#xE70D;</span>` : t.label;
+    if (t.kind === 'page') { b.onclick = () => go(t.id); if (t.id === page.id) here = b; }
+    else { b.onclick = e => { e.stopPropagation(); toggleMenu(t, b); }; if (page.group === t) here = b; }
+    bar.appendChild(b);
+  }
+  if (here) here.classList.add('here');
+  placeInd(here);
+}
+
+function placeInd(tab) {
+  const ind = $('ind');
+  if (!tab) { ind.style.width = 0; return; }
+  const pad = parseFloat(getComputedStyle(tab).paddingLeft);
+  ind.style.left = tab.offsetLeft + pad + 'px';
+  ind.style.width = tab.offsetWidth - pad - parseFloat(getComputedStyle(tab).paddingRight) + 'px';
+}
+
+function toggleMenu(group, tab) {
+  const menu = $('menu');
+  if (openGroup === group) return closeMenu();
+  closeMenu();
+  openGroup = group;
+  tab.classList.add('open');
+  menu.innerHTML = '';
+  for (const it of group.items) {
+    if (!DATA.imgs[it.id]) continue;
+    const b = document.createElement('button');
+    b.innerHTML = `<i>${it.glyph}</i>${it.label}`;
+    if (current && current.id === it.id) b.setAttribute('aria-current', 'true');
+    b.onclick = () => { closeMenu(); go(it.id); };
+    menu.appendChild(b);
+  }
+  const win = document.querySelector('.win').getBoundingClientRect(), r = tab.getBoundingClientRect();
+  menu.style.left = (r.left - win.left + (tab.matches(':first-child') ? -12 : 0)) + 'px';
+  menu.classList.add('show');
+}
+
+function closeMenu() {
+  openGroup = null;
+  $('menu').classList.remove('show');
+  document.querySelectorAll('.tab.open').forEach(t => t.classList.remove('open'));
+}
+
+function go(id, push = true) {
+  const p = pages.find(x => x.id === id) || pages[0];
+  closeMenu();
+  const sameSection = current && current.section === p.section;
+  current = p;
+  lastOf[p.section.id] = p.id;
+  document.querySelectorAll('#rail button').forEach(b => b.setAttribute('aria-current', b.dataset.section === p.section.id));
+  renderTabs(p.section, p);
+  const img = $('shot');
+  img.classList.remove('in'); void img.offsetWidth;
+  img.src = DATA.imgs[p.id];
+  img.alt = p.label;
+  img.classList.add('in');
+  $('page').scrollTop = 0;
+  document.title = `${p.label} · RNX Cache Cleaner · Demo`;
+  if (push && location.hash !== '#' + p.id) history.replaceState(null, '', '#' + p.id);
+}
+
+// ---------- buscador (Ctrl+K) ----------
+let sel = 0, found = [];
+function openFind() { $('finder').classList.add('show'); $('q').value = ''; find(); $('q').focus(); }
+function closeFind() { $('finder').classList.remove('show'); }
+function norm(s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+function find() {
+  const q = norm($('q').value.trim());
+  found = pages.filter(p => !q || norm(p.label + ' ' + p.section.label + ' ' + (p.group ? p.group.label : '')).includes(q));
+  sel = 0;
+  $('results').innerHTML = found.length ? '' : '<li class="none">Sin resultados</li>';
+  found.forEach((p, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.innerHTML = `${p.label}<span>${p.section.label}${p.group ? ' › ' + p.group.label : ''}</span>`;
+    if (i === sel) b.className = 'sel';
+    b.onclick = () => { closeFind(); go(p.id); };
+    li.appendChild(b); $('results').appendChild(li);
+  });
+}
+$('openFind').onclick = openFind;
+$('q').oninput = find;
+$('q').onkeydown = e => {
+  const items = $('results').querySelectorAll('button');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!items.length) return;
+    items[sel]?.classList.remove('sel');
+    sel = (sel + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length;
+    items[sel].classList.add('sel'); items[sel].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && found[sel]) { closeFind(); go(found[sel].id); }
+};
+$('finder').onclick = e => { if (e.target === $('finder')) closeFind(); };
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openFind(); }
+  else if (e.key === 'Escape') { closeFind(); closeMenu(); }
+});
+document.addEventListener('click', e => { if (!e.target.closest('.menu')) closeMenu(); });
+window.addEventListener('resize', () => placeInd(document.querySelector('.tab.here')));
+window.addEventListener('hashchange', () => go(location.hash.slice(1), false));
+
+go(location.hash.slice(1) || pages[0].id, false);
+</script>
+</body>
+</html>
