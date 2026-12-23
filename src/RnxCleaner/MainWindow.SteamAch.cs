@@ -23,6 +23,17 @@ public partial class MainWindow
     private readonly Dictionary<string, double> _saStatPending = [];
     private CancellationTokenSource? _saBulkCts;
     private readonly Dictionary<string, BitmapImage> _saImg = [];
+    private Dictionary<uint, SteamStats.Progress> _saProg = [];
+
+    private async Task RefreshSteamProgressAsync()
+    {
+        if (_saGames is null) return;
+        var ids = _saGames.Select(g => g.Id).ToList();
+        _saProg = await Task.Run(() => SteamStats.ReadProgress(ids));
+    }
+
+    /// <summary>Juegos a los que les faltan logros (segun lo que Steam tiene guardado en este PC).</summary>
+    private List<SteamStats.Game> SaMissingGames() => _saGames?.Where(g => _saProg.TryGetValue(g.Id, out var p) && p.Missing).ToList() ?? [];
 
     private static string SteamErr(Exception ex) => ex is SteamStats.SteamError se
         ? se.Code switch
@@ -76,6 +87,7 @@ public partial class MainWindow
         try
         {
             _saGames = await SteamStats.ListGamesAsync(CancellationToken.None);
+            await RefreshSteamProgressAsync();
             _saStatus = "";
             Logger.Info(T("lg.sa.list", _saGames.Count));
         }
@@ -113,7 +125,9 @@ public partial class MainWindow
             actions.Children.Add(refresh);
             if (_saGames is { Count: > 0 })
             {
-                var all = new Button { Style = (Style)FindResource("PrimaryButton"), Content = T("sa.b.unlockeverything"), Margin = new Thickness(0, 0, 8, 0), IsEnabled = !_saBusy };
+                bool onlyMissing = _settings.SteamAchMissing;
+                int targets = onlyMissing ? SaMissingGames().Count(g => _saProg[g.Id].Unlockable > 0) : _saGames.Count;
+                var all = new Button { Style = (Style)FindResource("PrimaryButton"), Content = onlyMissing ? T("sa.b.unlockmissing", targets) : T("sa.b.unlockeverything"), Margin = new Thickness(0, 0, 8, 0), IsEnabled = !_saBusy && targets > 0 };
                 all.Click += async (_, _) => await UnlockEverythingAsync();
                 actions.Children.Add(all);
             }
@@ -125,8 +139,23 @@ public partial class MainWindow
 
         // ---- Lista de juegos
         var search = SaSearchBox(_saSearch, T("sa.search.games"), t => { _saSearch = t; FillSteamGrid(); });
-        search.Margin = new Thickness(0, 20, 0, 12);
-        SteamAchHost.Children.Add(search);
+        var bar = new DockPanel { Margin = new Thickness(0, 20, 0, 12), LastChildFill = false };
+        var onlyRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var onlyLbl = new TextBlock { Text = T("sa.onlymissing", SaMissingGames().Count), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, ToolTip = T("sa.onlymissing.tip") };
+        onlyLbl.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+        var only = new CheckBox { Style = (Style)FindResource("Toggle"), IsChecked = _settings.SteamAchMissing, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0),
+                                  IsEnabled = _saBulkCts is null, ToolTip = T("sa.onlymissing.tip") };
+        only.Click += (_, _) =>
+        {
+            _settings.SteamAchMissing = only.IsChecked == true;
+            if (!App.SnapMode) _settings.Save();
+            RenderSteamAch();
+        };
+        onlyRow.Children.Add(onlyLbl); onlyRow.Children.Add(only);
+        DockPanel.SetDock(onlyRow, Dock.Right);
+        bar.Children.Add(onlyRow);
+        bar.Children.Add(search);
+        SteamAchHost.Children.Add(bar);
         _saGrid = new System.Windows.Controls.Primitives.UniformGrid { Columns = SaColumns(), Margin = new Thickness(-6, -6, -6, 0), VerticalAlignment = VerticalAlignment.Top };
         SteamAchHost.Children.Add(_saGrid);
         _saMore = new TextBlock { Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Center };
@@ -159,7 +188,7 @@ public partial class MainWindow
         if (_saGrid is null || _saGames is null) return;
         _saGrid.Children.Clear();
         _saShown = 0;
-        _saFiltered = _saGames.Where(g => _saSearch.Length == 0 || g.Name.Contains(_saSearch, StringComparison.CurrentCultureIgnoreCase) || g.Id.ToString() == _saSearch).ToList();
+        _saFiltered = (_settings.SteamAchMissing ? SaMissingGames() : _saGames).Where(g => _saSearch.Length == 0 || g.Name.Contains(_saSearch, StringComparison.CurrentCultureIgnoreCase) || g.Id.ToString() == _saSearch).ToList();
         AddSteamTiles(Math.Max(60, SaColumns() * 8));
     }
 
@@ -185,6 +214,12 @@ public partial class MainWindow
             var name = new TextBlock { Text = g.Name, FontSize = 13, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 8, 2, 2), TextTrimming = TextTrimming.CharacterEllipsis };
             name.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
             st.Children.Add(name);
+            if (_saProg.TryGetValue(g.Id, out var pr))
+            {
+                var pg = new TextBlock { Text = T("sa.progress", pr.Got, pr.Total), FontSize = 11.5, Margin = new Thickness(2, 0, 2, 2) };
+                pg.SetResourceReference(TextBlock.ForegroundProperty, pr.Missing ? "Faint" : "Accent");
+                st.Children.Add(pg);
+            }
             b.Child = st;
             _saGrid.Children.Add(b);
         }
@@ -269,6 +304,7 @@ public partial class MainWindow
         {
             if ((_saPending.Count > 0 || _saStatPending.Count > 0) && !await Confirm("STEAM", T("sa.discard.t"), T("sa.discard.x"), T("sa.b.discard"), T("dlg.cancel"))) return;
             CloseSteamGame();
+            await RefreshSteamProgressAsync();
             RenderSteamAch();
         };
         DockPanel.SetDock(back, Dock.Right);
@@ -444,11 +480,15 @@ public partial class MainWindow
     private async Task UnlockEverythingAsync()
     {
         if (_saGames is null || _saBusy || _saBulkCts is not null) return;
-        if (!await Confirm("STEAM", T("sa.every.t"), T("sa.every.x", _saGames.Count), T("sa.b.unlockeverything"), T("dlg.cancel"))) return;
+        // Con "solo los que faltan" activado, solo esos juegos (y sin los que solo tienen pendientes protegidos)
+        bool only = _settings.SteamAchMissing;
+        var list = only ? SaMissingGames().Where(g => _saProg[g.Id].Unlockable > 0).ToList() : _saGames.ToList();
+        if (list.Count == 0) return;
+        if (!await Confirm("STEAM", only ? T("sa.miss.t") : T("sa.every.t"), only ? T("sa.miss.x", list.Count) : T("sa.every.x", list.Count),
+                           only ? T("sa.b.unlockmissing", list.Count) : T("sa.b.unlockeverything"), T("dlg.cancel"))) return;
         _saBulkCts = new CancellationTokenSource();
         var ct = _saBulkCts.Token;
         int games = 0, total = 0, failed = 0, i = 0;
-        var list = _saGames.ToList();
         foreach (var g in list)
         {
             if (ct.IsCancellationRequested) break;
@@ -470,6 +510,7 @@ public partial class MainWindow
             catch (Exception ex) { failed++; Logger.Warn(T("lg.sa.fail", g.Name + ": " + ex.Message)); }
         }
         _saBulkCts = null;
+        await RefreshSteamProgressAsync();
         _saStatus = T("sa.every.done", total, games, failed);
         Logger.Info(_saStatus);
         ShowToast(_saStatus);

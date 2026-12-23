@@ -72,6 +72,8 @@ public sealed class Settings
     public List<string> GcAccepted { get; set; } = [];
     /// <summary>Que Windows Update no instale drivers. Activado por defecto; RNX lo aplica al arrancar.</summary>
     public bool WuDriversBlock { get; set; } = true;
+    /// <summary>Logros de Steam: ver solo los juegos a los que les faltan logros (y desbloquear todo solo en esos).</summary>
+    public bool SteamAchMissing { get; set; }
     /// <summary>Resoluciones personalizadas del usuario ("WxH"): se vuelven a crear si el driver las borra.</summary>
     public List<string> CustomResKept { get; set; } = [];
     public Dictionary<string, string> LanNames { get; set; } = [];
@@ -219,6 +221,7 @@ public sealed class Settings
         public List<string>? GcAccepted { get; set; }
         public bool? WuDriversBlock { get; set; }
         public List<string>? CustomResKept { get; set; }
+        public bool? SteamAchMissing { get; set; }
         public bool? WinColors { get; set; }
         public List<Wallpapers.Item>? WallFavs { get; set; }
         public string? WallFit { get; set; }
@@ -248,7 +251,7 @@ public sealed class Settings
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, NewPcApps = NewPcApps, WinColors = WinColors,
-        Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock, CustomResKept = CustomResKept,
+        Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock, CustomResKept = CustomResKept, SteamAchMissing = SteamAchMissing,
         WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
@@ -306,6 +309,7 @@ public sealed class Settings
         if (p.BenchRuns is { } x8) BenchRuns = x8;
         if (p.GcAccepted is { } x9) GcAccepted = x9;
         if (p.CustomResKept is { } crk) CustomResKept = crk;
+        if (p.SteamAchMissing is { } sam) SteamAchMissing = sam;
         if (p.WuDriversBlock is { } x10) WuDriversBlock = x10;
         if (p.WinColors is { } wc) WinColors = wc;
         if (p.WallFavs is { } wf) WallFavs = wf;

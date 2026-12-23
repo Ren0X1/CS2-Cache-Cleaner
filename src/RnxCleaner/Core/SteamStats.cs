@@ -465,6 +465,57 @@ public static class SteamStats
         }
     }
 
+    /// <summary>Progreso de un juego: logros totales, conseguidos y los que faltan y se pueden desbloquear (no protegidos).</summary>
+    public sealed record Progress(int Total, int Got, int Unlockable)
+    {
+        public bool Missing => Got < Total;
+    }
+
+    /// <summary>
+    /// Progreso de cada juego sin abrirlo, con lo que Steam guarda en appcache\stats: el esquema dice que bit de que
+    /// estadistica es cada logro y el archivo del usuario trae esos bits. Si no hay archivo del usuario, no tiene ninguno.
+    /// </summary>
+    public static Dictionary<uint, Progress> ReadProgress(IEnumerable<uint> apps)
+    {
+        var res = new Dictionary<uint, Progress>();
+        try
+        {
+            if (SystemInfo.SteamPath() is not { } steam) return res;
+            var dir = Path.Combine(steam, "appcache", "stats");
+            if (!Directory.Exists(dir)) return res;
+            var acct = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam\ActiveProcess", "ActiveUser", 0) is int au && au != 0 ? au.ToString() : null;
+            acct ??= Directory.EnumerateFiles(dir, "UserGameStats_*_*.bin").Select(f => Path.GetFileName(f).Split('_')).Where(p => p.Length == 3)
+                              .GroupBy(p => p[1]).OrderByDescending(g => g.Count()).FirstOrDefault()?.Key;
+            foreach (var app in apps)
+            {
+                var schema = Kv.Load(Path.Combine(dir, $"UserGameStatsSchema_{app}.bin"));
+                if (schema?.Children is not { Count: > 0 } top) continue;
+                var cache = acct is null ? null : Kv.Load(Path.Combine(dir, $"UserGameStats_{acct}_{app}.bin"))?["cache"];
+                int total = 0, got = 0, unlockable = 0;
+                foreach (var s in top[0]["stats"].Children ?? [])
+                {
+                    var t = s["type"].Value is string ts ? ts.ToLowerInvariant() : s["type"].AsInt(0).ToString();
+                    if (t is not ("4" or "5" or "bits" or "achievements" or "groupachievements")) continue;
+                    uint data = cache is null ? 0 : (uint)cache[s.Name]["data"].AsInt(0);
+                    foreach (var bits in s.Children ?? [])
+                    {
+                        if (!bits.Name.Equals("bits", StringComparison.OrdinalIgnoreCase) || bits.Children is null) continue;
+                        foreach (var bit in bits.Children)
+                        {
+                            if (!int.TryParse(bit.Name, out var i) || i is < 0 or > 31) continue;
+                            total++;
+                            if ((data >> i & 1) != 0) got++;
+                            else if ((bit["permission"].AsInt(0) & 3) == 0) unlockable++;
+                        }
+                    }
+                }
+                if (total > 0) res[app] = new Progress(total, got, unlockable);
+            }
+        }
+        catch (Exception ex) { Logger.Detail("Steam progreso: " + ex.Message); }
+        return res;
+    }
+
     /// <summary>KeyValues binario de Valve (el formato de appcache\stats\UserGameStatsSchema_*.bin).</summary>
     internal sealed class Kv
     {
@@ -510,7 +561,7 @@ public static class SteamStats
             while (true)
             {
                 byte type = br.ReadByte();
-                if (type == 8) break;   // fin
+                if (type is 8 or 11) break;   // fin
                 var cur = new Kv { Name = ReadStr(br) };
                 switch (type)
                 {
@@ -520,6 +571,7 @@ public static class SteamStats
                     case 3: cur.Value = br.ReadSingle(); cur.IsSet = true; break;
                     case 4: case 6: cur.Value = br.ReadUInt32(); cur.IsSet = true; break;
                     case 7: cur.Value = br.ReadUInt64(); cur.IsSet = true; break;
+                    case 10: cur.Value = br.ReadInt64(); cur.IsSet = true; break;
                     default: throw new FormatException("KeyValues tipo " + type);
                 }
                 Children.Add(cur);

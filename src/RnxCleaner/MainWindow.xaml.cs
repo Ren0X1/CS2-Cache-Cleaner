@@ -1907,6 +1907,7 @@ public partial class MainWindow : Window
             case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "remote": NavWinRemote.IsChecked = true; await Task.Delay(4000); break;
             case "steamach": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
+            case "steamachmissing": _settings.SteamAchMissing = true; NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
             case "steamachwide": Width = 1700; NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;
             case "steamachscroll": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(1500); for (int k = 0; k < 6; k++) { PageSteamAch.ScrollToEnd(); await Task.Delay(700); } Logger.Info($"SNAP juegos en la cuadricula: {_saGrid?.Children.Count} de {_saFiltered.Count}"); await Task.Delay(3000); break;
             case "steamgame": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); if (_saGames?.FirstOrDefault(g => g.Id == 252490) is { } rg) await OpenSteamGameAsync(rg); await Task.Delay(5000); break;
