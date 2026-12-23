@@ -7,41 +7,64 @@ using static RnxCleaner.Core.Loc;
 namespace RnxCleaner.Core;
 
 /// <summary>
-/// Punto de restauracion de Windows antes de Completa / Todo.
-/// Windows solo permite uno cada 24 h (si ya hay uno reciente, se usa ese).
+/// Punto de restauracion de Windows antes de cada limpieza. Se crea siempre (se quita el limite de Windows de uno cada
+/// 24 h) y quedan solo los de las ultimas <see cref="Keep"/> limpiezas: el resto de puntos (mas antiguos, de
+/// instalaciones o de Windows) se borra.
 /// </summary>
 public static class RestorePoint
 {
-    private sealed record Point(uint Seq, DateTime When);
+    private sealed record Point(uint Seq, DateTime When, string Desc);
 
-    public static Task<StepStatus> CreateAsync(string planName, CancellationToken ct) => Task.Run(() => Create(planName), ct);
+    /// <summary>Los de limpieza llevan "RNX Cache Cleaner - plan"; los de ajustes y drivers, "RNX Cache Cleaner · titulo".</summary>
+    private const string CleanupPrefix = "RNX Cache Cleaner - ";
 
-    private static StepStatus Create(string planName)
+    public const int Keep = 5;
+
+    [System.Runtime.InteropServices.DllImport("srclient.dll")]
+    private static extern int SRRemoveRestorePoint(int seq);
+
+    /// <param name="cleanup">true en las limpiezas: cuenta para los <see cref="Keep"/> que se guardan.</param>
+    public static Task<StepStatus> CreateAsync(string planName, CancellationToken ct, bool cleanup = false) => Task.Run(() => Create(planName, cleanup), ct);
+
+    private static StepStatus Create(string planName, bool cleanup)
     {
         try
         {
+            // Sin esto Windows no crea otro si hay uno de las ultimas 24 h (lo acepta pero no hace nada)
+            try
+            {
+                using var sr = Microsoft.Win32.Registry.LocalMachine.CreateSubKey(@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore");
+                if (sr.GetValue("SystemRestorePointCreationFrequency") is not int f || f != 0)
+                    sr.SetValue("SystemRestorePointCreationFrequency", 0, Microsoft.Win32.RegistryValueKind.DWord);
+            }
+            catch (Exception ex) { Logger.Detail("Restauracion: limite de 24 h: " + ex.Message); }
+
             var before = Latest();
             uint rc;
             using (var cls = new ManagementClass(@"\\.\root\default", "SystemRestore", null))
             using (var inp = cls.GetMethodParameters("CreateRestorePoint"))
             {
-                inp["Description"] = $"RNX Cache Cleaner - {planName}";
+                inp["Description"] = cleanup ? CleanupPrefix + planName : "RNX Cache Cleaner · " + planName;
                 inp["RestorePointType"] = 12;  // MODIFY_SETTINGS
                 inp["EventType"] = 100;        // BEGIN_SYSTEM_CHANGE
                 using var outp = cls.InvokeMethod("CreateRestorePoint", inp, null);
                 rc = Convert.ToUInt32(outp["ReturnValue"]);
             }
+            bool IsNew(Point? p) => p is not null && (before is null || p.Seq != before.Seq);
             var after = Latest();
+            // Windows puede tardar unos segundos en ensenar el punto en la lista aunque ya este creado
+            for (int i = 0; rc == 0 && !IsNew(after) && i < 10; i++) { Thread.Sleep(2000); after = Latest(); }
 
-            if (rc == 0 && after is not null && (before is null || after.Seq != before.Seq))
+            if (rc == 0 && IsNew(after))
             {
                 Logger.Ok(T("lg.rp.ok"));
+                if (cleanup) Prune();
                 return StepStatus.Ok;
             }
-            if (after is not null && after.When > DateTime.Now.AddHours(-24))
+            if (rc == 0)
             {
-                // Windows no crea otro si ya hay uno de las ultimas 24 h
-                Logger.Info(T("lg.rp.recent", after.When.ToString("g", Culture)));
+                // Windows dice que lo ha creado pero aun no sale en la lista: no es un fallo
+                Logger.Info(T("lg.rp.pending"));
                 return StepStatus.Ok;
             }
             Logger.Warn(T("lg.rp.disabled", rc));
@@ -54,22 +77,38 @@ public static class RestorePoint
         }
     }
 
-    private static Point? Latest()
+    private static Point? Latest() => All().MaxBy(p => p.Seq);
+
+    private static List<Point> All()
     {
+        var list = new List<Point>();
         try
         {
-            using var q = new ManagementObjectSearcher(@"\\.\root\default", "SELECT SequenceNumber, CreationTime FROM SystemRestore");
-            Point? best = null;
+            using var q = new ManagementObjectSearcher(@"\\.\root\default", "SELECT SequenceNumber, CreationTime, Description FROM SystemRestore");
             foreach (ManagementObject o in q.Get())
                 using (o)
-                {
-                    var p = new Point(Convert.ToUInt32(o["SequenceNumber"]),
-                                      ManagementDateTimeConverter.ToDateTime(o["CreationTime"]?.ToString() ?? ""));
-                    if (best is null || p.Seq > best.Seq) best = p;
-                }
-            return best;
+                    list.Add(new Point(Convert.ToUInt32(o["SequenceNumber"]), ManagementDateTimeConverter.ToDateTime(o["CreationTime"]?.ToString() ?? ""),
+                                       o["Description"]?.ToString() ?? ""));
         }
-        catch { return null; }
+        catch (Exception ex) { Logger.Detail("Restauracion: lista: " + ex.Message); }
+        return list;
+    }
+
+    /// <summary>Deja solo los puntos de las ultimas <see cref="Keep"/> limpiezas y borra todos los demas.</summary>
+    private static void Prune()
+    {
+        var all = All();
+        var keep = all.Where(p => p.Desc.StartsWith(CleanupPrefix, StringComparison.Ordinal)).OrderByDescending(p => p.Seq).Take(Keep).Select(p => p.Seq).ToHashSet();
+        if (keep.Count == 0) return;
+        var old = all.Where(p => !keep.Contains(p.Seq)).ToList();
+        int removed = 0;
+        foreach (var p in old)
+        {
+            int rc = SRRemoveRestorePoint((int)p.Seq);
+            if (rc == 0) removed++;
+            else Logger.Detail($"Restauracion: no se pudo borrar el punto {p.Seq} (error {rc})");
+        }
+        if (removed > 0) Logger.Info(T("lg.rp.pruned", removed, Keep));
     }
 }
 

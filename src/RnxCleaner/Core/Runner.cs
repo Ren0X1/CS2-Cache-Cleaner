@@ -83,8 +83,8 @@ public static class Runner
         List<BackupZip> zips = [];
 
         // 0) Punto de restauracion antes de Completa / Todo (registro, perfil NVIDIA, plan de energia)
-        if (s.RestorePoint && plan.Key is "full" or "todo" or "nobackup")
-            steps.Add(new(T("step.rp"), "", (_, ct) => RestorePoint.CreateAsync(plan.Name, ct)));
+        if (s.RestorePoint)
+            steps.Add(new(T("step.rp"), "", (_, ct) => RestorePoint.CreateAsync(plan.Name, ct, cleanup: true)));
 
         // 1) Backup ANTES de limpiar (como el .bat), la subida al final
         if (plan.Backup)

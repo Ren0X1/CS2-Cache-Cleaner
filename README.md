@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.8 (current)
+### v5.7.9 (current)
+- **Restore points: one before every cleanup, always.** RNX removes Windows' limit of one restore point every 24 hours, so a point is created before every cleanup (Quick included). Only the points of the **last 5 cleanups** are kept: older ones, and other restore points (installers, Windows), are deleted automatically.
+- **Fixed: false "restore point not created" warning.** Windows can take a few seconds to show a new point in its list and RNX checked too early. It now waits for it, and the real warning (when Windows returns an error) is clearer.
+
+### v5.7.8
 - Each release now includes **`SHA256SUMS.txt`** with the SHA256 fingerprint of the installer and the portable `.exe`, so you can check the download has not been altered.
 - Faster and safer releases (NuGet cache, one release at a time, no leftover tags if publishing fails) and a build with no warnings.
 
