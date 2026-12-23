@@ -327,7 +327,11 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.7 (current)
+### v5.7.8 (current)
+- Each release now includes **`SHA256SUMS.txt`** with the SHA256 fingerprint of the installer and the portable `.exe`, so you can check the download has not been altered.
+- Faster and safer releases (NuGet cache, one release at a time, no leftover tags if publishing fails) and a build with no warnings.
+
+### v5.7.7
 - **Steam achievements: "Only games with achievements left".** Each game shows how many achievements you have (for example 104 / 116), read from what Steam keeps on your PC, without opening the games. With the switch on, the list only shows the games you haven't completed and the unlock button only acts on those, skipping the ones where only protected achievements are left. The choice is saved with RNX's settings.
 
 ### v5.7.6

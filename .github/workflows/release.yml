@@ -37,10 +37,16 @@ on:
 permissions:
   contents: write
 
+# Una release cada vez: si se lanza otra mientras tanto, espera a que acabe la primera
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     if: "!contains(github.event.head_commit.message, '[skip release]')"
     runs-on: windows-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout
@@ -52,6 +58,14 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
+
+      # Paquetes NuGet de la release anterior: el restore pasa de ~20 s a casi nada
+      - name: Cache NuGet
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('src/**/*.csproj', 'installer/**/*.wixproj') }}
+          restore-keys: nuget-${{ runner.os }}-
 
       # ----------------------------------------------------------------
       # Version: input manual > <Version> del .csproj.
@@ -126,13 +140,13 @@ jobs:
           dotnet build installer/RnxCleaner.Installer.wixproj -c Release -p:Version="$B"
           [ "$V" = "$B" ] || mv "dist/RNX_Cache_Cleaner_$B.msi" "dist/RNX_Cache_Cleaner_$V.msi"
 
-      - name: Crear y empujar tag
+      # Huella SHA256 de cada descarga, para comprobar que no se ha tocado
+      - name: SHA256 de las descargas
         shell: bash
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -a "${{ steps.version.outputs.tag }}" -m "Release ${{ steps.version.outputs.tag }}"
-          git push origin "${{ steps.version.outputs.tag }}"
+          cd dist
+          sha256sum RNX_Cache_Cleaner.exe "RNX_Cache_Cleaner_${{ steps.version.outputs.version }}.msi" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       # Novedades = la primera entrada del changelog del README. Van entre
       # <!--notes--> y <!--/notes--> para que el aviso de actualizacion las lea.
@@ -154,6 +168,8 @@ jobs:
             echo "- **\`RNX_Cache_Cleaner_$V.msi\`** - instalador (recomendado): menu Inicio, escritorio, desinstalador y autoactualizacion."
             echo "- **\`RNX_Cache_Cleaner.exe\`** - version portable: un solo archivo, sin instalar."
             echo
+            echo "Huellas SHA256 de las dos descargas en \`SHA256SUMS.txt\`."
+            echo
             echo "No hace falta instalar .NET. El programa pide permisos de administrador al abrirse y avisa solo cuando hay una version nueva (boton Actualizar; la configuracion se conserva)."
             echo
             echo "---"
@@ -161,10 +177,12 @@ jobs:
           } > release_body.md
           cat release_body.md
 
+      # El tag se crea aqui, con la release: si algo falla antes, no queda un tag suelto que bloquee el siguiente intento
       - name: Crear release
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
           name: RNX Cache Cleaner Pro ${{ steps.version.outputs.tag }}
           body_path: release_body.md
           generate_release_notes: true
@@ -172,4 +190,5 @@ jobs:
           files: |
             dist/RNX_Cache_Cleaner.exe
             dist/RNX_Cache_Cleaner_${{ steps.version.outputs.version }}.msi
+            dist/SHA256SUMS.txt
           fail_on_unmatched_files: true
