@@ -13,7 +13,6 @@ public partial class MainWindow
     private HashSet<string>? _npInstalled;
     private readonly HashSet<string> _npSel = new(StringComparer.OrdinalIgnoreCase);
     private bool _npBusy;
-    private CancellationTokenSource? _npCts;
 
     private async void LoadNewPc()
     {

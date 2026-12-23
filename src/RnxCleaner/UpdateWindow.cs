@@ -23,7 +23,8 @@ public sealed class UpdateWindow : Window
     private readonly StackPanel _notes = new();
     private readonly Path _logo;
     private bool _busy;
-    internal static bool Demo;
+    /// <summary>Solo para la demo --bootupdate (en Release nadie lo activa).</summary>
+    internal static bool Demo { get; set; }
 
     public UpdateWindow(UpdateInfo u, List<string> notes)
     {
