@@ -110,7 +110,9 @@ public static partial class Cs2Fonts
     {
         var conf = Path.Combine(fontsDir, "fonts.conf");
         if (!File.Exists(conf)) return new State(false, null, false, 0.95, []);
-        var t = File.ReadAllText(conf);
+        string t;
+        try { t = File.ReadAllText(conf); }
+        catch (Exception ex) { Logger.Detail("FONTS: " + ex.Message); return new State(false, null, false, 0.95, []); }   // bloqueado o sin permiso
         // La familia nueva es la que se anade a "Stratum2" (no las reglas originales de Valve)
         var custom = t.IndexOf("<!-- Custom fonts -->", StringComparison.Ordinal);
         var fam = FamilyEdit().Matches(custom >= 0 ? t[custom..] : t).Select(m => m.Groups[1].Value)

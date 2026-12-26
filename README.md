@@ -327,7 +327,12 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.0 (current)
+### v5.8.1 (current)
+- **Fixed: error in What's new.** An "index must be a non-negative value" message could appear several times when opening What's new while the page was scrolling.
+- **Gentler unexpected errors.** If something fails with the window open, a short notice appears inside the app instead of an error box, only once even if it repeats, and the details are saved in the log.
+- More protection against rare failures: renaming a device in LAN with a double click, a CS2 `fonts.conf` that is locked or can't be read, and incomplete answers from the server in the admin panel.
+
+### v5.8.0
 - **Administration.** The activation code is now checked on the server. Entering the admin code (a separate Google Authenticator entry) gives that computer an **Admin** section with seven tabs:
   - **Users:** every activated computer with its version, PC and last connection. Deactivate a user and their RNX returns to the code screen (the general code no longer works for them); reactivate them whenever you want. From the ⋯ menu: make admin, beta channel, ban from P2P and view their logs.
   - **Invitations:** single-use codes valid for 1, 7 or 30 days, so you can give one person access without sharing the general code.

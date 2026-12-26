@@ -1999,6 +1999,9 @@ public partial class MainWindow : Window
     private void DialogYes_Click(object s, RoutedEventArgs e) => CloseDialog(true);
     private void DialogNo_Click(object s, RoutedEventArgs e) => CloseDialog(false);
 
+    /// <summary>Aviso de un fallo inesperado (el detalle va al log).</summary>
+    internal void ShowError() => ShowToast(T("err.soft"));
+
     private void ShowToast(string text)
     {
         ToastText.Text = text;

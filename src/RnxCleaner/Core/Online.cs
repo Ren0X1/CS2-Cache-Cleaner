@@ -34,7 +34,7 @@ public static class Online
         static string? S(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         Notice? notice = null;
         if (j.TryGetProperty("notice", out var n) && n.ValueKind == JsonValueKind.Object && S(n, "text") is { Length: > 0 } t)
-            notice = new(n.GetProperty("id").GetInt64(), t, S(n, "level") == "important");
+            notice = new(n.TryGetProperty("id", out var id) && id.ValueKind == JsonValueKind.Number ? id.GetInt64() : 0, t, S(n, "level") == "important");
         int days = j.TryGetProperty("offline_days", out var d) && d.ValueKind == JsonValueKind.Number ? d.GetInt32() : 30;
         return new(B(j, "active"), S(j, "reason"), B(j, "admin"), B(j, "can_admin"), B(j, "beta"), B(j, "no_p2p"), days, S(j, "min_version") ?? "", notice);
     }

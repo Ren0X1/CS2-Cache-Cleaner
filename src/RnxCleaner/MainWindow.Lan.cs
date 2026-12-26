@@ -100,7 +100,9 @@ public partial class MainWindow
             rename.Click += (_, _) =>
             {
                 var box = new TextBox { Text = _settings.LanNames.GetValueOrDefault(d.Mac, ""), MinWidth = 220, FontSize = 13, VerticalContentAlignment = VerticalAlignment.Center };
-                int i = top.Children.IndexOf(name); top.Children.RemoveAt(i); top.Children.Insert(i, box);
+                int i = top.Children.IndexOf(name);
+                if (i < 0) return;   // ya se esta renombrando (doble clic)
+                top.Children.RemoveAt(i); top.Children.Insert(i, box);
                 box.Focus(); box.SelectAll();
                 bool done = false;
                 void Save(bool keep)

@@ -375,7 +375,7 @@ public partial class MainWindow
     {
         long me = Num(_adm, "me");
         var users = Arr(_adm, "users").ToList();
-        string min = Str(_adm.GetProperty("config"), "min_version") ?? "";
+        string min = _adm.TryGetProperty("config", out var cfg0) ? Str(cfg0, "min_version") ?? "" : "";
         var latest = users.Select(u => AppVer.Parse(Str(u, "version"))).Where(v => v is not null).Max();
         bool Old(JsonElement u) => AppVer.Parse(Str(u, "version")) is { } v && (min.Length > 0 && AppVer.Parse(min) is { } m ? v.CompareTo(m) < 0 : latest is not null && v.CompareTo(latest) < 0);
 
@@ -702,7 +702,7 @@ public partial class MainWindow
 
     private void RenderAdmConfig()
     {
-        var cfg = _adm.GetProperty("config");
+        if (!_adm.TryGetProperty("config", out var cfg) || cfg.ValueKind != JsonValueKind.Object) return;
         var sp = new StackPanel();
         void Row(string title, string sub, UIElement right)
         {

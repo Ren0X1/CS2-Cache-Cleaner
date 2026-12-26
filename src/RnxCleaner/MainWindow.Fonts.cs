@@ -21,7 +21,8 @@ public partial class MainWindow
         if (_installedFonts is null)
         {
             FontEmpty.Text = T("font.loading");
-            _installedFonts = await Task.Run(Cs2Fonts.Installed);
+            try { _installedFonts = await Task.Run(Cs2Fonts.Installed); }
+            catch (Exception ex) { Logger.Warn("FONTS: " + ex.Message); _installedFonts = []; }
             RenderFontList();
         }
     }

@@ -31,6 +31,7 @@ public partial class MainWindow
                 if (_chMore?.Visibility == Visibility.Visible && e.VerticalOffset + e.ViewportHeight >= e.ExtentHeight - 500) MoreChangelog();
             };
         }
+        _chMore = null;   // el boton viejo sale de la lista: que el scroll no intente cargar mas junto a el
         ChangelogHost.Children.Clear();
         ChangelogHost.Children.Add(new TextBlock { Text = T("ch.loading"), Style = (Style)FindResource("Sub") });
         try
@@ -75,6 +76,7 @@ public partial class MainWindow
     {
         if (_chMore is null) return;
         int at = ChangelogHost.Children.IndexOf(_chMore);
+        if (at < 0) return;
         foreach (var e in _chEntries.Skip(_chShown).Take(ChangelogPage))
             ChangelogHost.Children.Insert(at++, ChangelogCard(e));
         _chShown = Math.Min(_chEntries.Count, _chShown + ChangelogPage);

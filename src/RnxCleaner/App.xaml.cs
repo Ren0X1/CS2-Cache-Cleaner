@@ -246,6 +246,8 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, a) => Logger.Error("Error inesperado: " + a.ExceptionObject);
+        // Tareas en segundo plano que fallan sin que nadie mire el resultado: al log, sin cerrar nada
+        TaskScheduler.UnobservedTaskException += (_, a) => { Logger.Error("Error en segundo plano: " + a.Exception); a.SetObserved(); };
 
         // Igual que el .bat: RNX_Cache_Cleaner.exe /todo  (/rapida, /completa, /nobackup, /shader, /raton, /nvidia, /backup)
         RunMode? auto = null;
@@ -1358,11 +1360,20 @@ public partial class App : Application
         w.Show();
     }
 
+    private static string? _lastError;
+    private static DateTime _lastErrorAt;
+
     private static void OnUnhandled(object s, DispatcherUnhandledExceptionEventArgs e)
     {
         Logger.Error("Error inesperado: " + e.Exception);
         if (SnapMode) { e.Handled = true; Current.Shutdown(1); return; }
-        MessageBox.Show(e.Exception.Message, "RNX Cache Cleaner", MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
+        // El mismo fallo varias veces seguidas (p. ej. en cada scroll) se avisa una sola vez
+        var msg = e.Exception.Message;
+        if (msg == _lastError && DateTime.UtcNow - _lastErrorAt < TimeSpan.FromSeconds(30)) return;
+        _lastError = msg; _lastErrorAt = DateTime.UtcNow;
+        // Con la ventana abierta, un aviso dentro de la app; si no, el cuadro de siempre
+        if (Current.MainWindow is MainWindow { IsVisible: true } mw) { try { mw.ShowError(); return; } catch { } }
+        MessageBox.Show(msg, "RNX Cache Cleaner", MessageBoxButton.OK, MessageBoxImage.Error);
     }
 }
