@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
@@ -77,7 +78,8 @@ public static class GameCheck
         return (cur.dmDisplayFrequency, max);
     }
 
-    public static List<Item> Read()
+    /// <param name="fsoKept">El usuario tiene activado que RNX mantenga CS2 sin optimizaciones de pantalla completa.</param>
+    public static List<Item> Read(bool fsoKept = false)
     {
         var list = new List<Item>();
         var (now, max) = RefreshRate();
@@ -94,6 +96,14 @@ public static class GameCheck
         list.Add(new("hags", hags == true ? State.Good : State.Info, hags is null ? "na" : hags.Value ? "on" : "off", "open", false));
         bool hv = Hvci();
         list.Add(new("vbs", hv ? State.Info : State.Good, hv ? "on" : "off", "open", false));
+        // CS2: "rnx" = RNX la mantiene desactivada; si no, como este ahora
+        var cs2 = Cs2Exes();
+        if (cs2.Count > 0)
+        {
+            bool off = cs2.All(FsoDisabled);
+            string v = fsoKept && off ? "rnx" : off ? "off" : "on";
+            list.Add(new("fso", off ? State.Good : State.Warn, v, null, true));
+        }
         int start = 0; try { start = StartupApps.List().Count(e => e.Enabled); } catch { }
         list.Add(new("startup", start > 8 ? State.Warn : State.Good, start.ToString(), "goto", false));
         return list;
@@ -119,6 +129,40 @@ public static class GameCheck
     {
         int[] v = on ? [6, 10, 1] : [0, 0, 0];
         SystemParametersInfo(0x0004 /*SPI_SETMOUSE*/, 0, v, 0x01 | 0x02);
+    }
+
+    // ---------- CS2: optimizaciones de pantalla completa ----------
+    private const string Layers = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+    private const string NoFso = "DISABLEDXMAXIMIZEDWINDOWEDMODE";
+
+    /// <summary>cs2.exe de cada biblioteca de Steam donde esta instalado.</summary>
+    public static List<string> Cs2Exes() =>
+        [.. Cs2Modules.SteamLibraries().Select(l => Path.Combine(l, "steamapps", "common", "Counter-Strike Global Offensive", "game", "bin", "win64", "cs2.exe"))
+                                       .Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    private static List<string> Flags(string exe) =>
+        Reg(Registry.CurrentUser, Layers, exe) is string s ? [.. s.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(t => t != "~")] : [];
+
+    /// <summary>true si la casilla "Deshabilitar las optimizaciones de pantalla completa" esta marcada en ese exe.</summary>
+    public static bool FsoDisabled(string exe) => Flags(exe).Contains(NoFso, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Marca o quita la casilla, como en Propiedades → Compatibilidad, sin tocar las demas marcas del exe.</summary>
+    public static void SetFsoDisabled(string exe, bool disabled)
+    {
+        var flags = Flags(exe).Where(t => !t.Equals(NoFso, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (disabled) flags.Add(NoFso);
+        using var k = Registry.CurrentUser.CreateSubKey(Layers);
+        if (flags.Count == 0) k.DeleteValue(exe, false);
+        else k.SetValue(exe, "~ " + string.Join(" ", flags), RegistryValueKind.String);
+    }
+
+    /// <summary>Vuelve a marcar la casilla donde falte (una actualizacion o reinstalacion la quita). Devuelve los arreglados.</summary>
+    public static int KeepFsoDisabled()
+    {
+        int fixedCount = 0;
+        foreach (var exe in Cs2Exes())
+            if (!FsoDisabled(exe)) { SetFsoDisabled(exe, true); fixedCount++; }
+        return fixedCount;
     }
 
     public static void OpenPage(string id)

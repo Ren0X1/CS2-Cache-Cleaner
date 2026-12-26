@@ -14,6 +14,29 @@ public sealed class SystemInfo
     public string GpuBrand { get; private init; } = "Generica";
     public bool IsNvidia { get; private init; }
 
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool IsWow64Process2(IntPtr process, out ushort processMachine, out ushort nativeMachine);
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern IntPtr GetCurrentProcess();
+
+    private static readonly Lazy<bool> _arm = new(() =>
+    {
+        // El .exe es x64: en un PC ARM corre emulado y la arquitectura del proceso dice x64; IsWow64Process2 da la real
+        try { if (IsWow64Process2(GetCurrentProcess(), out _, out var native)) return native == 0xAA64; } catch { }
+        return System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.Arm64;
+    });
+
+    /// <summary>Windows en un procesador ARM64 (Snapdragon...). RNX funciona emulado como x64.</summary>
+    public static bool IsArm64 => _arm.Value;
+
+    /// <summary>Nombre del procesador segun Windows (sirve tambien en ARM, donde los sensores no lo leen).</summary>
+    public static string CpuName()
+    {
+        try { using var k = Registry.LocalMachine.OpenSubKey(@"HARDWARE\DESCRIPTION\System\CentralProcessor\0"); return (k?.GetValue("ProcessorNameString") as string)?.Trim() ?? "CPU"; }
+        catch { return "CPU"; }
+    }
+
     public static SystemInfo Detect()
     {
         string raw = "";
@@ -46,6 +69,7 @@ public sealed class SystemInfo
             var build = int.TryParse(k?.GetValue("CurrentBuildNumber")?.ToString(), out var b) ? b : Environment.OSVersion.Version.Build;
             var display = k?.GetValue("DisplayVersion")?.ToString();
             var name = build >= 22000 ? "Windows 11" : "Windows 10";
+            if (IsArm64) name += " ARM64";
             return display is null ? name : $"{name} {display}";
         }
         catch { return "Windows"; }

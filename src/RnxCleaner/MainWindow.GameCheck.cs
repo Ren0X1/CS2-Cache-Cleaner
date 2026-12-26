@@ -21,7 +21,7 @@ public partial class MainWindow
         GcSummary.Text = T("gc.reading");
         try
         {
-            var items = await Task.Run(GameCheck.Read);
+            var items = await Task.Run(() => GameCheck.Read(_settings.Cs2NoFso));
             items = [.. items.Select(i => i.State == GameCheck.State.Warn && _settings.GcAccepted.Contains(i.Id + "=" + i.Value) ? i with { State = GameCheck.State.Good } : i)];
             int warn = items.Count(i => i.State == GameCheck.State.Warn);
             GcSummary.Text = warn == 0 ? T("gc.allgood") : warn == 1 ? T("gc.warn1") : T("gc.warn", warn);
@@ -55,7 +55,7 @@ public partial class MainWindow
             bool warn = it.State == GameCheck.State.Warn;
             var acceptKey = it.Id + "=" + it.Value;
             bool accepted = _settings.GcAccepted.Contains(acceptKey);
-            if (warn || accepted)
+            if ((warn || accepted) && it.Id != "fso")   // el de CS2 ya tiene su interruptor
             {
                 var keep = new Button { Style = (Style)FindResource("LinkButton"), Content = T(accepted ? "gc.unkeep" : "gc.keep"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(4, 0, 6, 0) };
                 keep.Click += async (_, _) =>
@@ -76,6 +76,29 @@ public partial class MainWindow
                     if (warn) btns.Children.Add(PowerBtn());
                     break;
                 case "startup": Btn(T("gc.see"), warn, () => NavWinStartup.IsChecked = true); break;
+                case "fso":
+                {
+                    // Interruptor: encendido, RNX la desactiva y la mantiene asi (cada 2 min); apagado, la deja como estaba Windows
+                    var lbl = new TextBlock { Text = T("gc.fso.keep"), FontSize = 13, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+                    lbl.SetResourceReference(TextBlock.ForegroundProperty, "Ink");
+                    var tg = new CheckBox { Style = (Style)FindResource("Toggle"), IsChecked = _settings.Cs2NoFso, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
+                    tg.Click += async (_, _) =>
+                    {
+                        bool on = tg.IsChecked == true;
+                        _settings.Cs2NoFso = on;
+                        if (!App.SnapMode) _settings.Save();
+                        try
+                        {
+                            if (on) App.ApplyCs2Fso();
+                            else { App.ApplyCs2Fso(); foreach (var exe in GameCheck.Cs2Exes()) GameCheck.SetFsoDisabled(exe, false); }
+                            Logger.Info(T(on ? "lg.fso.on" : "lg.fso.off"));
+                        }
+                        catch (Exception ex) { ShowToast(T("lg.wt.fail", ex.Message)); }
+                        await Task.Delay(400); await LoadGameCheckAsync();
+                    };
+                    btns.Children.Add(lbl); btns.Children.Add(tg);
+                    break;
+                }
                 default: Btn(T("gc.open"), warn, () => GameCheck.OpenPage(it.Id)); break;
             }
             dp.Children.Add(btns);
@@ -92,6 +115,7 @@ public partial class MainWindow
                 "hz" => T("gc.hz.v", it.Value.Split('|')[0], it.Value.Split('|')[1]),
                 "power" => it.Value,
                 "startup" => T("gc.startup.v", it.Value),
+                "fso" => T(it.Value == "rnx" ? "gc.v.rnx" : it.Value == "on" ? "gc.v.fso.on" : "gc.v.fso.off"),
                 _ => T("gc.v." + it.Value),
             };
             var run = new System.Windows.Documents.Run("   " + val);

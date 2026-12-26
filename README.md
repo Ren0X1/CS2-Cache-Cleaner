@@ -327,7 +327,12 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.9 (current)
+### v5.7.10 (current)
+- **CS2 fullscreen optimizations kept disabled.** With two or more monitors, CS2 in fullscreen can glitch (black screen, minimizing or flickering when clicking the other monitor). RNX disables Windows' fullscreen optimizations for `cs2.exe` on every library where it finds CS2 and checks it every 2 minutes, because game updates can undo it. On by default; it has its own switch in Games → Gaming and is saved in the settings backup.
+- **New cleanup zone: old NVIDIA installers.** `C:\NVIDIA`, the NVIDIA app / GeForce Experience downloads and the old driver versions Windows keeps in its driver store (1-3 GB each). The current driver is always kept.
+- **Windows on ARM64 (Snapdragon).** RNX runs through Windows' x64 emulation with everything working, Steam achievements and cards included. CPU and RAM usage in the HUD and clock come from Windows when the sensor library can't read them, and NVIDIA-only features stay hidden.
+
+### v5.7.9
 - **Restore points: one before every cleanup, always.** RNX removes Windows' limit of one restore point every 24 hours, so a point is created before every cleanup (Quick included). Only the points of the **last 5 cleanups** are kept: older ones, and other restore points (installers, Windows), are deleted automatically.
 - **Fixed: false "restore point not created" warning.** Windows can take a few seconds to show a new point in its list and RNX checked too early. It now waits for it, and the real warning (when Windows returns an error) is clearer.
 

@@ -259,11 +259,14 @@ public partial class MainWindow
         var ids = _homeRows.Take(3).Select(r => r.Id).ToList();
         var fake = new RunPlan { Key = "quick", Interactive = false, Cleanup = [.. ids.Select(id => new CleanupItem(id, "", "", true, true, false, async ct => await Task.Delay(500, ct)))] };
         var skip = _settings.HomeSkip.ToList();
+        // Sin permisos de administrador el punto de restauracion seria un aviso: esta limpieza de mentira no lo pide
+        bool rp = _settings.RestorePoint; _settings.RestorePoint = false;
         var run = RunAsync(fake);
         await Task.Delay(700);
         Check(_running && PageRun.IsVisible && !PageHome.IsVisible && !Nav.IsEnabled && !Tabs.IsEnabled && CancelBtn.IsVisible && !DoneBtn.IsVisible, "limpiar abre la pantalla de progreso: " + RunPercent.Text);
         for (int w = 0; w < 40 && _running; w++) await Task.Delay(100);
         await Task.Delay(300);
+        _settings.RestorePoint = rp;
         Check(PageRun.IsVisible && Nav.IsEnabled && DoneBtn.IsVisible && _steps.All(x => x.Status == StepStatus.Ok) && RunPercent.Text == "100%", "fin: " + RunState.Text);
         Check(Dialog.IsVisible, "ofrece reiniciar"); CloseDialog(false);
         await run;

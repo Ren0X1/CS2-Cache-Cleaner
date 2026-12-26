@@ -1513,6 +1513,7 @@ public partial class MainWindow : Window
         Try("clock", App.ApplyClock);
         Try("walls", App.ApplyWallAuto);
         Try("spice", () => { App.ResetSpiceTries(); App.ApplySpiceAuto(); });
+        Try("cs2fso", App.ApplyCs2Fso);
         Try("wudrivers", () => { if (WuDrivers.Blocked() != _settings.WuDriversBlock) WuDrivers.Set(_settings.WuDriversBlock); });
     }
 

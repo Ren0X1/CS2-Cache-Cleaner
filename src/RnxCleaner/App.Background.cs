@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Windows;
+using System.Windows.Threading;
 using RnxCleaner.Core;
 
 using static RnxCleaner.Core.Loc;
@@ -62,7 +63,8 @@ public partial class App
         // Digital Vibrance siempre activo mientras RNX este abierta
         StartVibrance();
         ApplyHud();
-        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); KeepCustomRes(); }
+        if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); KeepCustomRes(); ApplyCs2Fso(); }
+        if (SystemInfo.IsArm64) Logger.Info(T("lg.arm64"));
         if (!SnapMode)
         {
             _ = Task.Run(NvidiaDriver.CleanWork);
@@ -71,7 +73,6 @@ public partial class App
         }
     }
 
-    /// <summary>Bloquear drivers de Windows Update: activado por defecto, se aplica al arrancar (solo lo activa; si el usuario lo apaga en RNX, no se toca).</summary>
     /// <summary>Resoluciones personalizadas: la primera vez se apuntan las que hay; luego se recrean si el driver las borro.</summary>
     private static void KeepCustomRes()
     {
@@ -87,6 +88,31 @@ public partial class App
         });
     }
 
+    private static DispatcherTimer? _fsoTimer;
+
+    /// <summary>
+    /// CS2 sin optimizaciones de pantalla completa: activado por defecto. Se revisa al arrancar y cada 2 minutos,
+    /// porque una actualizacion, reinstalacion o cambio de disco del juego quita la marca. Apagado, no se toca nada.
+    /// </summary>
+    public static void ApplyCs2Fso()
+    {
+        if (!Shared.Cs2NoFso || SnapMode) { _fsoTimer?.Stop(); _fsoTimer = null; return; }
+        if (_fsoTimer is null)
+        {
+            _fsoTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(2) };
+            _fsoTimer.Tick += (_, _) => KeepFso();
+            _fsoTimer.Start();
+        }
+        KeepFso();
+    }
+
+    private static void KeepFso() => _ = Task.Run(() =>
+    {
+        try { if (GameCheck.KeepFsoDisabled() is > 0 and var n) Logger.Ok(T("lg.fso.fixed", n)); }
+        catch (Exception ex) { Logger.Warn("CS2 PANTALLA COMPLETA: " + ex.Message); }
+    });
+
+    /// <summary>Bloquear drivers de Windows Update: activado por defecto, se aplica al arrancar (solo lo activa; si el usuario lo apaga en RNX, no se toca).</summary>
     private static void ApplyWuDrivers()
     {
         try { if (Shared.WuDriversBlock && Unelevated.IsElevated && !WuDrivers.Blocked()) WuDrivers.Set(true); }

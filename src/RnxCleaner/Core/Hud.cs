@@ -18,7 +18,8 @@ public sealed record HudData(
 // ----------------------------------------------------------------------
 public sealed class HudSensors : IDisposable
 {
-    private readonly Computer _pc = new() { IsCpuEnabled = true, IsGpuEnabled = true, IsMemoryEnabled = true };
+    // En ARM no se lee la CPU con la libreria: necesita un driver x64 que alli no se puede cargar (el uso sale de Windows)
+    private readonly Computer _pc = new() { IsCpuEnabled = !SystemInfo.IsArm64, IsGpuEnabled = true, IsMemoryEnabled = true };
     internal IList<IHardware>? Mock;   // componentes simulados (solo la prueba interna)
     public string CpuName { get; private set; } = "CPU";
     public string GpuName { get; private set; } = "GPU";
@@ -29,8 +30,45 @@ public sealed class HudSensors : IDisposable
 
     public HudSensors()
     {
-        _pc.Open();
+        // Si la libreria no arranca (driver bloqueado, ARM...), el HUD sigue con lo que da Windows
+        try { _pc.Open(); } catch (Exception ex) { Logger.Detail("HUD sensores: " + ex.Message); }
         RamName = DescribeRam();
+        if (SystemInfo.IsArm64) CpuName = ShortCpu(SystemInfo.CpuName());
+    }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct MemStatus { public uint Length, Load; public ulong TotalPhys, AvailPhys, TotalPage, AvailPage, TotalVirtual, AvailVirtual, AvailExtended; }
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+    private static extern bool GlobalMemoryStatusEx(ref MemStatus m);
+
+    private long _idle0, _total0;
+
+    /// <summary>Solo la prueba interna: lee CPU y RAM como si la libreria no diera nada (como en ARM).</summary>
+    internal (float? Cpu, float? Ram, float Total) TestFallback()
+    {
+        CpuLoad = RamUsedMb = null; RamTotalMb = 0; _total0 = 0;
+        FallbackCpuRam(); Thread.Sleep(500); CpuLoad = null; FallbackCpuRam();
+        return (CpuLoad, RamUsedMb, RamTotalMb);
+    }
+
+    /// <summary>Uso de CPU y RAM de Windows, para cuando la libreria no los da.</summary>
+    private void FallbackCpuRam()
+    {
+        if (CpuLoad is null && GetSystemTimes(out var idle, out var kernel, out var user))
+        {
+            long total = kernel + user;   // kernel ya incluye idle
+            if (_total0 > 0 && total > _total0) CpuLoad = Math.Clamp(100f * (1 - (float)(idle - _idle0) / (total - _total0)), 0, 100);
+            (_idle0, _total0) = (idle, total);
+        }
+        if (RamUsedMb is null || RamTotalMb <= 0)
+        {
+            var m = new MemStatus { Length = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MemStatus>() };
+            if (GlobalMemoryStatusEx(ref m)) { RamTotalMb = m.TotalPhys / 1048576f; RamUsedMb = (m.TotalPhys - m.AvailPhys) / 1048576f; }
+        }
     }
 
     private long _lastOk = Environment.TickCount64;
@@ -58,6 +96,7 @@ public sealed class HudSensors : IDisposable
                 if (_logged.Add(hw.Name)) Logger.Detail($"HUD sensores ({hw.Name}): {ex.GetType().Name}: {ex.Message}");
             }
         }
+        if (Mock is null) FallbackCpuRam();
         // Con dos graficas (la integrada del procesador y la dedicada) se usa la que tiene mas memoria propia: la dedicada
         var g = gpus.OrderByDescending(x => x.VramTotal ?? 0).ThenByDescending(x => x.Load ?? 0).FirstOrDefault();
         if (g is not null) GpuName = g.Name;

@@ -20,7 +20,7 @@ public sealed record CleanupItem(
 }
 
 /// <summary>
-/// Las 18 zonas de limpieza, en el mismo orden que la limpieza personalizada
+/// Las zonas de limpieza, en el mismo orden que la limpieza personalizada
 /// del .bat. InQuick/InFull reproducen exactamente lo que hacian
 /// :LIMPIEZA_RAPIDA y :LIMPIEZA_COMPLETA.
 /// </summary>
@@ -204,6 +204,7 @@ public static class CleanupCatalog
             Logger.Detail(T("lg.z.gpu"));
             return Task.CompletedTask;
         }),
+        new("nvold", "Instaladores viejos de NVIDIA", "C:\\NVIDIA, descargas y versiones antiguas del driver", false, true, false, NvidiaLeftovers.CleanAsync),
         new("discord", "Cache Discord", "Cierra Discord y borra su cache", false, false, false, async ct =>
         {
             if (SystemInfo.IsRunning("Discord"))

@@ -1107,6 +1107,45 @@ oiaja" };
             C(DiskMap.Squarify([], 0, 0, 10, 10).Count == 0 && DiskMap.Squarify([0, 0], 0, 0, 10, 10).Count == 0, "vacio sin errores");
             L("unidades: " + string.Join(", ", DiskMap.Drives().Select(d => d.Label)));
 
+            // Restos de NVIDIA: salida de pnputil en espanol con tres versiones del driver y otra grafica
+            {
+                const string pn = "Utilidad PnP de Microsoft\r\n\r\nNombre publicado:     oem19.inf\r\nNombre original:      nv_dispi.inf\r\nNombre del proveedor: NVIDIA\r\nVersion del controlador: 11/28/2026 32.0.16.2147\r\n\r\n"
+                                + "Nombre publicado:     oem7.inf\r\nNombre original:      nv_dispi.inf\r\nNombre del proveedor: NVIDIA\r\nVersion del controlador: 05/10/2026 32.0.15.9186\r\n\r\n"
+                                + "Nombre publicado:     oem3.inf\r\nNombre original:      iigd_dch.inf\r\nNombre del proveedor: Intel\r\nVersion del controlador: 01/01/2026 31.0.101.5000\r\n\r\n"
+                                + "Nombre publicado:     oem12.inf\r\nNombre original:      nv_dispi.inf\r\nNombre del proveedor: NVIDIA\r\nVersion del controlador: 09/01/2026 32.0.15.9600\r\n";
+                var pk = NvidiaLeftovers.Parse(pn);
+                var old = NvidiaLeftovers.Old(pk);
+                C(pk.Count == 3 && old.Count == 2 && old.All(p => p.Inf != "oem19.inf") && !old.Any(p => p.Inf == "oem3.inf"),
+                  "restos NVIDIA: se quitan las 2 versiones antiguas, se deja la nueva y no se toca Intel (" + string.Join(" ", old.Select(p => p.Inf)) + ")");
+            }
+
+            // Sensores de respaldo (los que usa el HUD en ARM o si la libreria falla)
+            using (var hs = new HudSensors())
+            {
+                var (cpu, ram, tot) = hs.TestFallback();
+                C(cpu is >= 0 and <= 100 && ram > 0 && tot > ram && tot > 1024, $"HUD sin libreria: CPU {cpu:0.0} %, RAM {ram:0} de {tot:0} MB");
+                C(!SystemInfo.IsArm64 && SystemInfo.CpuName() != "CPU", "arquitectura x64 detectada y nombre de CPU: " + SystemInfo.CpuName());
+            }
+
+            // CS2 pantalla completa: marca sobre un exe inventado, respetando otras marcas que ya tuviera
+            const string fakeExe = @"C:\RNX_selftest\cs2.exe";
+            const string layers = @"Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers";
+            try
+            {
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(layers)) k.SetValue(fakeExe, "~ RUNASADMIN");
+                GameCheck.SetFsoDisabled(fakeExe, true);
+                string? Val() { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(layers); return k?.GetValue(fakeExe) as string; }
+                C(Val() == "~ RUNASADMIN DISABLEDXMAXIMIZEDWINDOWEDMODE" && GameCheck.FsoDisabled(fakeExe), "pantalla completa: se marca sin quitar otras marcas (" + Val() + ")");
+                GameCheck.SetFsoDisabled(fakeExe, true);
+                C(Val() == "~ RUNASADMIN DISABLEDXMAXIMIZEDWINDOWEDMODE", "pantalla completa: marcar dos veces no la duplica");
+                GameCheck.SetFsoDisabled(fakeExe, false);
+                C(Val() == "~ RUNASADMIN" && !GameCheck.FsoDisabled(fakeExe), "pantalla completa: se quita y quedan las demas");
+                using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(layers)) k.SetValue(fakeExe, "~ DISABLEDXMAXIMIZEDWINDOWEDMODE");
+                GameCheck.SetFsoDisabled(fakeExe, false);
+                C(Val() is null, "pantalla completa: si no queda ninguna marca se borra el valor");
+            }
+            finally { using var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(layers, true); k?.DeleteValue(fakeExe, false); }
+
             // Resoluciones personalizadas sobre una clave de prueba en HKCU (no se toca la del driver)
             const string tk = @"Software\RNX_selftest_res";
             try

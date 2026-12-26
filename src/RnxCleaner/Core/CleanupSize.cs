@@ -43,6 +43,7 @@ public static class CleanupSize
                          + F(Path.Combine(win, "Panther"), "*.log", true) + One(Path.Combine(win, "WindowsUpdate.log")),
             "gpu" => D(Path.Combine(local, @"NVIDIA\DXCache")) + D(Path.Combine(local, @"NVIDIA\GLCache")) + D(Path.Combine(Sys.RoamingAppData, @"NVIDIA\ComputeCache"))
                      + D(Path.Combine(local, @"NVIDIA Corporation\NV_Cache")) + D(Path.Combine(local, @"AMD\DxCache")) + D(Path.Combine(local, @"AMD\GLCache")) + D(Path.Combine(local, @"Intel\ShaderCache")),
+            "nvold" => NvidiaLeftovers.Measure(ct),
             "discord" => new[] { "Cache", "Code Cache", "GPUCache" }.Sum(d => D(Path.Combine(Sys.RoamingAppData, "discord", d))),
             Shader => Cs2Modules.ResolveShaderPath(s) is { } p ? D(p) : 0,
             _ => 0,
