@@ -25,6 +25,17 @@ The app asks for a username, which is stored on a server hosted by Supabase:
 - The username and the key are kept in the Windows registry of your PC (`HKLM\SOFTWARE\RNX Cache Cleaner`).
 - To have your username deleted, contact the developer (see below).
 
+## Activation and administration (from 5.8.0)
+
+The activation code is checked on the server, so an administrator can deactivate a computer:
+
+- **What is stored with your username:** whether the computer is active or deactivated (and by whom: an administrator, or automatically), the activation date, the RNX version, a short description of the PC (Windows version and graphics card, for example "Windows 11 · RTX 3060") and the SHA-256 hash of a fingerprint of the computer. The fingerprint itself is a hash of the Windows installation ID; neither the ID nor the fingerprint is stored on the server, only the hash of the fingerprint, so a deactivated computer cannot simply register again.
+- **Check:** when it starts and every 30 minutes while it is open, RNX asks the server whether the computer is still active. If it cannot connect for **30 days** (the administrator can choose 3, 7, 14 or 30), it is deactivated automatically and asks for the code again. Computers that go 30 days without connecting are also marked as deactivated on the server, and can come back with the code.
+- **Administrators** see the list of users with the data above and their last connection. Everything an administrator does is recorded in a history only administrators can see.
+- **Support logs:** your RNX log is only sent if you press **Send log to the admin** in Settings. It goes to the administrators with your optional message and is deleted after 30 days. Maximum 5 a day.
+- **Notices** from the administrator are shown only inside the app, never as Windows notifications.
+- Invitation codes are single-use; the server records which username used each one.
+
 ## P2P rooms (optional)
 
 If you create or join a room in the **P2P** tab:
@@ -40,7 +51,7 @@ If you create or join a room in the **P2P** tab:
 
 - Apart from the online service described above, the app runs **locally**. It does not collect analytics or usage statistics.
 - Its settings, log and local backups stay in `%LOCALAPPDATA%\RNX Cache Cleaner` on your PC.
-- Network requests it makes: GitHub (to check for and download updates), Supabase (username and keep-alive), Valve's public Steam API (the list of CS2 server locations) and, only if you enable the backup, Google (sign-in and Drive).
+- Network requests it makes: GitHub (to check for and download updates), Supabase (username, activation check, notices, support logs you choose to send, and keep-alive), Valve's public Steam API (the list of CS2 server locations) and, only if you enable the backup, Google (sign-in and Drive).
 
 ## Google API Services User Data Policy
 
@@ -54,4 +65,4 @@ Questions: open an issue at <https://github.com/Ren0X1/CS2-Cache-Cleaner/issues>
 
 ### Resumen en español
 
-La copia de seguridad en Google Drive es opcional y está desactivada por defecto. Solo usa el permiso `drive.file`: la app únicamente ve los archivos que crea ella misma, sube los ZIP de tu configuración de Steam a **tu propio** Drive y nada pasa por servidores del desarrollador. El token de sesión se queda en tu PC. Puedes desconectarla desde la app o en <https://myaccount.google.com/permissions>. La app no recoge estadísticas de uso. El nombre de usuario se guarda en un servidor de Supabase junto con el hash de una clave aleatoria de tu PC y las fechas de registro y último uso; la IP se guarda alrededor de un día como máximo al registrar el nombre, solo para evitar abusos. Mientras la app está abierta hace una consulta mínima cada 3 horas, sin tu nombre ni tu clave. En las salas P2P el servidor guarda la sala (24 horas) y la IP y el puerto de cada miembro mientras está dentro; la contraseña no sale de tu PC, el tráfico va cifrado entre los PCs y los demás miembros pueden conocer tu IP pública. Para borrar tu usuario, contacta con el desarrollador.
+La copia de seguridad en Google Drive es opcional y está desactivada por defecto. Solo usa el permiso `drive.file`: la app únicamente ve los archivos que crea ella misma, sube los ZIP de tu configuración de Steam a **tu propio** Drive y nada pasa por servidores del desarrollador. El token de sesión se queda en tu PC. Puedes desconectarla desde la app o en <https://myaccount.google.com/permissions>. La app no recoge estadísticas de uso. El nombre de usuario se guarda en un servidor de Supabase junto con el hash de una clave aleatoria de tu PC y las fechas de registro y último uso; la IP se guarda alrededor de un día como máximo al registrar el nombre, solo para evitar abusos. Mientras la app está abierta hace una consulta mínima cada 3 horas, sin tu nombre ni tu clave. En las salas P2P el servidor guarda la sala (24 horas) y la IP y el puerto de cada miembro mientras está dentro; la contraseña no sale de tu PC, el tráfico va cifrado entre los PCs y los demás miembros pueden conocer tu IP pública. Desde la 5.8.0 el código de activación se comprueba en el servidor: se guarda si el equipo está activo o dado de baja, la fecha de activación, la versión de RNX, una descripción corta del PC (Windows y gráfica) y el hash de una huella del equipo (nunca el identificador de Windows). RNX lo comprueba al abrirse y cada 30 minutos; tras 30 días sin conexión el equipo se da de baja solo y pide el código otra vez. Los admins ven la lista de usuarios y todo lo que hacen queda en un historial. Tu log solo se envía si pulsas «Enviar log al admin» y se borra a los 30 días. Los avisos del admin solo salen dentro de la app. Para borrar tu usuario, contacta con el desarrollador.

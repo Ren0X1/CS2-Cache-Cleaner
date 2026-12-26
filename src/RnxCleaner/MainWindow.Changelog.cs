@@ -35,7 +35,7 @@ public partial class MainWindow
         ChangelogHost.Children.Add(new TextBlock { Text = T("ch.loading"), Style = (Style)FindResource("Sub") });
         try
         {
-            var (entries, online) = await Changelog.LoadAsync(_settings.UpdateBeta, CancellationToken.None);
+            var (entries, online) = await Changelog.LoadAsync(Online.Beta(_settings), CancellationToken.None);
             _chEntries = entries;
             _chShown = 0;
             ChangelogHost.Children.Clear();

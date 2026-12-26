@@ -50,6 +50,8 @@ public partial class MainWindow : Window
         Loc.Set(_settings.Language);
         if (Motion.Levels.Contains(_settings.UiMotion)) Motion.Level = _settings.UiMotion;
         InitializeComponent();
+        Online.Changed += () => Dispatcher.BeginInvoke(ApplyOnline);
+        Loaded += (_, _) => ApplyOnline();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
         if (!SnapMode) FitToScreen();
 
@@ -231,6 +233,7 @@ public partial class MainWindow : Window
     private FrameworkElement PageFor(object nav) => nav switch
     {
         RadioButton r when r == NavCustom => PageCustom,
+        RadioButton r when r.Parent == TabsAdmin => PageAdmin,
         RadioButton r when r == NavCs2 => PageCs2,
         RadioButton r when r == NavBackup => PageBackup,
         RadioButton r when r == NavServers => PageServers,
@@ -308,6 +311,7 @@ public partial class MainWindow : Window
         if (sender == NavWinApps) LoadWindows("apps");
         if (sender == NavWinStartup) LoadWindows("startup");
         if (sender == NavWinTasks) LoadWindows("tasks");
+        if (sender is RadioButton { Parent: StackPanel sp, Tag: string admTab } && sp == TabsAdmin) _ = LoadAdminAsync(admTab);
     }
 
     /// <summary>
@@ -330,7 +334,7 @@ public partial class MainWindow : Window
     {
         if (PageHome is null) return;
         bool was = page.Visibility == Visibility.Visible;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageRun })
+        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
@@ -1318,6 +1322,7 @@ public partial class MainWindow : Window
 
     private void RenderSettings()
     {
+        RenderAdminSettings();
         SetUser.Text = UserAccount.Name is not { } user ? "-" : UserAccount.Pending ? T("usr.pending", user) : user;
         bool customReg = !string.IsNullOrWhiteSpace(_settings.RegPath);
         RegState.Text = customReg ? T("set.custom", Path.GetFileName(_settings.RegPath)) : T("set.reg.default");
@@ -1739,9 +1744,9 @@ public partial class MainWindow : Window
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-            bool beta = _settings.UpdateBeta;
+            bool beta = Online.Beta(_settings);
             var found = await Updater.CheckAsync(beta, cts.Token);
-            if (beta != _settings.UpdateBeta) return;   // se cambio de canal mientras se miraba
+            if (beta != Online.Beta(_settings)) return;   // se cambio de canal mientras se miraba
             _update = found;
             if (_update is null)
             {
@@ -1776,7 +1781,7 @@ public partial class MainWindow : Window
         switch (page)
         {
             case "home": for (int w = 0; w < 40 && _homeRows.Any(r => r.Bytes < 0); w++) await Task.Delay(500); _history = Demo(); DrawHomeChart(); await Task.Delay(600); break;
-            case "icons": await Task.Delay(800); foreach (var sec in Sections) { var ic = (StrokeIcon)sec.Rail.Template.FindName("icon", sec.Rail); ic.Built = new[] { 0.2, 0.4, 0.6, 0.8, 0.5, 0.7, 0.6 }[Array.IndexOf(Sections, sec)]; } break;
+            case "icons": await Task.Delay(800); foreach (var sec in Sections) { var ic = (StrokeIcon)sec.Rail.Template.FindName("icon", sec.Rail); ic.Built = new[] { 0.2, 0.4, 0.6, 0.8, 0.5, 0.7, 0.6, 0.5 }[Array.IndexOf(Sections, sec)]; } break;
             case "demo": await DemoExportAsync(Path.GetDirectoryName(Path.GetFullPath(file))!); break;
             case "navtest": File.WriteAllLines(file + ".txt", await NavTestAsync()); break;
             case "search": ToggleSearch(); SearchText.Text = "dr"; await Task.Delay(500); break;
@@ -1831,6 +1836,13 @@ public partial class MainWindow : Window
                 _settings.BenchRuns = [new() { Date = DateTime.Now.AddDays(-2), Note = "drivers 26.1", Avg = 512.4, Low1 = 231.0, Low01 = 158.2, Seconds = 60, Frames = 30744 },
                     new() { Date = DateTime.Now, Note = "RNX Performance", Avg = 538.9, Low1 = 262.7, Low01 = 171.5, Seconds = 60, Frames = 32334 }];
                 ShowBenchResult(_settings.BenchRuns[^1]); RenderBenchList(); await Task.Delay(600); break;
+            case var adm when adm.StartsWith("admin-"):
+                // Datos inventados en memoria: no llama al servidor
+                Online.SetForTest(new Online.State(true, null, true, true, false, false, 30, "", new Online.Notice(1, "Esta noche hay mantenimiento del P2P de 23:00 a 00:00.", false)));
+                _adm = AdminDemo();
+                ApplyOnline();
+                (adm[6..] switch { "invites" => NavAdmInvites, "notice" => NavAdmNotice, "p2p" => NavAdmP2P, "logs" => NavAdmLogs, "audit" => NavAdmAudit, "config" => NavAdmConfig, _ => NavAdmUsers }).IsChecked = true;
+                await Task.Delay(900); break;
             case "gamecheck":
                 // Ejemplo en memoria (no se guarda): la aceleracion del raton elegida por el usuario
                 if (Environment.GetEnvironmentVariable("RNX_SNAP_KEEP") == "1") _settings.GcAccepted = ["mouse=on"];

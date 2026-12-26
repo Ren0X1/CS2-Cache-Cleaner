@@ -327,7 +327,19 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.7.10 (current)
+### v5.8.0 (current)
+- **Administration.** The activation code is now checked on the server. Entering the admin code (a separate Google Authenticator entry) gives that computer an **Admin** section with seven tabs:
+  - **Users:** every activated computer with its version, PC and last connection. Deactivate a user and their RNX returns to the code screen (the general code no longer works for them); reactivate them whenever you want. From the ⋯ menu: make admin, beta channel, ban from P2P and view their logs.
+  - **Invitations:** single-use codes valid for 1, 7 or 30 days, so you can give one person access without sharing the general code.
+  - **Notices:** a message for everyone as a bar at the top of the window (never a Windows notification), informative or important, for 24 hours, 7 days or until removed.
+  - **P2P:** open rooms, close a room, and users banned from P2P.
+  - **Logs:** the logs users send with **Send log to the admin** (Settings → Support and administration).
+  - **History:** everything admins have done.
+  - **Settings:** minimum version (older versions must update), change the general code if it has leaked (shows a new QR), and days allowed without connection.
+- **Computers that go 30 days without connecting are deactivated automatically** and can come back with the code. RNX checks when it starts and every 30 minutes.
+- Computers activated before 5.8.0 keep working: they register on their own the first time they open 5.8.0.
+
+### v5.7.10
 - **CS2 fullscreen optimizations kept disabled.** With two or more monitors, CS2 in fullscreen can glitch (black screen, minimizing or flickering when clicking the other monitor). RNX disables Windows' fullscreen optimizations for `cs2.exe` on every library where it finds CS2 and checks it every 2 minutes, because game updates can undo it. On by default; it has its own switch in Games → Gaming and is saved in the settings backup.
 - **New cleanup zone: old NVIDIA installers.** `C:\NVIDIA`, the NVIDIA app / GeForce Experience downloads and the old driver versions Windows keeps in its driver store (1-3 GB each). The current driver is always kept.
 - **Windows on ARM64 (Snapdragon).** RNX runs through Windows' x64 emulation with everything working, Steam achievements and cards included. CPU and RAM usage in the HUD and clock come from Windows when the sensor library can't read them, and NVIDIA-only features stay hidden.

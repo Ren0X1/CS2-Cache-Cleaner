@@ -66,6 +66,9 @@ public static class Activation
     public enum Result { Ok, Wrong, Locked, Unavailable }
 
     /// <summary>Segundos que quedan de bloqueo tras varios intentos fallidos.</summary>
+    /// <summary>Un intento fallido mas (5 seguidos bloquean 60 s).</summary>
+    internal static void CountFail() { if (++_fails >= 5) { _fails = 0; _lockedUntil = DateTime.UtcNow.AddSeconds(60); } }
+
     public static int LockSeconds => Math.Max(0, (int)Math.Ceiling((_lockedUntil - DateTime.UtcNow).TotalSeconds));
 
     /// <summary>Comprueba el codigo y, si es valido, deja este PC activado.</summary>
@@ -121,6 +124,33 @@ public static class Activation
             if (bits >= 8) { bytes.Add((byte)(buffer >> (bits - 8))); bits -= 8; }
         }
         return [.. bytes];
+    }
+
+    /// <summary>Activado por el servidor (5.8.0+): guarda la firma de este PC, igual que antes al acertar el codigo.</summary>
+    internal static void MarkActivated()
+    {
+        if (Secret() is not { } sec) return;
+        using var k = Registry.LocalMachine.CreateSubKey(Key, true);
+        k.SetValue(Value, Token(sec), RegistryValueKind.String);
+    }
+
+    /// <summary>Identificador de este PC para el servidor: un hash del MachineGuid, nunca el MachineGuid.</summary>
+    internal static string MachineHash() =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("RNX-machine-v1|" + MachineId().ToLowerInvariant()))).ToLowerInvariant();
+
+    /// <summary>
+    /// Prueba de que este PC paso la activacion antigua (sin servidor): HMAC-SHA256 de su clave de usuario con el
+    /// secreto. Solo se manda si la firma de este PC es valida; asi los PCs ya activados se registran solos.
+    /// </summary>
+    internal static string? MigrationProof(string userToken) =>
+        IsActivated() && Secret() is { } sec ? Convert.ToHexString(HMACSHA256.HashData(sec, Encoding.UTF8.GetBytes(userToken))).ToLowerInvariant() : null;
+
+    /// <summary>Firma de un valor ligada a este PC (la fecha de la ultima comprobacion con el servidor).</summary>
+    internal static string? Sign(string data)
+    {
+        if (Secret() is not { } sec) return null;
+        var key = SHA256.HashData([.. sec, .. "RNX-online-v1"u8.ToArray()]);
+        return Convert.ToBase64String(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(MachineId().ToLowerInvariant() + "|" + data)));
     }
 
     /// <summary>Solo para las pruebas internas: quita la activacion de este PC.</summary>

@@ -18,3 +18,4 @@ backups/
 # Local: scripts y capturas de Claude, propuestas de diseño
 .claude/
 design/
+src/RnxCleaner/Assets/admin.secret

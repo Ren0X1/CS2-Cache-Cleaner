@@ -146,6 +146,8 @@ public sealed class Settings
 
     /// <summary>Canal de actualizaciones: false = normal (solo versiones finales), true = beta (tambien las de prueba).</summary>
     public bool UpdateBeta { get; set; }
+    /// <summary>Aviso del admin que el usuario ha cerrado (sale otra vez si el admin publica otro).</summary>
+    public long NoticeHidden { get; set; }
 
     /// <summary>false hasta que el usuario pasa la pantalla de primer arranque.</summary>
     public bool FirstRunDone { get; set; }

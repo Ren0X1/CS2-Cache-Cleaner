@@ -65,6 +65,7 @@ public partial class App
         ApplyHud();
         if (!SnapMode) { RepairNativeClock(); ApplyClock(); CheckDisksDaily(); ApplyWallAuto(); ApplySpiceAuto(); ApplyWuDrivers(); KeepCustomRes(); ApplyCs2Fso(); }
         if (SystemInfo.IsArm64) Logger.Info(T("lg.arm64"));
+        StartOnline();
         if (!SnapMode)
         {
             _ = Task.Run(NvidiaDriver.CleanWork);
@@ -242,6 +243,38 @@ public partial class App
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool AllowSetForegroundWindow(int processId);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr hwnd);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr hwnd, int cmd);
+
+    private static DispatcherTimer? _onlineTimer;
+    private static bool _gateOpen;
+
+    /// <summary>Estado en el servidor al arrancar y cada 30 minutos (temporizador de la app, nada programado en Windows).</summary>
+    private static void StartOnline()
+    {
+        if (SnapMode || _onlineTimer is not null) return;
+        _onlineTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
+        _onlineTimer.Tick += async (_, _) => await CheckOnlineAsync();
+        _onlineTimer.Start();
+        _ = CheckOnlineAsync();
+    }
+
+    /// <summary>
+    /// Si un admin ha dado de baja este PC (o se dio de baja solo por los dias sin conectar), se quita la activacion y
+    /// vuelve la pantalla del codigo; cerrarla cierra RNX. Si el servidor no conoce el PC, no se hace nada: cuenta el margen.
+    /// </summary>
+    public static async Task CheckOnlineAsync()
+    {
+        var s = await Online.RefreshAsync();
+        if (s is null || s.Active || s.Reason is not ("admin" or "idle") || _gateOpen) return;
+        Online.Deactivate();
+        _gateOpen = true;
+        try
+        {
+            Current.MainWindow?.Hide();
+            if (new ActivationWindow(s.Reason) { Topmost = true }.ShowDialog() != true) { ExitApp(); return; }
+            ShowMain();
+        }
+        finally { _gateOpen = false; }
+    }
 
     private static bool _askingUser;
 

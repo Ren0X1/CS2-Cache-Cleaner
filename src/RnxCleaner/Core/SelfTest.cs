@@ -1119,6 +1119,32 @@ oiaja" };
                   "restos NVIDIA: se quitan las 2 versiones antiguas, se deja la nueva y no se toca Intel (" + string.Join(" ", old.Select(p => p.Inf)) + ")");
             }
 
+            // Administracion 5.8.0: lo que contesta el servidor, la prueba para migrar y la version minima (sin red)
+            {
+                var j = System.Text.Json.JsonDocument.Parse("""{"ok":true,"active":true,"admin":true,"can_admin":true,"beta":true,"no_p2p":false,"offline_days":14,"min_version":"5.7.0","notice":{"id":7,"text":"hola","level":"important"}}""").RootElement;
+                var st = Online.Parse(j);
+                C(st.Active && st.Admin && st.CanAdmin && st.Beta && !st.NoP2P && st.OfflineDays == 14 && st.MinVersion == "5.7.0" && st.Notice is { Id: 7, Text: "hola", Important: true },
+                  "admin: la respuesta del servidor se lee entera (activo, admin, beta, dias, version minima y aviso)");
+                var off = Online.Parse(System.Text.Json.JsonDocument.Parse("""{"ok":true,"active":false,"reason":"admin","notice":null}""").RootElement);
+                C(!off.Active && off.Reason == "admin" && off.Notice is null && off.OfflineDays == 30, "admin: dado de baja se lee como baja, sin aviso y con 30 dias por defecto");
+                C(!Online.BelowMinimum(st) && Online.BelowMinimum(st with { MinVersion = "99.0.0" }) && !Online.BelowMinimum(st with { MinVersion = "" }),
+                  "admin: version minima (5.7.0 no obliga, 99.0.0 obliga, vacia no obliga)");
+                var prev = Online.Last;
+                Online.SetForTest(st);
+                C(Online.Beta(new Settings()), "admin: el canal beta que pone el admin cuenta aunque el usuario no lo haya elegido");
+                Online.SetForTest(prev);
+                var mh = Activation.MachineHash();
+                C(mh.Length == 64 && mh.All(Uri.IsHexDigit) && mh == mh.ToLowerInvariant(), "admin: huella del equipo en hexadecimal (no se envia el MachineGuid)");
+                if (Activation.IsActivated())
+                {
+                    var p = Activation.MigrationProof("token-de-prueba");
+                    C(p is { Length: 64 } && p.All(Uri.IsHexDigit) && p != Activation.MigrationProof("otro-token"), "admin: prueba de migracion distinta por usuario y en hexadecimal");
+                    var sig = Activation.Sign("123");
+                    C(sig is { Length: > 20 } && sig == Activation.Sign("123") && sig != Activation.Sign("124"), "admin: firma local de la ultima comprobacion");
+                }
+                C(MainWindow.AuditText("active:off", "mario") == Loc.T("adm.a.active.off", "mario") && MainWindow.AuditText("raro", "x") == "raro x", "admin: historial legible y acciones desconocidas tal cual");
+            }
+
             // Sensores de respaldo (los que usa el HUD en ARM o si la libreria falla)
             using (var hs = new HudSensors())
             {

@@ -39,6 +39,7 @@
                             <RadioButton x:Name="RailTools" Content="{c:L nav.s.tools}" Tag="M12.5 3a4.5 4.5 0 0 0-4.2 6.2L3 14.5 5.5 17l5.3-5.3A4.5 4.5 0 0 0 16.9 6L14 8.8 11.2 6 14 3.1A4.5 4.5 0 0 0 12.5 3z" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
                             <RadioButton x:Name="RailStyle" Content="{c:L nav.s.style}" Tag="M11.5 11.5 17 3.5 9 9|M8.5 9.5a3 3 0 0 1 2 3.5c-.6 2.8-4 3.5-7 3 1.5-1 1.4-2 1.7-3.5a3 3 0 0 1 3.3-3z" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
                             <RadioButton x:Name="RailSettings" Content="{c:L nav.settings}" Tag="M10 6.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4z|M10 2.8v2.4M10 14.8v2.4M2.8 10h2.4M14.800 10h2.4M4.9 4.9l1.7 1.7M13.4 13.4l1.7 1.7M4.9 15.1l1.7-1.7M13.4 6.6l1.7-1.7" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
+                            <RadioButton x:Name="RailAdmin" Content="{c:L nav.admin}" Visibility="Collapsed" Tag="M10 2.5 16 5v4.6c0 3.9-2.6 6.8-6 7.9-3.4-1.1-6-4-6-7.9V5z|M7.4 10.1l1.8 1.8 3.5-3.6" Style="{StaticResource RailButton}" GroupName="rail" Checked="Rail_Checked" Click="Rail_Click"/>
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
@@ -66,7 +67,7 @@
 
             <!-- ================= PAGINAS ================= -->
             <Grid Grid.Column="1">
-                <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="58"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0" WindowChrome.IsHitTestVisibleInChrome="True">
                         <Button x:Name="SearchBtn" Style="{StaticResource GhostButton}" Height="34" Padding="12,0" FontSize="13" FontWeight="Normal" Margin="0,0,10,0" Click="Search_Click">
@@ -115,11 +116,28 @@
                                 <ToggleButton x:Name="NavActivityGroup" Content="{c:L nav.g.activity}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <RadioButton x:Name="NavChangelog" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.changelog}"/>
                             </StackPanel>
+                            <StackPanel x:Name="TabsAdmin" Orientation="Horizontal" Visibility="Collapsed">
+                                <RadioButton x:Name="NavAdmUsers" Tag="users" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.users}"/>
+                                <RadioButton x:Name="NavAdmInvites" Tag="invites" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.invites}"/>
+                                <RadioButton x:Name="NavAdmNotice" Tag="notice" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.notice}"/>
+                                <RadioButton x:Name="NavAdmP2P" Tag="p2p" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="P2P"/>
+                                <RadioButton x:Name="NavAdmLogs" Tag="logs" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.logs}"/>
+                                <RadioButton x:Name="NavAdmAudit" Tag="audit" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.audit}"/>
+                                <RadioButton x:Name="NavAdmConfig" Tag="config" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L adm.config}"/>
+                            </StackPanel>
                         </Grid>
                         <Rectangle x:Name="TabInd" Height="3" Width="10" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,11" Fill="{DynamicResource Accent}" IsHitTestVisible="False"><Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform></Rectangle>
                     </Grid>
                 </DockPanel>
-                <Grid Grid.Row="1">
+                <!-- Aviso del admin para todos (dentro de la app, nunca como notificacion de Windows) -->
+                <Border x:Name="NoticeBar" Grid.Row="1" Margin="24,0,26,6" Padding="14,9" CornerRadius="6" Visibility="Collapsed" Background="{DynamicResource Tint}" BorderThickness="1" BorderBrush="{DynamicResource Edge}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0" Click="NoticeClose_Click" ToolTip="{c:L notice.hide}"/>
+                        <TextBlock x:Name="NoticeIcon" DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="15" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" FontSize="13.5" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Grid Grid.Row="2">
                     <!-- ======== LIMPIEZA ======== -->
                     <Grid x:Name="PageHome" Margin="24,14,26,22">
                         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
@@ -1018,6 +1036,19 @@
                         </StackPanel>
                     </ScrollViewer>
 
+                    <!-- ======== ADMIN (solo con la sesion de admin; cada accion la comprueba el servidor) ======== -->
+                    <ScrollViewer x:Name="PageAdmin" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <DockPanel>
+                                <StackPanel x:Name="AdmActions" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top"/>
+                                <TextBlock x:Name="AdmTitle" Style="{StaticResource H1}"/>
+                            </DockPanel>
+                            <TextBlock x:Name="AdmSub" Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="AdmState" Style="{StaticResource Sub}" FontSize="13" Margin="0,10,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <StackPanel x:Name="AdmBody" Margin="0,16,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+
                     <!-- ======== JUEGOS → PC PARA JUGAR ======== -->
                     <ScrollViewer x:Name="PageGameCheck" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
@@ -1145,6 +1176,21 @@
                             <TextBlock Text="{c:L usr.title}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
                             <Border Style="{StaticResource Card}">
                                 <DockPanel><Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="UserChange_Click" Content="{c:L usr.change}"/><TextBlock x:Name="SetUser" Style="{StaticResource H2}" VerticalAlignment="Center"/></DockPanel>
+                            </Border>
+
+                            <TextBlock Text="{c:L adm.set.title}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="SendLogBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="SendLog_Click" Content="{c:L adm.sendlog.btn}" VerticalAlignment="Center"/>
+                                        <StackPanel Margin="0,0,16,0"><TextBlock Text="{c:L adm.sendlog.title}" Style="{StaticResource H2}"/><TextBlock Text="{c:L adm.sendlog.sub}" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                                    </DockPanel>
+                                    <Border BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Margin="0,14,0,14"/>
+                                    <DockPanel>
+                                        <Button x:Name="SetAdminBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Click="SetAdmin_Click" Content="{c:L adm.set.login}" VerticalAlignment="Center"/>
+                                        <StackPanel Margin="0,0,16,0"><TextBlock Text="{c:L nav.admin}" Style="{StaticResource H2}"/><TextBlock x:Name="SetAdminState" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                                    </DockPanel>
+                                </StackPanel>
                             </Border>
 
                             <TextBlock Text="{c:L set.upd}" Style="{StaticResource Overline}" Margin="0,22,0,8"/>
@@ -1705,6 +1751,7 @@
                                 <TextBlock x:Name="DialogList" FontSize="12.5" LineHeight="19" TextWrapping="Wrap" Foreground="{DynamicResource Ink}"/>
                             </ScrollViewer>
                         </Border>
+                        <StackPanel x:Name="DialogExtra" Margin="0,-14,0,22"/>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button x:Name="DialogNo" Style="{StaticResource GhostButton}" Content="-" Margin="0,0,8,0" Click="DialogNo_Click"/>
                             <Button x:Name="DialogYes" Style="{StaticResource PrimaryButton}" Content="-" Click="DialogYes_Click"/>

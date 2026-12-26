@@ -167,7 +167,7 @@ public sealed class UpdateWindow : Window
             UpdateInfo? u = null;
             for (int i = 0; i < 4 && u is null; i++)
             {
-                try { using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15)); u = await Updater.CheckAsync(App.Shared.UpdateBeta, cts.Token); break; }
+                try { using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15)); u = await Updater.CheckAsync(Online.Beta(App.Shared), cts.Token); break; }
                 catch { await Task.Delay(TimeSpan.FromSeconds(30)); }   // aun sin red
             }
             if (u is null) return;

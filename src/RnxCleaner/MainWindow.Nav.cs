@@ -44,7 +44,7 @@ public partial class MainWindow
             _sections =
             [
                 new(RailHome, TabsHome), new(RailGames, TabsGames), new(RailDisplay, TabsDisplay), new(RailWin, TabsWin),
-                new(RailTools, TabsTools), new(RailStyle, TabsStyle), new(RailSettings, TabsSettings),
+                new(RailTools, TabsTools), new(RailStyle, TabsStyle), new(RailSettings, TabsSettings), new(RailAdmin, TabsAdmin),
             ];
             foreach (var s in _sections)
                 foreach (UIElement c in s.Tabs.Children)

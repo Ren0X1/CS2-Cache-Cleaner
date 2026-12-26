@@ -331,6 +331,7 @@ public partial class App : Application
                 : sna + 2 < e.Args.Length && e.Args[sna + 2] == "huds" ? new HudBoard()
 #endif
                 : sna + 2 < e.Args.Length && e.Args[sna + 2] == "user" ? new UserWindow()
+                : sna + 2 < e.Args.Length && e.Args[sna + 2] is "admin" or "idle" ? new ActivationWindow(e.Args[sna + 2])
                 : new ActivationWindow();
             aw.ShowActivated = false; aw.WindowStartupLocation = WindowStartupLocation.Manual; aw.Left = -20000; aw.Top = -20000;
             aw.Show();
@@ -1317,6 +1318,22 @@ public partial class App : Application
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (new ActivationWindow().ShowDialog() != true) { Shutdown(); return; }
             ShutdownMode = ShutdownMode.OnMainWindowClose;
+        }
+        // Demasiado tiempo sin poder comprobar con el servidor (o dado de baja): se intenta una vez antes de abrir
+        else if (!SnapMode && Online.Expired())
+        {
+            Online.State? onl = null;
+            try { var t = Task.Run(Online.RefreshAsync); if (t.Wait(TimeSpan.FromSeconds(8))) onl = t.Result; } catch { }
+            if (onl is not { Active: true })
+            {
+                if (auto is not null || trayStart) { Logger.Info("ACTIVATION: could not be checked with the server, start blocked"); Shutdown(); return; }
+                Online.Deactivate();
+                Loc.Set(Shared.Language);
+                ThemeManager.Apply(Shared.Palette, Shared.ThemeMode);
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+                if (new ActivationWindow(onl?.Reason is "admin" or "idle" ? onl.Reason : "stale").ShowDialog() != true) { Shutdown(); return; }
+                ShutdownMode = ShutdownMode.OnMainWindowClose;
+            }
         }
 
         // Nombre de usuario obligatorio, tambien en los PCs que ya estaban activados. Con Windows (/bandeja) y en los
