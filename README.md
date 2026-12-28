@@ -339,7 +339,15 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.7 (current)
+### v5.8.8 (current)
+- **CS2 launch options:**
+  - New **Use the recommended ones** button: `-console +mat_queue_mode 2 -high +fps_max 0 -nojoy -novid`.
+  - Quick buttons up to date: new `-vulkan`, and `+fps_max 0` now changes the value you had (for example `inf`) instead of adding a second one.
+  - Options that are not needed in CS2 (`-refresh` and `-freq`, which ask for a round refresh rate that is not the exact one of your monitor, and CS:GO options like `-tickrate` or `-d3d9ex`) are shown so you can remove them with one click. RNX never removes them by itself.
+- **RNX CS2 configuration updated** with the current settings of Ren0X1. When you apply it, RNX asks **which hand you play with** (right or left) and saves it in all the accounts it applies to. It comes with the left one.
+- **Refresh rate selector:** it always shows the exact rate (240.084 Hz, 143.991 Hz, 480.168 Hz). Before, only some showed decimals.
+
+### v5.8.7
 - **CS2 font:**
   - RNX no longer freezes when CS2 loses the custom font (for example after a CS2 update or a Steam file check). Before, the preview kept the font file of CS2 open and failed thousands of times when it disappeared; putting the font back also failed because the file was in use.
   - If CS2 loses your font, RNX shows a notice with **Put it back**. You can also turn on **Put it back automatically if CS2 loses it**.

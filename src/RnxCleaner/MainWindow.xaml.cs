@@ -1939,6 +1939,7 @@ public partial class MainWindow : Window
             case "winupdemo":
                 _winUpDemo = new WinUpgrade.Info(22631, "23H2", true, "23H2", ["CpuFms"], true, false, 762L * 1024 * 1024 * 1024, false);
                 NavWinUp.IsChecked = true; NavMaintGroup.IsChecked = true; await Task.Delay(900); break;
+            case "videolaunchold": NavVideo.IsChecked = true; await Task.Delay(400); VidLaunchBox.Text = "-console -refresh 240 +mat_queue_mode 2 -high +fps_max inf -nojoy -novid"; PageVideo.ScrollToVerticalOffset(230); await Task.Delay(300); break;
             case "videolaunch": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToVerticalOffset(230); await Task.Delay(300); break;
             case "fontlost": NavFonts.IsChecked = true; await Task.Delay(3000); FontLostBarText.Text = T("font.lost.bar", "Bebas Neue"); FontLostBar.Visibility = Visibility.Visible; FontState.Text = T("font.state.missing", "Bebas Neue"); FontState.SetResourceReference(TextBlock.ForegroundProperty, "Warn"); FontLostText.Visibility = FontReapplyBtn.Visibility = Visibility.Visible; await Task.Delay(400); break;
             case "custombottom": NavCustom.IsChecked = true; await Task.Delay(400); CustomScroll.ScrollToEnd(); break;

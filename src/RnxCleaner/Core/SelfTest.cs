@@ -346,7 +346,8 @@ public static class SelfTest
             Check(string.Join(",", DisplayRates.For(1352, 1080, fake)) == "240083,59951", "Una resolucion estirada usa las de la nativa");
             Check(DisplayRates.Closest(DisplayRates.For(2560, 1440, fake), 240.084) == 240083, "Al cambiar de resolucion se queda con la mas parecida");
             var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
-            Check(DisplayRates.Label(240084, es) == "240 Hz" && DisplayRates.Label(119880, es) == "119,88 Hz" && DisplayRates.Label(59951, es) == "60 Hz", "Textos: 240 Hz, 119,88 Hz");
+            Check(DisplayRates.Label(240084, es) == "240,084 Hz" && DisplayRates.Label(480168, es) == "480,168 Hz" && DisplayRates.Label(143991, es) == "143,991 Hz"
+                  && DisplayRates.Label(119880, es) == "119,88 Hz" && DisplayRates.Label(60000, es) == "60 Hz", "Textos de Hz siempre exactos: 240,084 / 480,168 / 143,991 / 119,88 / 60");
             // Modos de pantalla como CS2
             var dm = Enumerable.Range(0, 3).Select(i => Cs2Video.DisplayMode(i)).Select(d => d["setting.fullscreen"] + d["setting.coop_fullscreen"] + d["setting.nowindowborder"]).ToList();
             Check(string.Join(",", dm) == "100,011,000", "Completa / completa en ventana / ventana: " + string.Join(",", dm));
@@ -378,7 +379,13 @@ public static class SelfTest
             Check(ins is not null && Cs2Launch.ReadText(ins) == "-novid" && ins.Contains("\t\t\t\t\t\t\"LaunchOptions\"\t\t\"-novid\"\n\t\t\t\t\t}"), "Sin opciones, las anade dentro del bloque de CS2");
             Check(Cs2Launch.WithOptions("\"UserLocalConfigStore\"\n{\n}\n", "-x") is null, "Sin bloque de CS2 no inventa nada");
             Check(string.Join("|", Cs2Launch.Split("-novid +fps_max 0  -console")) == "-novid|+fps_max 0|-console", "Separa las opciones con sus valores");
-            Check(Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", true) == "-novid +fps_max 400" && Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", false) == "-novid"
+            const string mine = "-console +mat_queue_mode 2 -high +fps_max inf -nojoy -novid -refresh 240";
+            Check(!Cs2Launch.Has(mine, "+fps_max 0") && Cs2Launch.Toggle(mine, "+fps_max 0", true) == "-console +mat_queue_mode 2 -high +fps_max 0 -nojoy -novid -refresh 240",
+                  "+fps_max inf no cuenta como +fps_max 0 y al pulsarlo se cambia el valor, sin duplicar");
+            Check(string.Join(",", Cs2Launch.ObsoleteIn(mine + " -tickrate 128").Select(x => x.Opt)) == "-refresh 240,-tickrate 128" && Cs2Launch.ObsoleteIn(Cs2Launch.Recommended).Count == 0,
+                  "Marca -refresh y las de CS:GO, nunca las recomendadas");
+            Check(Cs2Launch.Remove(mine, "-refresh 240") == "-console +mat_queue_mode 2 -high +fps_max inf -nojoy -novid", "Quitar una opcion de CS:GO deja el resto igual");
+            Check(Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", true) == "-novid +fps_max 0" && Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", false) == "-novid"
                   && Cs2Launch.Toggle("-novid", "-console", true) == "-novid -console", "Poner y quitar opciones respeta las demas");
 
             // Binds, sensibilidad y mira de una cuenta a otra (carpetas falsas): el nombre de la otra se conserva
@@ -432,6 +439,10 @@ public static class SelfTest
             var keysBefore = File.ReadAllBytes(Path.Combine(fake730, "local", "cfg", "cs2_user_keys_0_slot0.vcfg"));
             int napplied = Cs2Video.ApplyRnxConfig(fakeAcc, fake730);
             Check(napplied == 9, $"Config de RNX aplicada ({napplied} archivos)");
+            string Hand() => File.ReadAllText(Path.Combine(fake730, "local", "cfg", "cs2_user_convars_0_slot0.vcfg")) + File.ReadAllText(Path.Combine(fake730, "remote", "cs2_user_convars.vcfg"));
+            Check(System.Text.RegularExpressions.Regex.Matches(Hand(), "\"cl_prefer_lefthanded\"\\s+\"true\"").Count == 2, "Config de RNX con la izquierda (como viene)");
+            Cs2Video.ApplyRnxConfig(fakeAcc, fake730, leftHanded: false);
+            Check(System.Text.RegularExpressions.Regex.Matches(Hand(), "\"cl_prefer_lefthanded\"\\s+\"false\"").Count == 2, "Config de RNX con la derecha si se elige");
             Check(!Cs2Video.IsLocked(fakeAcc.File), "cs2_video.txt queda SIN solo lectura");
             var conv = File.ReadAllText(Path.Combine(fake730, "local", "cfg", "cs2_user_convars_0_slot0.vcfg"));
             var keys = File.ReadAllText(Path.Combine(fake730, "local", "cfg", "cs2_user_keys_0_slot0.vcfg"));

@@ -379,10 +379,15 @@
                                 <StackPanel>
                                     <DockPanel>
                                         <Button x:Name="VidLaunchSave" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Click="VidLaunchSave_Click" Content="{c:L launch.save}"/>
+                                        <Button x:Name="VidLaunchRec" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Margin="0,0,8,0" Click="VidLaunchRec_Click" Content="{c:L launch.rec}"/>
                                         <StackPanel Margin="0,0,18,0"><TextBlock Style="{StaticResource H2}" Text="{c:L launch.t}"/><TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L launch.x}"/></StackPanel>
                                     </DockPanel>
                                     <TextBox x:Name="VidLaunchBox" Margin="0,14,0,0" Height="36" Padding="10,0" VerticalContentAlignment="Center" FontFamily="{StaticResource Mono}" AutomationProperties.Name="{c:L launch.t}" TextChanged="VidLaunchBox_TextChanged"/>
                                     <WrapPanel x:Name="VidLaunchChips" Margin="0,10,0,0"/>
+                                    <StackPanel x:Name="VidLaunchOldBox" Visibility="Collapsed" Margin="0,8,0,0">
+                                        <TextBlock Style="{StaticResource Sub}" FontSize="12" TextWrapping="Wrap" Text="{c:L launch.old.t}"/>
+                                        <WrapPanel x:Name="VidLaunchOld" Margin="0,8,0,0"/>
+                                    </StackPanel>
                                 </StackPanel>
                             </Border>
                             <Border x:Name="VidRnxCard" Style="{StaticResource Card}" Margin="0,14,0,0">

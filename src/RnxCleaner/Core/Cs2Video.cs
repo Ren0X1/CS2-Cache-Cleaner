@@ -150,7 +150,7 @@ public static partial class Cs2Video
     /// Copia la config de RNX en la cuenta. Antes guarda (una vez) los archivos
     /// que se van a sobrescribir, para poder restaurarlos. cs2_video.txt queda sin solo lectura.
     /// </summary>
-    public static int ApplyRnxConfig(Account a, string? root730 = null)
+    public static int ApplyRnxConfig(Account a, string? root730 = null, bool leftHanded = true)
     {
         var root = root730 ?? Folder730(a);
         var files = RnxFiles();
@@ -166,7 +166,21 @@ public static partial class Cs2Video
             using var o = File.Create(dest);
             s.CopyTo(o);
         }
+        SetLeftHanded(root, leftHanded);
         return files.Count;
+    }
+
+    /// <summary>Mano del arma (cl_prefer_lefthanded) en los convars de la cuenta: true = izquierda.</summary>
+    public static void SetLeftHanded(string root730, bool left)
+    {
+        foreach (var rel in new[] { Path.Combine("local", "cfg", "cs2_user_convars_0_slot0.vcfg"), Path.Combine("remote", "cs2_user_convars.vcfg") })
+        {
+            var p = Path.Combine(root730, rel);
+            if (!File.Exists(p)) continue;
+            var t = File.ReadAllText(p);
+            var n = Regex.Replace(t, "(\"cl_prefer_lefthanded\"\\s+)\"[^\"]*\"", m => m.Groups[1].Value + (left ? "\"true\"" : "\"false\""));
+            if (n != t) File.WriteAllText(p, n);
+        }
     }
 
     /// <summary>Guarda (una vez) los archivos que se van a sobrescribir, para poder volver a ellos con Restaurar.</summary>

@@ -396,8 +396,30 @@ public partial class MainWindow
             chip.Click += (_, _) => VidLaunchBox.Text = Cs2Launch.Toggle(VidLaunchBox.Text, o, !Cs2Launch.Has(VidLaunchBox.Text, o));
             VidLaunchChips.Children.Add(chip);
         }
+        // Opciones de CS:GO que CS2 no usa: se avisan y se quitan con un clic (nunca solas)
+        VidLaunchOld.Children.Clear();
+        var old = Cs2Launch.ObsoleteIn(VidLaunchBox.Text);
+        VidLaunchOldBox.Visibility = old.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach (var (opt, key) in old)
+        {
+            var chip = new Button { Style = (Style)FindResource("GhostButton"), Height = 30, Margin = new Thickness(0, 0, 8, 8),
+                                    Padding = new Thickness(10, 0, 10, 0), ToolTip = T(key) + " " + T("launch.old.click") };
+            chip.SetResourceReference(Control.BorderBrushProperty, "Warn");
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(new TextBlock { Text = "\uE711", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            sp.Children.Add(new TextBlock { Text = opt, FontFamily = (System.Windows.Media.FontFamily)FindResource("Mono"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
+            chip.Content = sp;
+            System.Windows.Automation.AutomationProperties.SetName(chip, opt + ": " + T(key));
+            var o = opt;
+            chip.Click += (_, _) => VidLaunchBox.Text = Cs2Launch.Remove(VidLaunchBox.Text, o);
+            VidLaunchOld.Children.Add(chip);
+        }
         VidLaunchSave.IsEnabled = VidLaunchBox.Text.Trim() != _launchSaved.Trim();
+        VidLaunchRec.IsEnabled = !string.Equals(string.Join(" ", Cs2Launch.Split(VidLaunchBox.Text)), Cs2Launch.Recommended, StringComparison.OrdinalIgnoreCase);
     }
+
+    /// <summary>Pone las recomendadas en el cuadro; se guardan con Guardar (como cualquier cambio).</summary>
+    private void VidLaunchRec_Click(object s, RoutedEventArgs e) => VidLaunchBox.Text = Cs2Launch.Recommended;
 
     private void VidLaunchBox_TextChanged(object s, TextChangedEventArgs e) { if (!_launchLoading) RenderLaunchChips(); }
 
@@ -461,12 +483,14 @@ public partial class MainWindow
     {
         if (_vidAcc is null) return;
         if (!await Confirm(T("vid.rnx.title").ToUpper(Culture), T("vid.rnx.dlg.t", _vidAcc.Name), T("vid.rnx.dlg.x"), T("vid.rnx.btn"), T("dlg.cancel"))) return;
+        // Mano del arma: la config de RNX viene con la izquierda; cerrar el dialogo la deja asi
+        bool left = !await Confirm(T("vid.rnx.title").ToUpper(Culture), T("vid.hand.t"), T("vid.hand.x"), T("vid.hand.right"), T("vid.hand.left"));
         if (!await CloseCs2ForConfigAsync()) return;
         try
         {
-            int n = Cs2Video.ApplyRnxConfig(_vidAcc);
-            Logger.Ok(T("lg.vid.rnx", _vidAcc.Name, n));
-            SyncOthers(a => Logger.Ok(T("lg.vid.rnx", a.Name, Cs2Video.ApplyRnxConfig(a))));
+            int n = Cs2Video.ApplyRnxConfig(_vidAcc, leftHanded: left);
+            Logger.Ok(T("lg.vid.rnx", _vidAcc.Name, n) + " · " + T(left ? "vid.hand.left" : "vid.hand.right"));
+            SyncOthers(a => Logger.Ok(T("lg.vid.rnx", a.Name, Cs2Video.ApplyRnxConfig(a, leftHanded: left))));
             ShowToast(T("vid.rnx.toast"));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }

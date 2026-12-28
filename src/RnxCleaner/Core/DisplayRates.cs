@@ -94,8 +94,8 @@ public static unsafe class DisplayRates
     /// <summary>Texto para la lista: "240 Hz", o con decimales si no es casi redonda (119,88 / 59,94).</summary>
     public static string Label(int milli, IFormatProvider? culture = null)
     {
-        double hz = milli / 1000.0;
-        return Math.Abs(hz - Math.Round(hz)) < 0.1 ? $"{Math.Round(hz):0} Hz" : string.Format(culture, "{0:0.##} Hz", hz);
+        // Siempre el valor exacto (240,084 / 143,991 / 480,168); 60 y 120 redondos de verdad, sin decimales
+        return string.Format(culture, "{0:0.###} Hz", milli / 1000.0);
     }
 
     /// <summary>Lo que hay en el archivo coincide con un modo real (CS2 escribe la milesima, se admite 1 de diferencia).</summary>

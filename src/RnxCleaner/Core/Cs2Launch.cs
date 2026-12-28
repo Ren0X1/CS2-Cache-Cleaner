@@ -129,6 +129,9 @@ public static class Cs2Launch
     }
 
     /// <summary>Opciones habituales que SI hacen algo en CS2 (las de CS:GO como -tickrate o -high ya no).</summary>
+    /// <summary>Las recomendadas por RNX (boton "Poner las recomendadas").</summary>
+    public const string Recommended = "-console +mat_queue_mode 2 -high +fps_max 0 -nojoy -novid";
+
     public static readonly (string Opt, string Key)[] Common =
     [
         ("-console", "launch.o.console"),
@@ -137,7 +140,33 @@ public static class Cs2Launch
         ("+fps_max 0", "launch.o.fpsmax"),
         ("+exec autoexec", "launch.o.autoexec"),
         ("-nojoy", "launch.o.nojoy"),
+        ("-vulkan", "launch.o.vulkan"),
     ];
+
+    /// <summary>
+    /// Opciones de CS:GO (Source 1) que CS2 no usa. Solo se avisan: las quita el usuario con un clic.
+    /// -refresh / -freq si existen, pero piden Hz redondos que no son los exactos del monitor.
+    /// </summary>
+    public static readonly (string Head, string Key)[] Obsolete =
+    [
+        ("-refresh", "launch.old.hz"), ("-freq", "launch.old.hz"),
+        ("-tickrate", "launch.old.x"), ("+cl_updaterate", "launch.old.x"), ("+cl_cmdrate", "launch.old.x"),
+        ("+cl_interp", "launch.old.x"), ("+cl_interp_ratio", "launch.old.x"), ("+rate", "launch.old.x"),
+        ("-panorama", "launch.old.x"), ("-d3d9ex", "launch.old.x"), ("-nod3d9ex", "launch.old.x"), ("-nod3d9ex1", "launch.old.x"),
+        ("-gl", "launch.old.x"), ("-nofbo", "launch.old.x"), ("-nomsaa", "launch.old.x"), ("-noipx", "launch.old.x"), ("-noff", "launch.old.x"),
+        ("-nohltv", "launch.old.x"), ("-nosync", "launch.old.x"), ("-processheap", "launch.old.x"), ("-noaafonts", "launch.old.x"), ("-limitvsconst", "launch.old.x"),
+    ];
+
+    /// <summary>Las opciones del texto que estan en <see cref="Obsolete"/>, tal cual estan escritas.</summary>
+    public static List<(string Opt, string Key)> ObsoleteIn(string options) =>
+        Split(options).Select(p => (p, Obsolete.FirstOrDefault(o => o.Head.Equals(p.Split(' ')[0], StringComparison.OrdinalIgnoreCase)).Key))
+                      .Where(x => x.Key is not null).Select(x => (x.p, x.Key!)).ToList();
+
+    /// <summary>Quita esa opcion exacta (con su valor).</summary>
+    public static string Remove(string options, string opt) =>
+        string.Join(" ", Split(options).Where(p => !Norm(p).Equals(Norm(opt), StringComparison.OrdinalIgnoreCase)));
+
+    private static string Norm(string s) => string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Pone o quita una opcion del texto (respeta el resto tal cual).</summary>
     public static string Toggle(string options, string opt, bool on)
@@ -146,12 +175,14 @@ public static class Cs2Launch
         var head = opt.Split(' ')[0];
         int idx = parts.FindIndex(p => p.Split(' ')[0].Equals(head, StringComparison.OrdinalIgnoreCase));
         if (on && idx < 0) parts.Add(opt);
+        else if (on) parts[idx] = opt;            // +fps_max inf -> +fps_max 0: se cambia el valor, no se duplica
         if (!on && idx >= 0) parts.RemoveAt(idx);
         return string.Join(" ", parts);
     }
 
+    /// <summary>Esta puesta tal cual (con el mismo valor: "+fps_max inf" no cuenta como "+fps_max 0").</summary>
     public static bool Has(string options, string opt) =>
-        Split(options).Any(p => p.Split(' ')[0].Equals(opt.Split(' ')[0], StringComparison.OrdinalIgnoreCase));
+        Split(options).Any(p => Norm(p).Equals(Norm(opt), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>"-novid +fps_max 0 -console" -> ["-novid", "+fps_max 0", "-console"] (cada opcion con sus valores).</summary>
     internal static List<string> Split(string options)
