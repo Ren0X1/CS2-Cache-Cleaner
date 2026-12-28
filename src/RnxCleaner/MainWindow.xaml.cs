@@ -1920,6 +1920,9 @@ public partial class MainWindow : Window
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
             case "downloads": NavDownloads.IsChecked = true; await Task.Delay(9000); break;
+            case "dlstop": NavDownloads.IsChecked = true; await Task.Delay(8000); await StopPrismAsync(); await Task.Delay(2500); break;
+            case "dlstart": NavDownloads.IsChecked = true; await Task.Delay(5000); await StartPrismAsync(); await Task.Delay(4000); break;
+            case "dlstoppeddemo": NavDownloads.IsChecked = true; await Task.Delay(6000); _dlTimer?.Stop(); _dlState = DlState.Stopped; RenderDownloads(); await Task.Delay(800); break;
             case "downloadsdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); await Task.Delay(800); break;
             case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "remote": NavWinRemote.IsChecked = true; await Task.Delay(4000); break;

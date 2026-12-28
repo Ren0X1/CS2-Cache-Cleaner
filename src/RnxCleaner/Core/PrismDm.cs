@@ -146,23 +146,113 @@ public static class PrismDm
         await Task.Delay(800, ct);   // su servidor interno tarda un momento en contestar
     }
 
+    /// <summary>
+    /// Para Prism: primero pausa las descargas (asi guarda donde iba) y luego cierra prism.exe y lo que haya abierto
+    /// (yt-dlp, ffmpeg). Prism esta hecho para seguir donde lo dejo aunque se cierre de golpe.
+    /// </summary>
+    public static async Task StopAsync(CancellationToken ct)
+    {
+        if (!Running) return;
+        try { await CallAsync(["pause", "--all"], ct, start: false); await Task.Delay(1200, ct); } catch { }
+        _stopping = true;
+        try
+        {
+        // Se espera a que acabe cualquier orden que ya estuviera en marcha (la lista se pide cada segundo y medio)
+        for (int i = 0; i < 120 && Volatile.Read(ref _inFlight) > 0; i++) await Task.Delay(100, ct);
+        foreach (var p in Process.GetProcessesByName("prism"))
+        {
+            try { if (string.Equals(p.MainModule?.FileName, Exe, StringComparison.OrdinalIgnoreCase)) p.Kill(entireProcessTree: true); }
+            catch (Exception ex) { Logger.Detail("PRISM: " + ex.Message); }
+            finally { p.Dispose(); }
+        }
+        for (int i = 0; i < 20 && Running; i++) await Task.Delay(250, ct);
+        }
+        finally { _stopping = false; }
+        Logger.Info("PRISM: stopped from RNX");
+    }
+
+    // ================================================================== arrancar con Windows
+
+    private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+    private const string ApprovedKey = @"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
+
+    /// <summary>
+    /// Si Prism arranca con Windows. Se mira igual que el Administrador de tareas: la entrada "Prism" de Run y su
+    /// estado en StartupApproved (02 = activado, 03 = desactivado por el usuario).
+    /// </summary>
+    public static bool StartsWithWindows()
+    {
+        try
+        {
+            using var run = Registry.CurrentUser.OpenSubKey(RunKey);
+            if (run?.GetValue("Prism") is not string) return false;
+            using var ap = Registry.CurrentUser.OpenSubKey(ApprovedKey);
+            return ap?.GetValue("Prism") is not byte[] b || b.Length == 0 || (b[0] & 1) == 0;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Activa o desactiva el arranque con Windows como lo hace el Administrador de tareas. Prism respeta que el usuario
+    /// lo haya desactivado ahi y no lo vuelve a poner por su cuenta.
+    /// </summary>
+    public static void SetStartsWithWindows(bool on)
+    {
+        if (on)
+        {
+            using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
+                if (run.GetValue("Prism") is not string) run.SetValue("Prism", Exe + " --background");
+            using var ap = Registry.CurrentUser.CreateSubKey(ApprovedKey);
+            ap.SetValue("Prism", new byte[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, RegistryValueKind.Binary);
+        }
+        else
+        {
+            var data = new byte[12];
+            data[0] = 3;
+            BitConverter.GetBytes(DateTime.UtcNow.ToFileTimeUtc()).CopyTo(data, 4);
+            using var ap = Registry.CurrentUser.CreateSubKey(ApprovedKey);
+            ap.SetValue("Prism", data, RegistryValueKind.Binary);
+        }
+        Logger.Info("PRISM: start with Windows " + (on ? "on" : "off"));
+    }
+
     /// <summary>Ventana de Prism al frente.</summary>
     public static async Task ShowAsync(CancellationToken ct)
     {
         if (!Running) await Unelevated.RunAsync($"start \"\" \"{Exe}\"", TimeSpan.FromSeconds(20), ct);
-        else await CallAsync(["open"], ct);
+        else await CallAsync(["open"], ct, start: false);
     }
 
     // ================================================================== control (prism-native-host --json)
 
-    public enum Fail { None, NotInstalled, Disabled, Error }
+    public enum Fail { None, NotInstalled, Stopped, Disabled, Error }
     public sealed record Reply(Fail Fail, JsonElement Data, string Message);
 
-    /// <summary>Una orden al ayudante de Prism. Prism se abre antes (sin admin) para que el ayudante no lo abra como administrador.</summary>
-    public static async Task<Reply> CallAsync(string[] args, CancellationToken ct)
+    /// <summary>
+    /// Una orden al ayudante de Prism. Con Prism cerrado no se hace nada (Stopped) salvo que se pida abrirlo: RNX no
+    /// arranca Prism por su cuenta, y si lo abre es sin admin (si no, el ayudante lo abriria como administrador).
+    /// </summary>
+    public static async Task<Reply> CallAsync(string[] args, CancellationToken ct, bool start = false)
     {
         if (!Installed) return new(Fail.NotInstalled, default, "");
-        await StartAsync(ct);
+        // Mientras se para no sale ninguna orden: si una llega con Prism a medio cerrar, el ayudante lo vuelve a abrir
+        if (_stopping) return new(Fail.Stopped, default, "");
+        Interlocked.Increment(ref _inFlight);
+        try { return await CallCoreAsync(args, ct, start); }
+        finally { Interlocked.Decrement(ref _inFlight); }
+    }
+
+    private static volatile bool _stopping;
+    private static int _inFlight;
+
+    private static async Task<Reply> CallCoreAsync(string[] args, CancellationToken ct, bool start)
+    {
+        if (!Running)
+        {
+            if (!start) return new(Fail.Stopped, default, "");
+            await StartAsync(ct);
+            if (!Running) return new(Fail.Error, default, "Prism no arranca");
+        }
         var psi = new ProcessStartInfo(Host) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                                                StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = Dir };
         foreach (var a in args) psi.ArgumentList.Add(a);
@@ -189,8 +279,8 @@ public static class PrismDm
         if (e.Contains("MCP & CLI", StringComparison.Ordinal) || o.Contains("\"disabled\"", StringComparison.Ordinal)) return new(Fail.Disabled, default, "");
         try
         {
-            var start = o.IndexOf('{');
-            if (start >= 0) return new(Fail.None, JsonDocument.Parse(o[start..]).RootElement.Clone(), "");
+            var brace = o.IndexOf('{');
+            if (brace >= 0) return new(Fail.None, JsonDocument.Parse(o[brace..]).RootElement.Clone(), "");
         }
         catch (JsonException) { }
         var msg = (e.Length > 0 ? e : o).Trim();

@@ -18,7 +18,7 @@ namespace RnxCleaner;
 /// </summary>
 public partial class MainWindow
 {
-    private enum DlState { Loading, NotInstalled, Disabled, Ready, Error }
+    private enum DlState { Loading, NotInstalled, Stopped, Disabled, Ready, Error }
 
     private DlState _dlState = DlState.Loading;
     private string _dlError = "";
@@ -71,6 +71,7 @@ public partial class MainWindow
         {
             if (!PrismDm.Installed) { _dlState = DlState.NotInstalled; return; }
             var r = await PrismDm.CallAsync(["list", "--limit", "200"], CancellationToken.None);
+            if (r.Fail == PrismDm.Fail.Stopped) { _dlState = DlState.Stopped; return; }
             if (r.Fail == PrismDm.Fail.Disabled) { _dlState = DlState.Disabled; return; }
             if (r.Fail != PrismDm.Fail.None) { _dlState = DlState.Error; _dlError = r.Message; return; }
             _dlItems = PrismDm.ParseList(r.Data);
@@ -116,7 +117,8 @@ public partial class MainWindow
         grid.Children.Add(left);
         grid.Children.Add(right);
 
-        if (_dlState == DlState.Disabled) left.Children.Add(DlEnableSteps());
+        if (_dlState == DlState.Stopped) { left.Children.Add(DlStoppedCard()); left.Children.Add(DlAddBox()); }
+        else if (_dlState == DlState.Disabled) left.Children.Add(DlEnableSteps());
         else if (_dlState == DlState.Error) left.Children.Add(DlCard(DlText(T("dl.err", _dlError), 13.5, "Error", wrap: true)));
         else
         {
@@ -261,7 +263,7 @@ public partial class MainWindow
         args.AddRange(links);
         if (_settings.DlFolder.Length > 0 && Directory.Exists(_settings.DlFolder)) { args.Add("--folder"); args.Add(_settings.DlFolder); }
         if (_settings.DlQuality != "best") { args.Add("--quality"); args.Add(_settings.DlQuality); }
-        var r = await PrismDm.CallAsync([.. args], CancellationToken.None);
+        var r = await PrismDm.CallAsync([.. args], CancellationToken.None, start: true);
         if (r.Fail == PrismDm.Fail.None)
         {
             _dlUrl.Text = "";
@@ -479,9 +481,27 @@ public partial class MainWindow
         sp.Children.Add(DlText("Prism", 14, null, bold: true));
         bool newer = PrismDm.Newer(_dlLatest, _dlVersion);
         sp.Children.Add(DlKv(T("dl.k.version"), (_dlVersion ?? "?") + (newer ? "  ·  " + T("dl.k.new", _dlLatest!) : _dlLatest is not null ? "  ·  " + T("dl.k.uptodate") : ""), newer ? "Warn" : "Good"));
-        sp.Children.Add(DlKv(T("dl.k.state"), PrismDm.Running ? T("dl.k.running") : T("dl.k.closed"), PrismDm.Running ? "Good" : "Muted"));
+        bool running = PrismDm.Running;
+        sp.Children.Add(DlKv(T("dl.k.state"), running ? T("dl.k.running") : T("dl.k.closed"), running ? "Good" : "Muted"));
+
+        // Arrancar con Windows (como en el Administrador de tareas: Prism lo respeta)
+        var auto = new DockPanel { Margin = new Thickness(0, 9, 0, 0) };
+        var tg = new CheckBox { Style = (Style)FindResource("Toggle"), IsChecked = PrismDm.StartsWithWindows(), VerticalAlignment = VerticalAlignment.Center };
+        System.Windows.Automation.AutomationProperties.SetName(tg, T("dl.k.startup"));
+        tg.Click += (_, _) =>
+        {
+            try { PrismDm.SetStartsWithWindows(tg.IsChecked == true); ShowToast(T(tg.IsChecked == true ? "dl.startup.on" : "dl.startup.off")); }
+            catch (Exception ex) { ShowToast(ex.Message); tg.IsChecked = PrismDm.StartsWithWindows(); }
+        };
+        DockPanel.SetDock(tg, Dock.Right);
+        auto.Children.Add(tg);
+        auto.Children.Add(DlText(T("dl.k.startup"), 13, "Muted"));
+        sp.Children.Add(auto);
+
         var acts = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
         acts.Children.Add(DlButton(T("dl.b.open"), false, async () => { try { await PrismDm.ShowAsync(CancellationToken.None); } catch (Exception ex) { ShowToast(ex.Message); } }, small: true, margin: true));
+        if (running) acts.Children.Add(DlButton(T("dl.b.stop"), false, () => _ = StopPrismAsync(), small: true, margin: true));
+        else acts.Children.Add(DlButton(T("dl.b.start"), true, () => _ = StartPrismAsync(), small: true, margin: true));
         if (newer) acts.Children.Add(DlButton(T("dl.b.update", _dlLatest!), true, () => DlDo(T("dl.p.download"), async (p, ct) => await PrismDm.InstallAsync(p, ct), T("dl.updated")), small: true, margin: true));
         acts.Children.Add(HoldButton(T("dl.b.uninstall"),
             () => Confirm("PRISM", T("dl.un.t"), T("dl.un.x"), T("dl.b.uninstall"), T("dlg.cancel")),
@@ -555,6 +575,29 @@ public partial class MainWindow
         c.SetResourceReference(Border.BorderBrushProperty, "Warn");
         return c;
     }
+
+    // ------------------------------------------------------------------ parar y arrancar
+
+    private Border DlStoppedCard()
+    {
+        var sp = new StackPanel();
+        sp.Children.Add(DlText(T("dl.stopped.t"), 14.5, null, bold: true));
+        sp.Children.Add(DlText(T("dl.stopped.x"), 13, "Muted", wrap: true));
+        var b = DlButton(T("dl.b.start"), true, () => _ = StartPrismAsync());
+        b.HorizontalAlignment = HorizontalAlignment.Left;
+        b.Margin = new Thickness(0, 14, 0, 0);
+        sp.Children.Add(b);
+        return DlCard(sp);
+    }
+
+    private async Task StopPrismAsync()
+    {
+        int active = _dlItems.Count(d => PrismDm.Active(d.Status) || PrismDm.Waiting(d.Status));
+        if (active > 0 && !await Confirm("PRISM", T("dl.stop.q"), T("dl.stop.x", active), T("dl.b.stop"), T("dlg.cancel"))) return;
+        await DlDo(T("dl.p.stop"), async (_, ct) => await PrismDm.StopAsync(ct), T("dl.stopped"));
+    }
+
+    private Task StartPrismAsync() => DlDo(T("dl.p.start"), async (_, ct) => await PrismDm.StartAsync(ct), T("dl.started"));
 
     // ------------------------------------------------------------------ acciones largas
 

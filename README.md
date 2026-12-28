@@ -231,6 +231,7 @@ Every Drive backup also saves your RNX settings (`rnx_settings.json` in the back
 - **Browser extension:** RNX shows, browser by browser (Chrome, Edge, Brave, Vivaldi, Opera, Firefox), whether the Prism extension is added, and opens its store page in that browser with one click.
 - **Downloads inside RNX:** paste a link (file, video, magnet or `.torrent`), choose the video quality and folder, watch speed and progress, pause, resume, open and set a speed limit. For this, Prism needs one permission that only you can give: **Prism → Settings → MCP & CLI → Let AI agents and scripts use Prism**. RNX shows the steps and never turns it on by itself.
 - **Internet Download Manager:** if it is still installed, or a browser still has its extension, RNX tells you to disable it so they don't fight over downloads, and can open IDM's own uninstaller.
+- **Start, stop and start with Windows:** RNX never opens Prism by itself. Buttons to start and stop it (stopping pauses the downloads first), and a switch to choose whether it starts with Windows, which works the same way as Task Manager does.
 - Prism always runs as your normal user, never as administrator. Your settings here (quality, folder, speed limit) are saved in the RNX settings backup.
 
 ### 🔤 CS2 font manager
@@ -338,7 +339,12 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.2 (current)
+### v5.8.3 (current)
+- **Downloads:** RNX no longer opens Prism by itself. If Prism is closed, the page says so and has a **Start Prism** button; pasting a link also starts it.
+- **Stop Prism** button: it pauses the downloads first, so they continue where they left off next time, and then closes Prism.
+- **Start with Windows** switch for Prism, which works the same way as turning it off in Task Manager. Prism respects it and does not turn it back on.
+
+### v5.8.2
 - **New: Tools → Downloads** with [Prism](https://github.com/FortoGraphy/prism-download-manager), a free download manager instead of the paid Internet Download Manager:
   - Install and update Prism from RNX (official release, SHA256 checked, no administrator rights).
   - Browser extension: see in which browsers it is missing and add it with one click.
