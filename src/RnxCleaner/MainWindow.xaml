@@ -98,9 +98,9 @@
                                 <RadioButton x:Name="NavWinTweaks" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.tweaks}"/>
                                 <ToggleButton x:Name="NavMaintGroup" Content="{c:L nav.win.mods}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <ToggleButton x:Name="NavProgramsGroup" Content="{c:L nav.g.programs}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
+                                <ToggleButton x:Name="NavDriversGroup" Content="{c:L nav.drivers}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                             </StackPanel>
                             <StackPanel x:Name="TabsTools" Orientation="Horizontal" Visibility="Collapsed">
-                                <ToggleButton x:Name="NavDriversGroup" Content="{c:L nav.drivers}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <ToggleButton x:Name="NavLinkGroup" Content="{c:L nav.g.link}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <RadioButton x:Name="NavWinTerm" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Terminal"/>
                                 <RadioButton x:Name="NavWinSpice" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Spicetify"/>

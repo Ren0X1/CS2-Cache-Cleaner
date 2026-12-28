@@ -200,9 +200,11 @@ public partial class MainWindow
     /// <summary>Los avisos (driver NVIDIA nuevo, problema en un disco) se ven tambien en la seccion, como un punto en el icono.</summary>
     private void UpdateGroupBadges()
     {
-        if (RailTools is null || DiskBadge is null) return;
-        if (NvBadge.Visibility == Visibility.Visible) RailTools.SetResourceReference(BorderBrushProperty, "Accent"); else RailTools.BorderBrush = Brushes.Transparent;
-        if (DiskBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Warn"); else RailWin.BorderBrush = Brushes.Transparent;
+        if (RailWin is null || DiskBadge is null) return;
+        // Drivers esta en Windows desde 5.8.5: el aviso de un disco (Warn) manda sobre el de driver NVIDIA nuevo (Accent)
+        if (DiskBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Warn");
+        else if (NvBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Accent");
+        else RailWin.BorderBrush = Brushes.Transparent;
     }
 
     /// <summary>Prueba de la navegacion y de una limpieza simulada (--snap x.png navtest): los pasos solo esperan, no borran nada.</summary>
@@ -226,7 +228,7 @@ public partial class MainWindow
                 }
         }
         Motion.Level = "full";
-        NavPcDrivers.IsChecked = true; RailHome.IsChecked = true; RailTools.IsChecked = true;
+        NavPcDrivers.IsChecked = true; RailHome.IsChecked = true; RailWin.IsChecked = true;
         Check(NavPcDrivers.IsChecked == true && PagePcDrivers.IsVisible, "la seccion recuerda su ultima pagina");
         NavDriversGroup.IsChecked = true; NavGroup_Click(NavDriversGroup, new RoutedEventArgs());
         Check(NavMenu.IsVisible && NavDriversItems.IsVisible && !NavLinkItems.IsVisible, "se abre el desplegable");

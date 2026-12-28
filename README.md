@@ -177,7 +177,7 @@ In **Windows → Maintenance**:
 
 ### 🔧 PC drivers
 
-**Tools → Drivers → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Windows → NVIDIA driver**.
+**Windows → Drivers → PC drivers** works like Driver Booster: it reads every device and its driver and shows **Outdated drivers**, **Game components** and **Up to date**. Drivers come only from official, signed sources — **Windows Update** and the **Microsoft Update Catalog** (searched by hardware ID, installed with Windows' own `pnputil`, which only applies a driver that matches the device) — and game components (Java, Visual C++, .NET, DirectX, GameInput…) are updated with **winget**. A restore point is created first if enabled. **NVIDIA drivers are excluded**: they're handled in **Windows → NVIDIA driver**.
 
 ### 🔑 Activation
 
@@ -189,7 +189,7 @@ The **HUD** tab shows an overlay with **FPS, average, 1 % and 0.1 % lows, framet
 
 ### 🟩 NVIDIA driver
 
-The **NVIDIA driver** tab (Tools → Drivers) (NVIDIA cards only) updates the graphics driver **without the NVIDIA App**, like NVCleanstall:
+The **NVIDIA driver** tab (Windows → Drivers) (NVIDIA cards only) updates the graphics driver **without the NVIDIA App**, like NVCleanstall:
 
 - Shows your installed version and the latest **Game Ready** or **Studio** drivers from NVIDIA's official service, in a drop-down with date and size. A **New** badge in the menu and a notice in the tab tell you when you're behind (checked at start and every 12 h, only inside the app).
 - **Download and prepare** gets the official installer from nvidia.com and unpacks it; then choose the components (**Recommended**: driver, PhysX, HD Audio, Control Panel, runtimes; **Minimal**: driver only). **Telemetry, the NVIDIA App and installer ads are always removed.**
@@ -339,7 +339,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.4 (current)
+### v5.8.5 (current)
+- **Drivers moved to Windows:** NVIDIA driver and PC drivers are now in **Windows → Drivers** (before, Tools → Drivers). The dot for a new NVIDIA driver now shows on the Windows icon.
+
+### v5.8.4
 - **Downloads:** the list updates again every 1.5 s while the page is on screen. Before, it stopped after hiding or minimizing the window, or after going to another page, and did not start again.
 - **Prism stays closed when you close it:** if you closed Prism right when RNX was reading the list, Prism's helper opened it again. Now RNX closes it again right away.
 - **Speed limit by hand:** besides 10, 5 and 2 MB/s, choose **Other** and type any speed, for example 0.5 or 25 MB/s.

@@ -1969,7 +1969,7 @@ public partial class MainWindow : Window
             case "wallsscroll": NavWalls.IsChecked = true; await Task.Delay(8000); for (int i = 0; i < 3; i++) { PageWalls.ScrollToVerticalOffset(PageWalls.ScrollableHeight); await Task.Delay(5000); _wStatus.Text += $"  [{_wGrid.Children.Count}]"; } PageWalls.ScrollToVerticalOffset(0); await Task.Delay(500); break;
             case "wallswh": NavWalls.IsChecked = true; await Task.Delay(1500); _wTab = "wh"; RenderWallOptions(); await ReloadWallsAsync(); await Task.Delay(8000); PageWalls.ScrollToVerticalOffset(330); await Task.Delay(400); break;
             case "nav": NavCs2.IsChecked = true; NavCs2Group.IsChecked = true; NavGroup_Click(NavCs2Group, new RoutedEventArgs()); await Task.Delay(700); break;
-            case "navdrivers": NavPcDrivers.IsChecked = true; NavDriversGroup.IsChecked = true; NvBadge.Visibility = DiskBadge.Visibility = Visibility.Visible; UpdateGroupBadges(); NavGroup_Click(NavDriversGroup, new RoutedEventArgs()); await Task.Delay(700); break;
+            case "navdrivers": NavPcDrivers.IsChecked = true; NavDriversGroup.IsChecked = true; NvBadge.Visibility = DiskBadge.Visibility = Visibility.Visible; UpdateGroupBadges(); await Task.Delay(900); NavDriversGroup.IsChecked = true; NavGroup_Click(NavDriversGroup, new RoutedEventArgs()); await Task.Delay(700); break;
             case "servers": NavServers.IsChecked = true; await Task.Delay(6000); break;
             case "backup": NavBackup.IsChecked = true; break;
             case "log": NavLog.IsChecked = true; break;
