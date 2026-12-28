@@ -131,13 +131,24 @@
                     </Grid>
                 </DockPanel>
                 <!-- Aviso del admin para todos (dentro de la app, nunca como notificacion de Windows) -->
-                <Border x:Name="NoticeBar" Grid.Row="1" Margin="24,0,26,6" Padding="14,9" CornerRadius="6" Visibility="Collapsed" Background="{DynamicResource Tint}" BorderThickness="1" BorderBrush="{DynamicResource Edge}">
+                <StackPanel Grid.Row="1">
+                <!-- CS2 ha perdido la fuente personalizada: aviso dentro de la app con su boton -->
+                <Border x:Name="FontLostBar" Margin="24,0,26,6" Padding="14,9" CornerRadius="6" Visibility="Collapsed" Background="{DynamicResource Tint}" BorderThickness="1" BorderBrush="{DynamicResource Edge}">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0" Click="FontLostClose_Click" ToolTip="{c:L notice.hide}"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Height="30" VerticalAlignment="Center" Margin="12,0,0,0" Click="FontReapply_Click" Content="{c:L font.lost.btn}"/>
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE7BA;" Style="{StaticResource Icon}" FontSize="15" Foreground="{DynamicResource Warn}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBlock x:Name="FontLostBarText" TextWrapping="Wrap" FontSize="13.5" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Border>
+                <Border x:Name="NoticeBar" Margin="24,0,26,6" Padding="14,9" CornerRadius="6" Visibility="Collapsed" Background="{DynamicResource Tint}" BorderThickness="1" BorderBrush="{DynamicResource Edge}">
                     <DockPanel>
                         <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" Content="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="11" VerticalAlignment="Center" Margin="12,0,0,0" Click="NoticeClose_Click" ToolTip="{c:L notice.hide}"/>
                         <TextBlock x:Name="NoticeIcon" DockPanel.Dock="Left" Text="&#xE946;" Style="{StaticResource Icon}" FontSize="15" Foreground="{DynamicResource Accent}" VerticalAlignment="Center" Margin="0,0,10,0"/>
                         <TextBlock x:Name="NoticeText" TextWrapping="Wrap" FontSize="13.5" VerticalAlignment="Center"/>
                     </DockPanel>
                 </Border>
+                </StackPanel>
                 <Grid Grid.Row="2">
                     <!-- ======== LIMPIEZA ======== -->
                     <Grid x:Name="PageHome" Margin="24,14,26,22">
@@ -352,6 +363,28 @@
                                     <StackPanel Margin="0,0,18,0"><TextBlock x:Name="VidLockTitle" Style="{StaticResource H2}" Text="-"/><TextBlock x:Name="VidLockSub" Style="{StaticResource Sub}" Margin="0,4,0,0" Text="-"/></StackPanel>
                                 </DockPanel>
                             </Border>
+                            <Border x:Name="VidSyncCard" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button x:Name="VidSyncNow" Style="{StaticResource GhostButton}" Margin="0,0,14,0" Click="VidSyncNow_Click" Content="{c:L vid.sync.now}"/>
+                                        <CheckBox x:Name="VidSync" Style="{StaticResource Toggle}" VerticalAlignment="Center" Click="VidSync_Click" AutomationProperties.Name="{c:L vid.sync.t}"/>
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,18,0">
+                                        <TextBlock Style="{StaticResource H2}" Text="{c:L vid.sync.t}"/><TextBlock x:Name="VidSyncSub" Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="-"/>
+                                        <CheckBox x:Name="VidSyncGame" Margin="0,10,0,0" Click="VidSyncGame_Click" Content="{c:L vid.sync.game}"/>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="VidLaunchCard" Style="{StaticResource Card}" Margin="0,14,0,0">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button x:Name="VidLaunchSave" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" VerticalAlignment="Center" Click="VidLaunchSave_Click" Content="{c:L launch.save}"/>
+                                        <StackPanel Margin="0,0,18,0"><TextBlock Style="{StaticResource H2}" Text="{c:L launch.t}"/><TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L launch.x}"/></StackPanel>
+                                    </DockPanel>
+                                    <TextBox x:Name="VidLaunchBox" Margin="0,14,0,0" Height="36" Padding="10,0" VerticalContentAlignment="Center" FontFamily="{StaticResource Mono}" AutomationProperties.Name="{c:L launch.t}" TextChanged="VidLaunchBox_TextChanged"/>
+                                    <WrapPanel x:Name="VidLaunchChips" Margin="0,10,0,0"/>
+                                </StackPanel>
+                            </Border>
                             <Border x:Name="VidRnxCard" Style="{StaticResource Card}" Margin="0,14,0,0">
                                 <DockPanel>
                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -359,6 +392,12 @@
                                         <Button Style="{StaticResource PrimaryButton}" Click="VidRnxApply_Click" Content="{c:L vid.rnx.btn}"/>
                                     </StackPanel>
                                     <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L vid.rnx.title}" Style="{StaticResource H2}"/><TextBlock Style="{StaticResource Sub}" Margin="0,4,0,0" Text="{c:L vid.rnx.sub}"/></StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Border x:Name="VidBackupCard" Style="{StaticResource Card}" Margin="0,14,0,0" Visibility="Collapsed">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="VidBackupRestore_Click" Content="{c:L vid.bk.btn}"/>
+                                    <StackPanel Margin="0,0,18,0"><TextBlock Text="{c:L vid.bk.t}" Style="{StaticResource H2}"/><TextBlock x:Name="VidBackupSub" Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="-"/></StackPanel>
                                 </DockPanel>
                             </Border>
                             <StackPanel x:Name="VidForm">
@@ -387,10 +426,18 @@
                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                             <Border Style="{StaticResource Card}">
                                 <DockPanel>
-                                    <Button x:Name="FontRestoreBtn" DockPanel.Dock="Right" Style="{StaticResource GhostButton}" VerticalAlignment="Center" Click="FontRestore_Click" Content="{c:L font.restore}"/>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+                                        <Button x:Name="FontReapplyBtn" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Visibility="Collapsed" Click="FontReapply_Click" Content="{c:L font.lost.btn}"/>
+                                        <Button x:Name="FontRestoreBtn" Style="{StaticResource GhostButton}" Click="FontRestore_Click" Content="{c:L font.restore}"/>
+                                    </StackPanel>
                                     <StackPanel Margin="0,0,18,0">
                                         <TextBlock Text="{c:L font.current}" Style="{StaticResource Meta}" FontSize="12"/>
                                         <TextBlock x:Name="FontState" Text="-" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                                        <TextBlock x:Name="FontLostText" Visibility="Collapsed" Style="{StaticResource Sub}" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L font.lost.x}"/>
+                                        <DockPanel Margin="0,12,0,0">
+                                            <CheckBox x:Name="FontAuto" DockPanel.Dock="Left" Style="{StaticResource Toggle}" VerticalAlignment="Center" Margin="0,0,12,0" Click="FontAuto_Click" AutomationProperties.Name="{c:L font.auto}"/>
+                                            <TextBlock Text="{c:L font.auto}" FontSize="13" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </DockPanel>
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
@@ -838,6 +885,13 @@
                     </ScrollViewer>
 
                     <!-- ======== WINDOWS → MANTENIMIENTO → DISCOS ======== -->
+                    <ScrollViewer x:Name="PageWinUp" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.winup}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L wup.sub}"/>
+                            <StackPanel x:Name="WinUpBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <ScrollViewer x:Name="PageDisks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L nav.disks}" Style="{StaticResource H1}"/>
@@ -1684,6 +1738,7 @@
                         <StackPanel x:Name="NavMaintItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.repairs}"/>
                             <RadioButton x:Name="NavDisks" Tag="&#xEDA2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.disks}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
+                            <RadioButton x:Name="NavWinUp" Tag="&#xE777;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.winup}"/><Border x:Name="WinUpBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="26H2" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
                         </StackPanel>
                         <StackPanel x:Name="NavProgramsItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavWinApps" Tag="&#xE71D;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.apps}"/>

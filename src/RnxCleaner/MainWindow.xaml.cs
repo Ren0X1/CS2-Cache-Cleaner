@@ -53,6 +53,9 @@ public partial class MainWindow : Window
         Online.Changed += () => Dispatcher.BeginInvoke(ApplyOnline);
         Loaded += (_, _) => ApplyOnline();
         HookMemoryTrim();
+        if (!SnapMode) Loaded += (_, _) => AutostartByDefault();
+        HookFontLost();
+        if (!SnapMode) Loaded += (_, _) => _ = WinUpStartupAsync();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
         if (!SnapMode) FitToScreen();
 
@@ -248,6 +251,7 @@ public partial class MainWindow : Window
         RadioButton r when r == NavPcDrivers => PagePcDrivers,
         RadioButton r when r == NavWinMods => PageMods,
         RadioButton r when r == NavDisks => PageDisks,
+        RadioButton r when r == NavWinUp => PageWinUp,
         RadioButton r when r == NavNewPc => PageNewPc,
         RadioButton r when r == NavLan => PageLan,
         RadioButton r when r == NavGameCheck => PageGameCheck,
@@ -305,6 +309,7 @@ public partial class MainWindow : Window
         if (sender == NavNvDriver) { LoadNvDriver(); RenderWuDrv(); }
         if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); }
         if (sender == NavDisks) LoadDisks();
+        if (sender == NavWinUp) _ = LoadWinUpAsync();
         if (sender == NavNewPc) LoadNewPc();
         if (sender == NavLan) LoadLan();
         if (sender == NavGameCheck) _ = LoadGameCheckAsync();
@@ -337,7 +342,7 @@ public partial class MainWindow : Window
     {
         if (PageHome is null) return;
         bool was = page.Visibility == Visibility.Visible;
-        foreach (var p in new FrameworkElement[] { PageDownloads, PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
+        foreach (var p in new FrameworkElement[] { PageDownloads, PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageWinUp, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
@@ -1511,6 +1516,25 @@ public partial class MainWindow : Window
         finally { RestoreCfgBtn.IsEnabled = true; }
     }
 
+    /// <summary>Desde la 5.8.7 RNX arranca con Windows por defecto: se activa una vez a todos; luego cada uno decide.</summary>
+    private void AutostartByDefault()
+    {
+        if (_settings.AutostartDefaulted) return;
+        _settings.AutostartDefaulted = true;
+        try
+        {
+            if (!_settings.Autostart || !Scheduler.AutostartExists())
+            {
+                Scheduler.SetAutostart(true);
+                _settings.Autostart = true;
+                Logger.Info("AUTOSTART: activado por defecto desde la 5.8.7");
+            }
+        }
+        catch (Exception ex) { Logger.Warn("AUTOSTART: " + ex.Message); }
+        _settings.Save();
+        AutostartToggle.IsChecked = _settings.Autostart && Scheduler.AutostartExists();
+    }
+
     /// <summary>Lo restaurado que vive fuera de RNX: se aplica al momento, cada cosa por separado.</summary>
     private void ApplyRestored()
     {
@@ -1911,6 +1935,12 @@ public partial class MainWindow : Window
             case "hud-colors": _settings.HudColors = new() { ["cpu"] = "#FF66CC", ["val"] = "#00FFAA" }; NavHud.IsChecked = true; await Task.Delay(400);
                 PageHud.ScrollToVerticalOffset(HudExtraHost.TransformToAncestor(PageHud).Transform(new Point(0, 0)).Y + PageHud.VerticalOffset - 330); await Task.Delay(300); break;
             case "videobottom": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToEnd(); break;
+            case "videomid": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToVerticalOffset(420); await Task.Delay(300); break;
+            case "winupdemo":
+                _winUpDemo = new WinUpgrade.Info(22631, "23H2", true, "23H2", ["CpuFms"], true, false, 762L * 1024 * 1024 * 1024, false);
+                NavWinUp.IsChecked = true; NavMaintGroup.IsChecked = true; await Task.Delay(900); break;
+            case "videolaunch": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToVerticalOffset(230); await Task.Delay(300); break;
+            case "fontlost": NavFonts.IsChecked = true; await Task.Delay(3000); FontLostBarText.Text = T("font.lost.bar", "Bebas Neue"); FontLostBar.Visibility = Visibility.Visible; FontState.Text = T("font.state.missing", "Bebas Neue"); FontState.SetResourceReference(TextBlock.ForegroundProperty, "Warn"); FontLostText.Visibility = FontReapplyBtn.Visibility = Visibility.Visible; await Task.Delay(400); break;
             case "custombottom": NavCustom.IsChecked = true; await Task.Delay(400); CustomScroll.ScrollToEnd(); break;
             case "cs2": NavCs2.IsChecked = true; break;
             case "cs2server": NavCs2Server.IsChecked = true; await Task.Delay(1500); break;

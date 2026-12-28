@@ -203,7 +203,7 @@ public partial class MainWindow
         if (RailWin is null || DiskBadge is null) return;
         // Drivers esta en Windows desde 5.8.5: el aviso de un disco (Warn) manda sobre el de driver NVIDIA nuevo (Accent)
         if (DiskBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Warn");
-        else if (NvBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Accent");
+        else if (NvBadge.Visibility == Visibility.Visible || WinUpBadge.Visibility == Visibility.Visible) RailWin.SetResourceReference(BorderBrushProperty, "Accent");
         else RailWin.BorderBrush = Brushes.Transparent;
     }
 

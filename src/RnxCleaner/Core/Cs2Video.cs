@@ -103,6 +103,14 @@ public static partial class Cs2Video
         finally { if (ro) File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly); }
     }
 
+    /// <summary>Claves de cada modo de pantalla: 0 completa, 1 completa en ventana (sin bordes), 2 ventana.</summary>
+    public static Dictionary<string, string> DisplayMode(int mode) => new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["setting.fullscreen"] = mode == 0 ? "1" : "0",
+        ["setting.coop_fullscreen"] = mode == 1 ? "1" : "0",
+        ["setting.nowindowborder"] = mode == 1 ? "1" : "0",
+    };
+
     public static bool IsLocked(string file) => File.GetAttributes(file).HasFlag(FileAttributes.ReadOnly);
 
     public static void SetLocked(string file, bool locked)
@@ -147,17 +155,7 @@ public static partial class Cs2Video
         var root = root730 ?? Folder730(a);
         var files = RnxFiles();
         if (files.Count == 0) throw new FileNotFoundException("cs2config");
-        var bak = ConfigBackup(a);
-        if (!File.Exists(bak))
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(bak)!);
-            using var zip = ZipFile.Open(bak, ZipArchiveMode.Create);
-            foreach (var (rel, _) in files)
-            {
-                var src = Path.Combine(root, rel);
-                if (File.Exists(src)) zip.CreateEntryFromFile(src, rel.Replace('\\', '/'));
-            }
-        }
+        BackupConfigOnce(a, root, files.Select(f => f.Rel));
         var asm = Assembly.GetExecutingAssembly();
         foreach (var (rel, res) in files)
         {
@@ -169,6 +167,127 @@ public static partial class Cs2Video
             s.CopyTo(o);
         }
         return files.Count;
+    }
+
+    /// <summary>Guarda (una vez) los archivos que se van a sobrescribir, para poder volver a ellos con Restaurar.</summary>
+    private static void BackupConfigOnce(Account a, string root, IEnumerable<string> rels)
+    {
+        var bak = ConfigBackup(a);
+        if (File.Exists(bak)) return;
+        Directory.CreateDirectory(Path.GetDirectoryName(bak)!);
+        using var zip = ZipFile.Open(bak, ZipArchiveMode.Create);
+        foreach (var rel in rels)
+        {
+            var src = Path.Combine(root, rel);
+            if (File.Exists(src)) zip.CreateEntryFromFile(src, rel.Replace('\\', '/'));
+        }
+    }
+
+    /// <summary>Archivos de juego de una cuenta: binds (todas las ranuras), sensibilidad, mira y opciones (sin el video).</summary>
+    public static List<string> GameConfigFiles(string root730) =>
+        [.. new[] { Path.Combine(root730, "local", "cfg"), Path.Combine(root730, "remote") }
+            .Where(Directory.Exists)
+            .SelectMany(d => Directory.GetFiles(d, "*.vcfg"))
+            .Select(f => Path.GetRelativePath(root730, f))
+            .Where(r => Path.GetFileName(r).StartsWith("cs2_", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(r => r, StringComparer.OrdinalIgnoreCase)];
+
+    [GeneratedRegex("^\\s*\"name\"\\s+\"[^\"]*\".*$", RegexOptions.Multiline)]
+    private static partial Regex NameLine();
+
+    /// <summary>
+    /// Copia binds, sensibilidad, mira y opciones de juego de una cuenta a otra. El nombre en el juego de la otra
+    /// cuenta se conserva. La primera vez guarda lo que tenia (Restaurar en "Configuracion completa").
+    /// </summary>
+    public static int CopyGameConfig(Account from, Account to, string? fromRoot = null, string? toRoot = null)
+    {
+        var src = fromRoot ?? Folder730(from);
+        var dst = toRoot ?? Folder730(to);
+        var rels = GameConfigFiles(src);
+        BackupConfigOnce(to, dst, rels);
+        int n = 0;
+        foreach (var rel in rels)
+        {
+            var text = File.ReadAllText(Path.Combine(src, rel));
+            var dest = Path.Combine(dst, rel);
+            var keep = File.Exists(dest) ? NameLine().Match(File.ReadAllText(dest)) : Match.Empty;
+            var mine = NameLine().Match(text);
+            if (mine.Success) text = keep.Success ? text[..mine.Index] + keep.Value + text[(mine.Index + mine.Length)..] : text.Remove(mine.Index, mine.Length);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            if (File.Exists(dest)) File.SetAttributes(dest, FileAttributes.Normal);
+            File.WriteAllText(dest, text, new UTF8Encoding(false));
+            n++;
+        }
+        return n;
+    }
+
+    // ------------------------------------------------------------------
+    //  Volver a la config de CS2 del ultimo backup de RNX (Backups\<cuenta>.zip, la carpeta userdata entera)
+    // ------------------------------------------------------------------
+    public static string BackupZipOf(Account a) => Path.Combine(AppPaths.Backups, a.Id + ".zip");
+
+    /// <summary>Lo que se restaura: video, binds, sensibilidad, mira y opciones. Nunca los _lastclouded (son de la nube de Steam).</summary>
+    internal static bool IsGameConfigEntry(string name)
+    {
+        var n = name.Replace('\\', '/');
+        var file = n[(n.LastIndexOf('/') + 1)..];
+        bool inDir = n.StartsWith("730/local/cfg/", StringComparison.OrdinalIgnoreCase) || n.StartsWith("730/remote/", StringComparison.OrdinalIgnoreCase);
+        return inDir && n.Count(c => c == '/') == (n.StartsWith("730/remote/", StringComparison.OrdinalIgnoreCase) ? 2 : 3)
+               && file.StartsWith("cs2_", StringComparison.OrdinalIgnoreCase)
+               && (file.EndsWith(".vcfg", StringComparison.OrdinalIgnoreCase) || file.Equals("cs2_video.txt", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Fecha del backup si tiene config de CS2 (null si no hay).</summary>
+    public static DateTime? BackupDate(Account a, string? zip = null)
+    {
+        zip ??= BackupZipOf(a);
+        try
+        {
+            if (!File.Exists(zip)) return null;
+            using var z = ZipFile.OpenRead(zip);
+            return z.Entries.Any(e => IsGameConfigEntry(e.FullName)) ? File.GetLastWriteTime(zip) : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Opciones de lanzamiento que habia en el backup (null si no estan).</summary>
+    public static string? BackupLaunchOptions(Account a, string? zip = null)
+    {
+        try
+        {
+            using var z = ZipFile.OpenRead(zip ?? BackupZipOf(a));
+            var e = z.GetEntry("config/localconfig.vdf");
+            if (e is null) return null;
+            using var r = new StreamReader(e.Open());
+            return Cs2Launch.ReadText(r.ReadToEnd());
+        }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// Pone la config de CS2 del backup. Antes guarda (una vez) la de ahora para poder deshacerlo con Restaurar.
+    /// Si cs2_video.txt estaba bloqueado, sigue bloqueado.
+    /// </summary>
+    public static int RestoreFromBackup(Account a, string? zip = null, string? root730 = null)
+    {
+        var root = root730 ?? Folder730(a);
+        using var z = ZipFile.OpenRead(zip ?? BackupZipOf(a));
+        var entries = z.Entries.Where(e => IsGameConfigEntry(e.FullName)).ToList();
+        if (entries.Count == 0) throw new FileNotFoundException("cs2 config");
+        var rels = entries.Select(e => e.FullName["730/".Length..].Replace('/', Path.DirectorySeparatorChar)).ToList();
+        BackupConfigOnce(a, root, rels);
+        bool wasLocked = File.Exists(a.File) && IsLocked(a.File);
+        for (int i = 0; i < entries.Count; i++)
+        {
+            var dest = Path.Combine(root, rels[i]);
+            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            if (File.Exists(dest)) File.SetAttributes(dest, FileAttributes.Normal);
+            entries[i].ExtractToFile(dest, overwrite: true);
+            File.SetAttributes(dest, FileAttributes.Normal);
+        }
+        var video = Path.Combine(root, "local", "cfg", "cs2_video.txt");
+        if (wasLocked && File.Exists(video)) SetLocked(video, true);
+        return entries.Count;
     }
 
     /// <summary>Vuelve a poner la config que tenia la cuenta antes de aplicar la de RNX.</summary>

@@ -3,6 +3,7 @@ using System.IO;
 using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading;
 using System.Windows.Media;
 using Microsoft.Win32;
 
@@ -33,12 +34,42 @@ public static partial class Cs2Fonts
         return Directory.Exists(Path.GetDirectoryName(dir)) ? dir : null;
     }
 
+    /// <summary>
+    /// WPF deja abierto (mapeado) para siempre cualquier archivo de fuente que lee, y si el archivo desaparece falla
+    /// en cada dibujado. Por eso RNX nunca lee una fuente que otro pueda cambiar o borrar (la de la carpeta de CS2,
+    /// la que elige el usuario...): lee una copia suya que no se toca. Las de Windows se leen tal cual.
+    /// </summary>
+    internal static string? Stable(string file)
+    {
+        try
+        {
+            var full = Path.GetFullPath(file);
+            string[] system = [Environment.GetFolderPath(Environment.SpecialFolder.Fonts), Path.Combine(Sys.LocalAppData, "Microsoft", "Windows", "Fonts")];
+            if (system.Any(d => d.Length > 0 && full.StartsWith(d.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))) return full;
+            var fi = new FileInfo(full);
+            if (!fi.Exists) return null;
+            var dir = Path.Combine(AppPaths.Tools, "fonts", "preview");
+            Directory.CreateDirectory(dir);
+            // Nombre con tamano y fecha: si el archivo cambia, es otra copia (la vieja puede seguir abierta por WPF)
+            var copy = Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(full)}-{fi.Length:x}-{fi.LastWriteTimeUtc.Ticks:x}{fi.Extension}");
+            if (!File.Exists(copy))
+            {
+                var tmp = copy + ".tmp";
+                File.Copy(full, tmp, true);
+                File.Move(tmp, copy, true);
+            }
+            return copy;
+        }
+        catch (Exception ex) { Logger.Detail("FONTS: copia para leer: " + ex.Message); return null; }
+    }
+
     /// <summary>Nombre de familia real de un .ttf/.otf (el que hay que poner en fonts.conf).</summary>
     public static string? FamilyOf(string file)
     {
         try
         {
-            var g = new GlyphTypeface(new Uri(file));
+            if (Stable(file) is not { } safe) return null;
+            var g = new GlyphTypeface(new Uri(safe));
             var names = g.Win32FamilyNames.Count > 0 ? g.Win32FamilyNames : g.FamilyNames;
             if (names.TryGetValue(CultureInfo.GetCultureInfo("en-US"), out var n)) return n;
             return names.Values.FirstOrDefault();
@@ -49,7 +80,11 @@ public static partial class Cs2Fonts
     /// <summary>FontFamily de WPF para previsualizar un archivo de fuente.</summary>
     public static FontFamily? Preview(FontFile f)
     {
-        try { return new FontFamily(new Uri(Path.GetDirectoryName(f.Path)! + Path.DirectorySeparatorChar), "./#" + f.Family); }
+        try
+        {
+            if (Stable(f.Path) is not { } safe) return null;
+            return new FontFamily(new Uri(Path.GetDirectoryName(safe)! + Path.DirectorySeparatorChar), "./#" + f.Family);
+        }
         catch { return null; }
     }
 
@@ -97,7 +132,8 @@ public static partial class Cs2Fonts
     // ------------------------------------------------------------------
     //  Estado actual
     // ------------------------------------------------------------------
-    public sealed record State(bool Custom, string? Family, bool ByRnx, double Size, List<string> FontFiles);
+    /// <summary>Missing: el fonts.conf pide una fuente que ya no esta en la carpeta (CS2 o Steam la han quitado).</summary>
+    public sealed record State(bool Custom, string? Family, bool ByRnx, double Size, List<string> FontFiles, bool Missing = false);
 
     [GeneratedRegex("<fontpattern>([^<]+\\.(?:ttf|otf))</fontpattern>", RegexOptions.IgnoreCase)]
     private static partial Regex FilePattern();
@@ -119,10 +155,11 @@ public static partial class Cs2Fonts
                               .FirstOrDefault(f => !f.StartsWith("Stratum2", StringComparison.OrdinalIgnoreCase));
         var size = SizeOf().Matches(custom >= 0 ? t[custom..] : t).Select(m => double.TryParse(m.Groups[1].Value, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : 0.95).FirstOrDefault(0.95);
         // Nunca se cuentan (ni se borran) las fuentes de Valve
-        var files = FilePattern().Matches(t).Select(m => m.Groups[1].Value)
-            .Where(f => !Regex.IsMatch(f, "^(noto|stratum)", RegexOptions.IgnoreCase) && File.Exists(Path.Combine(fontsDir, f)))
+        var wanted = FilePattern().Matches(t).Select(m => m.Groups[1].Value)
+            .Where(f => !Regex.IsMatch(f, "^(noto|stratum)", RegexOptions.IgnoreCase))
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        return new State(fam is not null, fam, t.Contains(Marker), size, files);
+        var files = wanted.Where(f => File.Exists(Path.Combine(fontsDir, f))).ToList();
+        return new State(fam is not null, fam, t.Contains(Marker), size, files, fam is not null && wanted.Count > 0 && files.Count == 0);
     }
 
     // ------------------------------------------------------------------
@@ -155,11 +192,8 @@ public static partial class Cs2Fonts
             TryDelete(Path.Combine(fontsDir, f));
 
         var dest = Path.Combine(fontsDir, file);
-        if (!string.Equals(Path.GetFullPath(font.Path), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase))
-        {
-            if (File.Exists(dest)) File.SetAttributes(dest, FileAttributes.Normal);
-            File.Copy(font.Path, dest, true);
-        }
+        if (!string.Equals(Path.GetFullPath(font.Path), Path.GetFullPath(dest), StringComparison.OrdinalIgnoreCase) && !SameFile(font.Path, dest))
+            CopyWithRetry(font.Path, dest);
         var conf = template.Replace("{FAMILY}", EscapeXml(font.Family))
                            .Replace("{EXT}", Path.GetExtension(file).ToLowerInvariant())
                            .Replace("{FILE}", EscapeXml(file))
@@ -189,6 +223,35 @@ public static partial class Cs2Fonts
                       ?? throw new FileNotFoundException("fonts.conf.template");
         using var r = new StreamReader(s, Encoding.UTF8);
         return r.ReadToEnd();
+    }
+
+    /// <summary>Mismo contenido: no hace falta copiarla otra vez (y si CS2 la tiene abierta, ni se podria).</summary>
+    internal static bool SameFile(string a, string b)
+    {
+        try
+        {
+            var fa = new FileInfo(a); var fb = new FileInfo(b);
+            if (!fa.Exists || !fb.Exists || fa.Length != fb.Length) return false;
+            using var sa = File.OpenRead(a); using var sb = File.OpenRead(b);
+            return System.Security.Cryptography.SHA256.HashData(sa).AsSpan().SequenceEqual(System.Security.Cryptography.SHA256.HashData(sb));
+        }
+        catch { return false; }
+    }
+
+    /// <summary>Si el archivo esta abierto por otro programa (CS2, Steam verificando...), se reintenta unos segundos.</summary>
+    private static void CopyWithRetry(string from, string to)
+    {
+        for (int i = 0; ; i++)
+        {
+            try
+            {
+                if (File.Exists(to)) File.SetAttributes(to, FileAttributes.Normal);
+                File.Copy(from, to, true);
+                return;
+            }
+            catch (IOException) when (i < 5) { Thread.Sleep(600); }
+            catch (IOException ex) { throw new IOException(T("font.locked"), ex); }
+        }
     }
 
     private static string EscapeXml(string s) => System.Security.SecurityElement.Escape(s) ?? s;

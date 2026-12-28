@@ -7,6 +7,7 @@
     <!-- Solo para el aviso de la bandeja (NotifyIcon) de la limpieza programada -->
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <RootNamespace>RnxCleaner</RootNamespace>
@@ -17,7 +18,7 @@
     <ApplicationIcon>Assets\rnx.ico</ApplicationIcon>
 
     <!-- Version unica del programa: la lee tambien el workflow de release -->
-    <Version>5.8.6</Version>
+    <Version>5.8.7</Version>
     <Product>RNX Cache Cleaner Pro</Product>
     <Company>RNX Systems</Company>
     <Copyright>Ren0X1</Copyright>

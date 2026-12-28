@@ -331,6 +331,92 @@ public static class SelfTest
             L($"Resoluciones del monitor: {res.Count} ({string.Join(", ", res.Take(6).Select(r => $"{r.W}x{r.H}"))}...) Hz: {string.Join(", ", hz)}");
             Check(res.Count > 3 && hz.Count > 0, "Resoluciones y Hz del monitor");
 
+            // Hz exactos (DXGI): lo que CS2 guarda es la frecuencia real del modo, no la redonda
+            var rates = DisplayRates.All();
+            int.TryParse(map["setting.defaultres"], out var rw); int.TryParse(map["setting.defaultresheight"], out var rh);
+            var here = DisplayRates.For(rw, rh, rates);
+            L($"Modos DXGI: {rates.Count}; a {rw}x{rh}: {string.Join(", ", here.Select(z => (z / 1000.0).ToString("0.000")))}");
+            L($"A 1920x1080: {string.Join(", ", DisplayRates.For(1920, 1080, rates).Select(z => (z / 1000.0).ToString("0.000")))}");
+            Check(rates.Count > 0 && here.Count > 0, "Lee las frecuencias exactas del monitor");
+            int fileMilli = (int)Math.Round(double.Parse(map["setting.refreshrate_numerator"]) * 1000 / double.Parse(map["setting.refreshrate_denominator"]));
+            Check(DisplayRates.Matches(here, fileMilli), $"La de tu archivo ({fileMilli / 1000.0:0.000}) es un modo real del monitor");
+            Check(!DisplayRates.Matches(here, 240000) || here.Contains(240000), "240,000 redondo no pasa por un modo real (lo que escribia RNX antes)");
+            List<DisplayRates.Rate> fake = [new(1920, 1080, 240084), new(1920, 1080, 143991), new(2560, 1440, 240083), new(2560, 1440, 59951)];
+            Check(string.Join(",", DisplayRates.For(1920, 1080, fake)) == "240084,143991", "Frecuencias de una resolucion");
+            Check(string.Join(",", DisplayRates.For(1352, 1080, fake)) == "240083,59951", "Una resolucion estirada usa las de la nativa");
+            Check(DisplayRates.Closest(DisplayRates.For(2560, 1440, fake), 240.084) == 240083, "Al cambiar de resolucion se queda con la mas parecida");
+            var es = System.Globalization.CultureInfo.GetCultureInfo("es-ES");
+            Check(DisplayRates.Label(240084, es) == "240 Hz" && DisplayRates.Label(119880, es) == "119,88 Hz" && DisplayRates.Label(59951, es) == "60 Hz", "Textos: 240 Hz, 119,88 Hz");
+            // Modos de pantalla como CS2
+            var dm = Enumerable.Range(0, 3).Select(i => Cs2Video.DisplayMode(i)).Select(d => d["setting.fullscreen"] + d["setting.coop_fullscreen"] + d["setting.nowindowborder"]).ToList();
+            Check(string.Join(",", dm) == "100,011,000", "Completa / completa en ventana / ventana: " + string.Join(",", dm));
+
+            // Sincronizar: otra cuenta queda con las mismas claves
+            var copy2 = Path.Combine(dir, "cs2_video_otra.txt");
+            File.Copy(copy, copy2, true); File.SetAttributes(copy2, FileAttributes.Normal);
+            Cs2Video.Write(copy2, Cs2Video.Preset("quality"));
+            var srcMap = Cs2Video.Read(copy);
+            Cs2Video.Write(copy2, srcMap);
+            var dstMap = Cs2Video.Read(copy2);
+            Check(srcMap.Count == dstMap.Count && srcMap.All(kv => dstMap[kv.Key] == kv.Value), "Sincronizar deja la otra cuenta igual");
+            File.Delete(copy2);
+
+            // Opciones de lanzamiento sobre COPIAS de localconfig.vdf
+            foreach (var a in accs)
+            {
+                var lc = Cs2Launch.ConfigFile(a);
+                if (lc is null) continue;
+                var text = File.ReadAllText(lc);
+                var cur = Cs2Launch.ReadText(text);
+                L($"  {a.Name}: opciones = \"{cur}\"");
+                Check(Cs2Launch.WithOptions(text, cur) == text, $"{a.Name}: guardar las mismas opciones deja el archivo identico");
+                var t2 = Cs2Launch.WithOptions(text, "-console +fps_max 0 -name \"x\"")!;
+                Check(Cs2Launch.ReadText(t2) == "-console +fps_max 0 -name \"x\"" && t2.Length - text.Length < 60 + cur.Length * 0 + 40, $"{a.Name}: cambiarlas solo toca esa linea");
+            }
+            const string vdf = "\"UserLocalConfigStore\"\n{\n\t\"Software\"\n\t{\n\t\t\"Valve\"\n\t\t{\n\t\t\t\"Steam\"\n\t\t\t{\n\t\t\t\t\"apps\"\n\t\t\t\t{\n\t\t\t\t\t\"730\"\n\t\t\t\t\t{\n\t\t\t\t\t\t\"Playtime\"\t\t\"5\"\n\t\t\t\t\t}\n\t\t\t\t}\n\t\t\t}\n\t\t}\n\t}\n}\n";
+            var ins = Cs2Launch.WithOptions(vdf, "-novid");
+            Check(ins is not null && Cs2Launch.ReadText(ins) == "-novid" && ins.Contains("\t\t\t\t\t\t\"LaunchOptions\"\t\t\"-novid\"\n\t\t\t\t\t}"), "Sin opciones, las anade dentro del bloque de CS2");
+            Check(Cs2Launch.WithOptions("\"UserLocalConfigStore\"\n{\n}\n", "-x") is null, "Sin bloque de CS2 no inventa nada");
+            Check(string.Join("|", Cs2Launch.Split("-novid +fps_max 0  -console")) == "-novid|+fps_max 0|-console", "Separa las opciones con sus valores");
+            Check(Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", true) == "-novid +fps_max 400" && Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", false) == "-novid"
+                  && Cs2Launch.Toggle("-novid", "-console", true) == "-novid -console", "Poner y quitar opciones respeta las demas");
+
+            // Binds, sensibilidad y mira de una cuenta a otra (carpetas falsas): el nombre de la otra se conserva
+            var srcRoot = Path.Combine(dir, "src730"); var dstRoot = Path.Combine(dir, "dst730");
+            foreach (var r in new[] { srcRoot, dstRoot }) Directory.CreateDirectory(Path.Combine(r, "local", "cfg"));
+            var realCfg = Path.Combine(Cs2Video.Folder730(accs[0]), "local", "cfg");
+            foreach (var f in Directory.GetFiles(realCfg, "cs2_*.vcfg")) File.Copy(f, Path.Combine(srcRoot, "local", "cfg", Path.GetFileName(f)), true);
+            File.WriteAllText(Path.Combine(dstRoot, "local", "cfg", "cs2_user_convars_0_slot0.vcfg"), "\"config\"\n{\n\t\"convars\"\n\t{\n\t\t\"name\"\t\t\"OtraCuenta\"\n\t}\n}\n");
+            var fakeTo = new Cs2Video.Account("selftest2", "selftest2", Path.Combine(dstRoot, "local", "cfg", "cs2_video.txt"));
+            if (File.Exists(Cs2Video.ConfigBackup(fakeTo))) File.Delete(Cs2Video.ConfigBackup(fakeTo));
+            int ncopied = Cs2Video.CopyGameConfig(accs[0], fakeTo, srcRoot, dstRoot);
+            var dstConv = File.ReadAllText(Path.Combine(dstRoot, "local", "cfg", "cs2_user_convars_0_slot0.vcfg"));
+            var srcConv = File.ReadAllText(Path.Combine(srcRoot, "local", "cfg", "cs2_user_convars_0_slot0.vcfg"));
+            Check(ncopied >= 3 && dstConv.Contains("\"OtraCuenta\"") && dstConv.Split('\n').Length == srcConv.Split('\n').Length, $"Copia {ncopied} archivos de juego y conserva el nombre de la otra cuenta");
+            Check(File.Exists(Path.Combine(dstRoot, "local", "cfg", "cs2_machine_convars.vcfg")) && Cs2Video.HasConfigBackup(fakeTo), "Incluye mira y sensibilidad (machine_convars) y guarda lo que habia");
+            File.Delete(Cs2Video.ConfigBackup(fakeTo));
+
+            // Restaurar desde el backup: sobre una COPIA del zip y una carpeta falsa
+            var realZip = Cs2Video.BackupZipOf(accs[0]);
+            if (File.Exists(realZip))
+            {
+                var zcopy = Path.Combine(dir, "bk.zip"); File.Copy(realZip, zcopy, true);
+                Check(Cs2Video.BackupDate(accs[0], zcopy) is not null, "El backup de RNX tiene la config de CS2");
+                Check(Cs2Video.IsGameConfigEntry("730/local/cfg/cs2_video.txt") && Cs2Video.IsGameConfigEntry("730/remote/cs2_user_keys.vcfg")
+                      && !Cs2Video.IsGameConfigEntry("730/local/cfg/cs2_user_keys_0_slot0.vcfg_lastclouded") && !Cs2Video.IsGameConfigEntry("config/localconfig.vdf"), "Restaura lo de CS2 y nunca los archivos de la nube");
+                var restRoot = Path.Combine(dir, "rest730"); Directory.CreateDirectory(Path.Combine(restRoot, "local", "cfg"));
+                var fakeR = new Cs2Video.Account("selftest3", "selftest3", Path.Combine(restRoot, "local", "cfg", "cs2_video.txt"));
+                if (File.Exists(Cs2Video.ConfigBackup(fakeR))) File.Delete(Cs2Video.ConfigBackup(fakeR));
+                int nr = Cs2Video.RestoreFromBackup(fakeR, zcopy, restRoot);
+                Check(nr >= 4 && File.Exists(fakeR.File) && Cs2Video.Read(fakeR.File).ContainsKey("setting.defaultres"), $"Restaura {nr} archivos del backup");
+                L($"  opciones de lanzamiento en el backup: \"{Cs2Video.BackupLaunchOptions(accs[0], zcopy)}\"");
+                Check(Cs2Video.BackupLaunchOptions(accs[0], zcopy) is not null, "Lee las opciones de lanzamiento del backup");
+                if (File.Exists(Cs2Video.ConfigBackup(fakeR))) File.Delete(Cs2Video.ConfigBackup(fakeR));
+                File.Delete(zcopy);
+            }
+            foreach (var f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
+            foreach (var d in new[] { "src730", "dst730", "rest730" }) if (Directory.Exists(Path.Combine(dir, d))) Directory.Delete(Path.Combine(dir, d), true);
+
             // Config completa de RNX sobre una COPIA de una carpeta 730 (cuenta ficticia "selftest")
             var fake730 = Path.Combine(dir, "730");
             foreach (var f in Directory.GetFiles(Cs2Video.Folder730(accs[^1]), "*", SearchOption.AllDirectories))
@@ -398,9 +484,39 @@ public static class SelfTest
             Check(rnx is not null && rnx.Family == "Bebas Neue", "Fuente de RNX incluida: " + rnx?.Family);
             Cs2Fonts.Apply(dir, rnx!, 0.95);
             var gen = File.ReadAllText(Path.Combine(dir, "fonts.conf")).Replace("\r\n", "\n");
-            var mine = System.Text.Encoding.UTF8.GetString(before).Replace("\r\n", "\n");
+            var mine = string.Join("\n", System.Text.Encoding.UTF8.GetString(before).Replace("\r\n", "\n").Split('\n').Where(l => !l.Contains("RNX Cache Cleaner: custom font")));
             var genNoMarker = string.Join("\n", gen.Split('\n').Where(l => !l.Contains("RNX Cache Cleaner: custom font")));
             Check(genNoMarker == mine, "Con Bebas al 95 % genera exactamente tu fonts.conf (mas una linea de marca)");
+
+            // Aplicar otra vez la misma fuente aunque el archivo este abierto (como lo tenia CS2 o la vista previa)
+            var bebasDest = Path.Combine(dir, "BebasNeue-Regular.ttf");
+            using (var fs = new FileStream(bebasDest, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var mmf = System.IO.MemoryMappedFiles.MemoryMappedFile.CreateFromFile(fs, null, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read, HandleInheritability.None, true))
+            using (mmf.CreateViewAccessor(0, 0, System.IO.MemoryMappedFiles.MemoryMappedFileAccess.Read))
+            {
+                bool okAgain = true;
+                try { Cs2Fonts.Apply(dir, rnx!, 0.95); } catch (Exception ex) { okAgain = false; L("  " + ex.Message); }
+                Check(okAgain, "Volver a poner la misma fuente con el archivo abierto no falla (antes: 'user-mapped section open')");
+            }
+            // CS2 la pierde: se avisa
+            File.Delete(bebasDest);
+            Check(Cs2Fonts.Read(dir).Missing, "Si CS2 pierde la fuente, RNX lo detecta");
+            Cs2Fonts.Apply(dir, rnx!, 0.95);
+            Check(File.Exists(bebasDest) && !Cs2Fonts.Read(dir).Missing, "Y aplicarla otra vez la devuelve");
+            // Vista previa: RNX no deja abierto el archivo de CS2 y no falla si lo borran
+            var prevDir = Path.Combine(dir, "prev"); Directory.CreateDirectory(prevDir);
+            var prevFile = Path.Combine(prevDir, "BebasNeue-Regular.ttf");
+            File.Copy(rnx!.Path, prevFile, true);
+            var ff = Cs2Fonts.Preview(new(prevFile, "Bebas Neue"));
+            var tb = new System.Windows.Controls.TextBlock { Text = "AK-47 $4700", FontFamily = ff };
+            tb.Measure(new System.Windows.Size(500, 100));
+            bool deleted = true;
+            try { File.Delete(prevFile); } catch { deleted = false; }
+            Check(ff is not null && deleted, "La vista previa no bloquea el archivo: se puede borrar");
+            bool drawOk = true;
+            try { var tb2 = new System.Windows.Controls.TextBlock { Text = "AK-47 $4700 0123", FontFamily = ff, FontSize = 31 }; tb2.Measure(new System.Windows.Size(500, 100)); }
+            catch (Exception ex) { drawOk = false; L("  " + ex.Message); }
+            Check(drawOk, "Y se sigue dibujando aunque el archivo ya no exista (antes: miles de errores)");
 
             var installed = Cs2Fonts.Installed();
             L($"Fuentes instaladas: {installed.Count} (p. ej. {string.Join(", ", installed.Take(5).Select(f => f.Family))})");
@@ -1150,6 +1266,32 @@ oiaja" };
                 var mv = MainWindow.MinVersionChoices([new(5, 8, 3), new(5, 7, 10), new(5, 8, 0), new(5, 8, 1)], new Version(5, 8, 6), "");
                 C(string.Join(",", mv) == ",5.8.6,5.8.3,5.8.1,5.8.0", "admin: versiones del desplegable: " + string.Join(",", mv));
                 C(MainWindow.MinVersionChoices(Changelog.KnownVersions(), new Version(5, 8, 6), "").Count >= 7, "admin: el desplegable conoce las versiones publicadas");
+                // Windows 26H2: preparar y deshacer sobre una clave de PRUEBA (HKCU\Software\RNX_selftest_winup), nunca HKLM
+                {
+                    const string testRoot = @"Software\RNX_selftest_winup";
+                    Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(testRoot, false);
+                    using var wr = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(testRoot);
+                    var saved = Path.Combine(Path.GetTempPath(), "rnx_winup_test.json");
+                    if (File.Exists(saved)) File.Delete(saved);
+                    using (var p = wr.CreateSubKey(WinUpgrade.PolicyPath))
+                    { p.SetValue("TargetReleaseVersion", 1, Microsoft.Win32.RegistryValueKind.DWord); p.SetValue("TargetReleaseVersionInfo", "23H2"); p.SetValue("ProductVersion", "Windows 11"); p.SetValue("ExcludeWUDriversInQualityUpdate", 1, Microsoft.Win32.RegistryValueKind.DWord); }
+                    using (var p = wr.OpenSubKey(WinUpgrade.PolicyPath)) C(WinUpgrade.PinnedVersion(p) == "23H2", "26H2: detecta Windows Update fijado en 23H2");
+                    WinUpgrade.Prepare(wr, saved, allowUnsupported: true);
+                    using (var p = wr.OpenSubKey(WinUpgrade.PolicyPath)) C(WinUpgrade.PinnedVersion(p) == "26H2", "26H2: preparar lo fija en 26H2");
+                    using (var m = wr.OpenSubKey(WinUpgrade.MoSetupPath)) C(m?.GetValue(WinUpgrade.BypassValue) is int b && b == 1, "26H2: permite procesador/TPM no compatibles si se pide");
+                    WinUpgrade.Prepare(wr, saved, allowUnsupported: false);   // preparar dos veces no pierde lo de antes
+                    WinUpgrade.Undo(wr, saved, upgraded: false);
+                    using (var p = wr.OpenSubKey(WinUpgrade.PolicyPath)) C(WinUpgrade.PinnedVersion(p) == "23H2" && p!.GetValue("ExcludeWUDriversInQualityUpdate") is int ex && ex == 1, "26H2: deshacer deja la politica como estaba (y no toca lo demas)");
+                    using (var m = wr.OpenSubKey(WinUpgrade.MoSetupPath)) C(m?.GetValue(WinUpgrade.BypassValue) is null, "26H2: deshacer quita lo de procesador no compatible");
+                    WinUpgrade.Prepare(wr, saved, allowUnsupported: false);
+                    WinUpgrade.Undo(wr, saved, upgraded: true);
+                    using (var p = wr.OpenSubKey(WinUpgrade.PolicyPath)) C(WinUpgrade.PinnedVersion(p) is null && p!.GetValue("TargetReleaseVersionInfo") is null && p.GetValue("ExcludeWUDriversInQualityUpdate") is int ex2 && ex2 == 1, "26H2: ya actualizado, quita la fijacion (no vuelve a la 23H2)");
+                    C(!File.Exists(saved), "26H2: no deja nada guardado al terminar");
+                    Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(testRoot, false);
+                    C(WinUpgrade.Needs(22631, "23H2") && WinUpgrade.Needs(26100, "24H2") && WinUpgrade.Needs(26200, "25H2") && WinUpgrade.Needs(19045, "22H2")
+                      && !WinUpgrade.Needs(26300, "26H2") && !WinUpgrade.Needs(26400, "27H1") && WinUpgrade.Needs(26200, "") && !WinUpgrade.Needs(26300, ""), "26H2: bolita para 23H2, 24H2, 25H2 y Windows 10; no para 26H2 o mas nueva");
+                    C(WinUpgrade.CurrentBuild() > 0, $"26H2: compilacion de este PC {WinUpgrade.CurrentBuild()} (necesita: {WinUpgrade.NeedsUpgrade()})");
+                }
                 // Avisos "hasta la version": todas, la proxima (5.8.7) y las publicadas desde la 5.8.1
                 var nu = MainWindow.NoticeUntilChoices([new(5, 8, 3), new(5, 8, 0), new(5, 7, 9)], new Version(5, 8, 6));
                 C(string.Join(",", nu) == ",5.8.7,5.8.6,5.8.3", "admin: hasta version: " + string.Join(",", nu));

@@ -46,6 +46,14 @@ public partial class MainWindow
         catch (Exception ex) { ShowToast(T("lg.vid.fail", ex.Message)); return; }
 
         VidRnxRestore.Visibility = Cs2Video.HasConfigBackup(_vidAcc!) ? Visibility.Visible : Visibility.Collapsed;
+        VidSyncCard.Visibility = _vidAccounts.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        VidSync.IsChecked = _settings.VidSyncAll;
+        VidSyncGame.IsChecked = _settings.VidSyncGame;
+        var bkDate = Cs2Video.BackupDate(_vidAcc!);
+        VidBackupCard.Visibility = bkDate is null ? Visibility.Collapsed : Visibility.Visible;
+        if (bkDate is { } bd) VidBackupSub.Text = T("vid.bk.x", bd.ToString("g", Culture));
+        RenderLaunch();
+        VidSyncSub.Text = T(_settings.VidSyncAll ? "vid.sync.on" : "vid.sync.off", _vidAccounts.Count);
         bool locked = Cs2Video.IsLocked(_vidAcc!.File);
         VidLock.IsChecked = locked;
         VidLockTitle.Text = T(locked ? "vid.lock.on.t" : "vid.lock.off.t");
@@ -77,21 +85,51 @@ public partial class MainWindow
         int.TryParse(Get("setting.defaultres"), out var w);
         int.TryParse(Get("setting.defaultresheight"), out var h);
         if (w > 0 && h > 0 && !modes.Contains((w, h))) modes.Insert(0, (w, h));
+        // Hz: los exactos del monitor a esa resolucion (DXGI, como CS2). Si no se pueden leer, los redondos de Windows
+        var rates = DisplayRates.All();
+        List<int> RatesAt(int rw, int rh) => rates.Count > 0 ? DisplayRates.For(rw, rh, rates) : [.. hzs.Select(z => z * 1000)];
+        double curHz = double.TryParse(Get("setting.refreshrate_numerator"), out var num) && double.TryParse(Get("setting.refreshrate_denominator"), out var den) && den > 0 ? num / den : 0;
+        int curMilli = (int)Math.Round(curHz * 1000);
+        // Al cambiar de resolucion, la frecuencia pasa a la exacta de esa resolucion (la mas parecida a la de ahora)
+        Dictionary<string, string> ResChange(int rw, int rh)
+        {
+            var d = D(("setting.defaultres", rw.ToString()), ("setting.defaultresheight", rh.ToString()));
+            if (curHz > 0 && DisplayRates.Closest(RatesAt(rw, rh), curHz) is > 0 and var c && Math.Abs(c - curMilli) > 1)
+            { d["setting.refreshrate_numerator"] = c.ToString(); d["setting.refreshrate_denominator"] = "1000"; }
+            return d;
+        }
         AddVidRow(VidScreen, "vid.res", "vid.res.h", PickButton($"{w} × {h}",
-            modes.Select(m => ($"{m.W} × {m.H}", m.W == w && m.H == h, D(("setting.defaultres", m.W.ToString()), ("setting.defaultresheight", m.H.ToString())))).ToList()));
+            modes.Select(m => ($"{m.W} × {m.H}", m.W == w && m.H == h, ResChange(m.W, m.H))).ToList()));
         AddVidRow(VidScreen, "vid.aspect", "vid.aspect.h", Seg(
             ("4:3", D(("setting.aspectratiomode", "0"))), ("16:9", D(("setting.aspectratiomode", "1"))), ("16:10", D(("setting.aspectratiomode", "2")))));
-        AddVidRow(VidScreen, "vid.mode", "vid.mode.h", Seg(
-            (T("vid.mode.full"), D(("setting.fullscreen", "1"), ("setting.nowindowborder", "0"))),
-            (T("vid.mode.borderless"), D(("setting.fullscreen", "0"), ("setting.nowindowborder", "1"))),
-            (T("vid.mode.window"), D(("setting.fullscreen", "0"), ("setting.nowindowborder", "0")))));
-        double curHz = double.TryParse(Get("setting.refreshrate_numerator"), out var num) && double.TryParse(Get("setting.refreshrate_denominator"), out var den) && den > 0 ? num / den : 0;
-        int curHzR = (int)Math.Round(curHz);
-        if (curHzR > 0 && !hzs.Contains(curHzR)) hzs.Insert(0, curHzR);
-        AddVidRow(VidScreen, "vid.hz", "vid.hz.h", PickButton(curHzR > 0 ? $"{curHzR} Hz" : "-",
-            hzs.Select(z => ($"{z} Hz", z == curHzR, z == curHzR
+        // Modo de pantalla como lo guarda CS2: completa = fullscreen 1; completa en ventana = coop_fullscreen 1 (sin bordes);
+        // ventana = todo a 0. Antes RNX no tocaba coop_fullscreen y su "sin bordes" no era el modo de CS2.
+        int mode = Get("setting.fullscreen") == "1" ? 0 : Get("setting.coop_fullscreen") == "1" || Get("setting.nowindowborder") == "1" ? 1 : 2;
+        AddVidRow(VidScreen, "vid.mode", "vid.mode.h", SegAt(mode,
+            (T("vid.mode.full"), Cs2Video.DisplayMode(0)),
+            (T("vid.mode.borderless"), Cs2Video.DisplayMode(1)),
+            (T("vid.mode.window"), Cs2Video.DisplayMode(2))));
+        var here = RatesAt(w, h);
+        bool exact = curMilli <= 0 || DisplayRates.Matches(here, curMilli);
+        var hzItems = here.Select(z => (DisplayRates.Label(z, Culture), Math.Abs(z - curMilli) <= 1, Math.Abs(z - curMilli) <= 1
                 ? new Dictionary<string, string>()
-                : D(("setting.refreshrate_numerator", (z * 1000).ToString()), ("setting.refreshrate_denominator", "1000")))).ToList()));
+                : D(("setting.refreshrate_numerator", z.ToString()), ("setting.refreshrate_denominator", "1000")))).ToList();
+        var hzPick = PickButton(curMilli > 0 ? DisplayRates.Label(curMilli, Culture) : "-", hzItems);
+        FrameworkElement hzCtl = hzPick;
+        if (!exact && here.Count > 0)
+        {
+            // Lo que hay no es un modo real del monitor (p. ej. 240,000 en un monitor de 240,084): un clic lo arregla
+            int fix = DisplayRates.Closest(here, curHz);
+            var sp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right };
+            sp.Children.Add(hzPick);
+            var warn = new Button { Style = (Style)FindResource("GhostButton"), Margin = new Thickness(0, 6, 0, 0), HorizontalAlignment = HorizontalAlignment.Right,
+                                    Content = T("vid.hz.fix", DisplayRates.Label(fix, Culture), (fix / 1000.0).ToString("0.000", Culture)) };
+            warn.SetResourceReference(Control.ForegroundProperty, "Warn");
+            warn.Click += (_, _) => ApplyVid(D(("setting.refreshrate_numerator", fix.ToString()), ("setting.refreshrate_denominator", "1000")), T("vid.hz"));
+            sp.Children.Add(warn);
+            hzCtl = sp;
+        }
+        AddVidRow(VidScreen, "vid.hz", "vid.hz.h", hzCtl);
         AddVidRow(VidScreen, "vid.vsync", "vid.vsync.h", Seg(
             (T("vid.off"), D(("setting.mat_vsync", "0"))), (T("vid.on"), D(("setting.mat_vsync", "1")))), last: true);
 
@@ -141,6 +179,21 @@ public partial class MainWindow
         foreach (var (label, ch) in opts)
         {
             var rb = new RadioButton { Style = (Style)FindResource("SegItem"), Content = label, IsChecked = IsVid(ch), GroupName = group };
+            rb.Click += (_, _) => ApplyVid(ch, label);
+            sp.Children.Add(rb);
+        }
+        return new Border { Style = (Style)FindResource("SegBox"), Child = sp, VerticalAlignment = VerticalAlignment.Center };
+    }
+
+    /// <summary>Como Seg, pero la opcion marcada la decide quien llama (cuando no basta con comparar las claves).</summary>
+    private FrameworkElement SegAt(int current, params (string Label, Dictionary<string, string> Changes)[] opts)
+    {
+        var sp = new StackPanel { Orientation = Orientation.Horizontal };
+        string group = "vid" + Guid.NewGuid().ToString("N")[..8];
+        for (int i = 0; i < opts.Length; i++)
+        {
+            var (label, ch) = opts[i];
+            var rb = new RadioButton { Style = (Style)FindResource("SegItem"), Content = label, IsChecked = i == current, GroupName = group };
             rb.Click += (_, _) => ApplyVid(ch, label);
             sp.Children.Add(rb);
         }
@@ -202,7 +255,8 @@ public partial class MainWindow
             Cs2Video.BackupOnce(_vidAcc.File);
             Cs2Video.Write(_vidAcc.File, changes);
             Logger.Detail(T("lg.vid.saved", _vidAcc.Name, what));
-            ShowToast(T("vid.toast.saved", what));
+            int others = SyncOthers(a => { Cs2Video.BackupOnce(a.File); Cs2Video.Write(a.File, changes); });
+            ShowToast(others > 0 ? T("vid.toast.savedAll", what, others + 1) : T("vid.toast.saved", what));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
@@ -216,6 +270,7 @@ public partial class MainWindow
         {
             Cs2Video.SetLocked(_vidAcc.File, lockIt);
             Logger.Info(T(lockIt ? "lg.vid.locked" : "lg.vid.unlocked", _vidAcc.Name));
+            SyncOthers(a => Cs2Video.SetLocked(a.File, lockIt));
             ShowToast(T(lockIt ? "vid.toast.lockOn" : "vid.toast.lockOff"));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
@@ -223,6 +278,174 @@ public partial class MainWindow
     }
 
     private void VidRefresh_Click(object s, RoutedEventArgs e) => LoadVideo();
+
+    // ---- Todas las cuentas
+
+    /// <summary>Con "aplicar a todas" activado, hace lo mismo en las demas cuentas. Devuelve en cuantas lo hizo.</summary>
+    private int SyncOthers(Action<Cs2Video.Account> act)
+    {
+        if (!_settings.VidSyncAll || _vidAcc is null) return 0;
+        int n = 0;
+        foreach (var a in _vidAccounts.Where(a => a.Id != _vidAcc.Id))
+        {
+            try { act(a); n++; }
+            catch (Exception ex) { Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
+        }
+        return n;
+    }
+
+    /// <summary>Copia la configuracion de video de la cuenta elegida (y si esta bloqueada) a las demas.</summary>
+    private int CopyVideoToOthers()
+    {
+        if (_vidAcc is null) return 0;
+        var src = Cs2Video.Read(_vidAcc.File);
+        bool locked = Cs2Video.IsLocked(_vidAcc.File);
+        int n = 0;
+        foreach (var a in _vidAccounts.Where(a => a.Id != _vidAcc.Id))
+        {
+            try
+            {
+                Cs2Video.BackupOnce(a.File);
+                Cs2Video.Write(a.File, src);
+                Cs2Video.SetLocked(a.File, locked);
+                if (_settings.VidSyncGame) Logger.Detail($"VIDEO: {a.Name}: {Cs2Video.CopyGameConfig(_vidAcc, a)} archivos de juego copiados");
+                n++;
+            }
+            catch (Exception ex) { Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
+        }
+        Logger.Ok(T("lg.vid.synced", _vidAcc.Name, n));
+        return n;
+    }
+
+    private async Task<bool> AskSyncAsync() =>
+        _vidAcc is not null && await Confirm(T("vid.sync.t").ToUpper(Culture), T("vid.sync.dlg.t", _vidAcc.Name, _vidAccounts.Count - 1),
+                                             T(_settings.VidSyncGame ? "vid.sync.dlg.game" : "vid.sync.dlg.x"), T("vid.sync.now"), T("dlg.cancel"));
+
+    private async void VidSyncGame_Click(object s, RoutedEventArgs e)
+    {
+        _settings.VidSyncGame = VidSyncGame.IsChecked == true;
+        _settings.Save();
+        // Con la sincronizacion ya activada, se copia ahora (preguntando)
+        if (_settings.VidSyncGame && _settings.VidSyncAll && await AskSyncAsync() && await CloseCs2ForConfigAsync())
+        {
+            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+            catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
+        }
+        RenderVideo();
+    }
+
+    // ---- Volver a la config de CS2 del ultimo backup
+
+    private async void VidBackupRestore_Click(object s, RoutedEventArgs e)
+    {
+        if (_vidAcc is null || Cs2Video.BackupDate(_vidAcc) is not { } when) return;
+        var acc = _vidAcc;
+        if (!await Confirm(T("vid.bk.t").ToUpper(Culture), T("vid.bk.dlg.t", acc.Name, when.ToString("g", Culture)), T("vid.bk.dlg.x"), T("vid.bk.btn"), T("dlg.cancel"))) return;
+        if (!await CloseCs2ForConfigAsync()) return;
+        try
+        {
+            int n = Cs2Video.RestoreFromBackup(acc);
+            Logger.Ok(T("lg.vid.bk", acc.Name, n, when.ToString("g", Culture)));
+            // Opciones de lanzamiento: solo si eran otras (y con Steam cerrado; si no se quiere cerrar, se dejan como estan)
+            var launch = Cs2Video.BackupLaunchOptions(acc);
+            bool launchOk = true;
+            if (launch is not null && launch.Trim() != Cs2Launch.Read(acc).Trim())
+            {
+                launchOk = !Cs2Launch.SteamRunning()
+                           || (await Confirm(T("launch.t").ToUpper(Culture), T("launch.steam.t"), T("vid.bk.steam"), T("launch.steam.yes"), T("vid.bk.skip")) && await Cs2Launch.CloseSteamAsync());
+                if (launchOk) Cs2Launch.Write(acc, launch);
+            }
+            ShowToast(T(launchOk ? "vid.bk.done" : "vid.bk.done.nolaunch", acc.Name));
+        }
+        catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
+        RenderVideo();
+    }
+
+    // ---- Opciones de lanzamiento (localconfig.vdf de Steam)
+
+    private string _launchSaved = "";
+    private bool _launchLoading;
+
+    private void RenderLaunch()
+    {
+        if (_vidAcc is null) return;
+        _launchLoading = true;
+        try { _launchSaved = Cs2Launch.Read(_vidAcc); }
+        catch (Exception ex) { Logger.Detail("LAUNCH: " + ex.Message); _launchSaved = ""; }
+        VidLaunchCard.Visibility = Cs2Launch.ConfigFile(_vidAcc) is null ? Visibility.Collapsed : Visibility.Visible;
+        VidLaunchBox.Text = _launchSaved;
+        _launchLoading = false;
+        RenderLaunchChips();
+    }
+
+    private void RenderLaunchChips()
+    {
+        VidLaunchChips.Children.Clear();
+        foreach (var (opt, key) in Cs2Launch.Common)
+        {
+            bool on = Cs2Launch.Has(VidLaunchBox.Text, opt);
+            var chip = new Button { Style = (Style)FindResource("GhostButton"), Height = 30, Margin = new Thickness(0, 0, 8, 8),
+                                                                               Padding = new Thickness(10, 0, 10, 0), ToolTip = T(key) };
+            var sp = new StackPanel { Orientation = Orientation.Horizontal };
+            sp.Children.Add(new TextBlock { Text = on ? "\uE73E" : "\uE710", FontFamily = new System.Windows.Media.FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 10, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) });
+            sp.Children.Add(new TextBlock { Text = opt, FontFamily = (System.Windows.Media.FontFamily)FindResource("Mono"), FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center });
+            chip.Content = sp;
+            if (on) chip.SetResourceReference(Control.BorderBrushProperty, "Accent");
+            System.Windows.Automation.AutomationProperties.SetName(chip, opt + ": " + T(key));
+            var o = opt;
+            chip.Click += (_, _) => VidLaunchBox.Text = Cs2Launch.Toggle(VidLaunchBox.Text, o, !Cs2Launch.Has(VidLaunchBox.Text, o));
+            VidLaunchChips.Children.Add(chip);
+        }
+        VidLaunchSave.IsEnabled = VidLaunchBox.Text.Trim() != _launchSaved.Trim();
+    }
+
+    private void VidLaunchBox_TextChanged(object s, TextChangedEventArgs e) { if (!_launchLoading) RenderLaunchChips(); }
+
+    private async void VidLaunchSave_Click(object s, RoutedEventArgs e)
+    {
+        if (_vidAcc is null) return;
+        var opts = VidLaunchBox.Text.Trim();
+        // Steam reescribe localconfig.vdf al cerrarse: hay que guardarlo con Steam cerrado
+        if (Cs2Launch.SteamRunning())
+        {
+            if (!await Confirm(T("launch.t").ToUpper(Culture), T("launch.steam.t"), T("launch.steam.x"), T("launch.steam.yes"), T("dlg.cancel"))) return;
+            VidLaunchSave.IsEnabled = false;
+            if (!await Cs2Launch.CloseSteamAsync()) { ShowToast(T("launch.steam.fail")); VidLaunchSave.IsEnabled = true; return; }
+        }
+        int n = 0;
+        try
+        {
+            Cs2Launch.Write(_vidAcc, opts); n = 1;
+            n += SyncOthers(a => { if (Cs2Launch.ConfigFile(a) is not null) Cs2Launch.Write(a, opts); });
+            ShowToast(n > 1 ? T("launch.saved.all", n) : T("launch.saved"));
+        }
+        catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
+        RenderLaunch();
+    }
+
+    private async void VidSync_Click(object s, RoutedEventArgs e)
+    {
+        bool on = VidSync.IsChecked == true;
+        if (on)
+        {
+            if (!await AskSyncAsync()) { VidSync.IsChecked = false; return; }
+            if (!await CloseCs2ForConfigAsync()) { VidSync.IsChecked = false; return; }
+            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+            catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); VidSync.IsChecked = false; return; }
+        }
+        _settings.VidSyncAll = on;
+        _settings.Save();
+        RenderVideo();
+    }
+
+    private async void VidSyncNow_Click(object s, RoutedEventArgs e)
+    {
+        if (!await AskSyncAsync()) return;
+        if (!await CloseCs2ForConfigAsync()) return;
+        try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+        catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
+        RenderVideo();
+    }
 
     // ---- Config completa de RNX
     private async Task<bool> CloseCs2ForConfigAsync()
@@ -243,6 +466,7 @@ public partial class MainWindow
         {
             int n = Cs2Video.ApplyRnxConfig(_vidAcc);
             Logger.Ok(T("lg.vid.rnx", _vidAcc.Name, n));
+            SyncOthers(a => Logger.Ok(T("lg.vid.rnx", a.Name, Cs2Video.ApplyRnxConfig(a))));
             ShowToast(T("vid.rnx.toast"));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
@@ -258,6 +482,7 @@ public partial class MainWindow
         {
             int n = Cs2Video.RestoreConfig(_vidAcc);
             Logger.Ok(T("lg.vid.rnxRestored", _vidAcc.Name, n));
+            SyncOthers(a => { if (Cs2Video.HasConfigBackup(a)) Logger.Ok(T("lg.vid.rnxRestored", a.Name, Cs2Video.RestoreConfig(a))); });
             ShowToast(T("vid.rnx.restored"));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }

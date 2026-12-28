@@ -339,7 +339,19 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.6 (current)
+### v5.8.7 (current)
+- **CS2 font:**
+  - RNX no longer freezes when CS2 loses the custom font (for example after a CS2 update or a Steam file check). Before, the preview kept the font file of CS2 open and failed thousands of times when it disappeared; putting the font back also failed because the file was in use.
+  - If CS2 loses your font, RNX shows a notice with **Put it back**. You can also turn on **Put it back automatically if CS2 loses it**.
+- **CS2 refresh rate:** RNX now uses the exact rates of your monitor, the same ones CS2 uses (for example 240.084 Hz, not 240). Before, it wrote a round number that did not match any real mode of the monitor. If the file has a rate that is not real, a button fixes it. Changing the resolution keeps the exact rate of the new resolution.
+- **Display mode:** Full screen, Fullscreen windowed and Window are saved as CS2 does (with `coop_fullscreen`). Before, "Borderless window" was the CS:GO way.
+- **Apply to all accounts:** in CS2 Video, a switch and a **Sync now** button copy the settings of the chosen account to the other Steam accounts of the PC. While it is on, every change is saved in all of them. Optionally, also binds, sensitivity, crosshair and game options (each account keeps its in-game name).
+- **Launch options** of CS2 from RNX, with quick buttons for the usual ones. Steam has to be closed to save them: RNX asks before closing it.
+- **Back to the backup:** puts the CS2 settings of an account back as they were in the last RNX backup (video, binds, sensitivity, crosshair and launch options).
+- **Windows 26H2:** new section in Windows → Maintenance, with a dot while the PC has an older version (23H2, 24H2, 25H2 or Windows 10). It shows what stops the update (Windows Update pinned to an old version, processor or TPM not compatible, space) and prepares it through Windows Update, without an ISO. When the PC has 26H2, RNX removes the pin by itself.
+- **Start with Windows** comes on by default. With this version it turns on once, also for those who had it off; if you turn it off again, it stays off.
+
+### v5.8.6
 - **Lighter and smoother:**
   - The Downloads list updates every 1.5 s while something is downloading or waiting, and every 5 s when nothing is. When you come back to the page, restore or maximize the window, it updates at once.
   - When the HUD is hidden it is not drawn, and it checks less often (unless the HUD page is open).

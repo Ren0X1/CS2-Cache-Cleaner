@@ -129,6 +129,24 @@ public sealed class Settings
     /// <summary>Cuenta de Steam elegida en Video CS2.</summary>
     public string VideoAccount { get; set; } = "";
 
+    /// <summary>Video CS2: cada cambio se guarda en todas las cuentas de Steam del PC (no solo en la elegida).</summary>
+    public bool VidSyncAll { get; set; }
+
+    /// <summary>Con VidSyncAll: copiar tambien binds, sensibilidad, mira y opciones de juego (no solo el video).</summary>
+    public bool VidSyncGame { get; set; }
+
+    /// <summary>Si CS2 pierde la fuente personalizada (al actualizarse), RNX la vuelve a poner sola.</summary>
+    public bool FontAuto { get; set; }
+
+    /// <summary>Archivo de la ultima fuente puesta en CS2 (para volver a ponerla). Es de este PC: no viaja.</summary>
+    public string FontApplied { get; set; } = "";
+
+    /// <summary>
+    /// 5.8.7: arrancar con Windows pasa a venir activado. Se enciende una sola vez (tambien a quien lo tenia apagado);
+    /// despues manda lo que elija el usuario. No viaja en el backup (es de este PC).
+    /// </summary>
+    public bool AutostartDefaulted { get; set; }
+
     /// <summary>Punto de restauracion de Windows antes de Completa y Todo.</summary>
     public bool RestorePoint { get; set; } = true;
 
@@ -228,6 +246,9 @@ public sealed class Settings
         public string? HudScene { get; set; }
         public bool? HudLocked { get; set; }
         public string? VideoAccount { get; set; }
+        public bool? VidSyncAll { get; set; }
+        public bool? VidSyncGame { get; set; }
+        public bool? FontAuto { get; set; }
         public List<string>? LanKnown { get; set; }
         public Dictionary<string, string>? LanNames { get; set; }
         public List<BenchRun>? BenchRuns { get; set; }
@@ -269,7 +290,7 @@ public sealed class Settings
         HudEnabled = HudEnabled, HudHotkeyMods = HudHotkeyMods, HudHotkeyVk = HudHotkeyVk, HudStyle = HudStyle, HudCorner = HudCorner,
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, NewPcApps = NewPcApps, WinColors = WinColors,
-        Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock, CustomResKept = CustomResKept, SteamAchMissing = SteamAchMissing, Cs2NoFso = Cs2NoFso,
+        Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, VidSyncAll = VidSyncAll, VidSyncGame = VidSyncGame, FontAuto = FontAuto, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock, CustomResKept = CustomResKept, SteamAchMissing = SteamAchMissing, Cs2NoFso = Cs2NoFso,
         WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DlQuality = DlQuality, DlLimit = DlLimit, DlLimitKb = DlLimitKb, DlFolder = DlFolder, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
@@ -322,6 +343,9 @@ public sealed class Settings
         if (p.HudScene is { } x3) HudScene = x3;
         if (p.HudLocked is { } x4) HudLocked = x4;
         if (p.VideoAccount is { } x5) VideoAccount = x5;
+        if (p.VidSyncAll is { } vsa) VidSyncAll = vsa;
+        if (p.VidSyncGame is { } vsg) VidSyncGame = vsg;
+        if (p.FontAuto is { } fau) FontAuto = fau;
         if (p.LanKnown is { } x6) LanKnown = x6;
         if (p.LanNames is { } x7) LanNames = x7;
         if (p.BenchRuns is { } x8) BenchRuns = x8;

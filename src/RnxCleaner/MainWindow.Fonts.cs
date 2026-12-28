@@ -37,9 +37,12 @@ public partial class MainWindow
         if (!has) return;
 
         var st = Cs2Fonts.Read(dir!);
-        FontState.Text = st.Custom ? T("font.state.custom", st.Family, (int)Math.Round(st.Size * 100)) : T("font.state.original");
-        FontState.SetResourceReference(TextBlock.ForegroundProperty, st.Custom ? "Accent" : "Ink");
-        if (st.Custom && st.Family is not null)
+        FontLostText.Visibility = FontReapplyBtn.Visibility = st.Missing ? Visibility.Visible : Visibility.Collapsed;
+        FontAuto.IsChecked = _settings.FontAuto;
+        FontState.Text = st.Missing ? T("font.state.missing", st.Family)
+                       : st.Custom ? T("font.state.custom", st.Family, (int)Math.Round(st.Size * 100)) : T("font.state.original");
+        FontState.SetResourceReference(TextBlock.ForegroundProperty, st.Missing ? "Warn" : st.Custom ? "Accent" : "Ink");
+        if (st.Custom && !st.Missing && st.Family is not null)
         {
             var file = st.FontFiles.Select(f => System.IO.Path.Combine(dir!, f)).FirstOrDefault();
             FontState.FontFamily = file is not null ? Cs2Fonts.Preview(new(file, st.Family)) ?? FontFamily : FontFamily;
@@ -103,6 +106,92 @@ public partial class MainWindow
         }
     }
 
+    // ---- CS2 ha perdido la fuente (una actualizacion o "verificar archivos" la quita)
+
+    private System.Windows.Threading.DispatcherTimer? _fontLostTimer;
+    private bool _fontLostHidden;
+    private DateTime _fontLostChecked;
+
+    /// <summary>Comprueba al abrir, al volver a la ventana (como mucho cada minuto) y cada 10 minutos.</summary>
+    private void HookFontLost()
+    {
+        if (SnapMode) return;
+        Loaded += (_, _) => _ = CheckFontLostAsync();
+        Activated += (_, _) => { if (DateTime.UtcNow - _fontLostChecked > TimeSpan.FromMinutes(1)) _ = CheckFontLostAsync(); };
+        _fontLostTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(10) };
+        _fontLostTimer.Tick += (_, _) => _ = CheckFontLostAsync();
+        _fontLostTimer.Start();
+    }
+
+    /// <summary>La fuente que habia puesta: la guardada, la de RNX o una instalada con ese nombre.</summary>
+    private Cs2Fonts.FontFile? LostFont(string? family)
+    {
+        if (_settings.FontApplied is { Length: > 0 } p && System.IO.File.Exists(p) && Cs2Fonts.FamilyOf(p) is { } fam) return new(p, fam);
+        if (family is null) return null;
+        if (Cs2Fonts.RnxFont() is { } rnx && rnx.Family.Equals(family, StringComparison.OrdinalIgnoreCase)) return rnx;
+        return (_installedFonts ?? Cs2Fonts.Installed()).FirstOrDefault(f => f.Family.Equals(family, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task CheckFontLostAsync()
+    {
+        _fontLostChecked = DateTime.UtcNow;
+        try
+        {
+            var dir = Cs2Fonts.GameFontsDir();
+            var st = dir is null ? null : await Task.Run(() => Cs2Fonts.Read(dir));
+            if (st is not { Missing: true }) { FontLostBar.Visibility = Visibility.Collapsed; _fontLostHidden = false; return; }
+            if (_settings.FontAuto && await Task.Run(() => LostFont(st.Family)) is { } f)
+            {
+                // Sin cerrar CS2: si esta abierto, la vera la proxima vez que lo abras
+                await Task.Run(() => Cs2Fonts.Apply(dir!, f, st.Size));
+                Logger.Ok(T("lg.font.auto", f.Family));
+                ShowToast(T("font.auto.done", f.Family));
+                FontLostBar.Visibility = Visibility.Collapsed;
+                if (PageFonts.IsVisible) RenderFonts();
+                return;
+            }
+            if (_fontLostHidden) return;
+            FontLostBarText.Text = T("font.lost.bar", st.Family);
+            if (FontLostBar.Visibility != Visibility.Visible) { FontLostBar.Visibility = Visibility.Visible; Motion.SlideIn(FontLostBar, 0, -10, 260); }
+        }
+        catch (Exception ex) { Logger.Detail("FONTS: comprobar: " + ex.Message); }
+    }
+
+    private void FontLostClose_Click(object s, RoutedEventArgs e) { _fontLostHidden = true; FontLostBar.Visibility = Visibility.Collapsed; }
+
+    private async void FontReapply_Click(object s, RoutedEventArgs e)
+    {
+        var dir = Cs2Fonts.GameFontsDir();
+        if (dir is null) return;
+        var st = Cs2Fonts.Read(dir);
+        if (LostFont(st.Family) is not { } f) { NavFonts.IsChecked = true; ShowToast(T("font.lost.pick")); return; }
+        try
+        {
+            await Task.Run(() => Cs2Fonts.Apply(dir, f, st.Size));
+            _settings.FontApplied = f.Path; _settings.Save();
+            FontLostBar.Visibility = Visibility.Collapsed;
+            ShowToast(T(SystemInfo.IsRunning("cs2") ? "font.lost.done.open" : "font.lost.done", f.Family));
+        }
+        catch (Exception ex) { Logger.Error(T("lg.font.fail", ex.Message)); ShowToast(T("lg.font.fail", ex.Message)); }
+        if (PageFonts.IsVisible) RenderFonts();
+    }
+
+    private void FontAuto_Click(object s, RoutedEventArgs e)
+    {
+        _settings.FontAuto = FontAuto.IsChecked == true;
+        _settings.Save();
+        if (_settings.FontAuto) _ = CheckFontLostAsync();
+    }
+
+    /// <summary>Quita de la ventana las fuentes cargadas desde archivo (las de vista previa) y deja la normal.</summary>
+    internal void ResetMissingFonts()
+    {
+        foreach (var tb in FindKids<TextBlock>(this))
+            if (tb.FontFamily?.BaseUri is not null) tb.FontFamily = FontFamily;
+        foreach (var c in FindKids<Control>(this))
+            if (c.FontFamily?.BaseUri is not null) c.FontFamily = FontFamily;
+    }
+
     private void FontSearch_TextChanged(object s, TextChangedEventArgs e) { _fontPage = 0; RenderFontList(); }
     private void FontPrev_Click(object s, RoutedEventArgs e) { _fontPage--; RenderFontList(); }
     private void FontNext_Click(object s, RoutedEventArgs e) { _fontPage++; RenderFontList(); }
@@ -114,7 +203,11 @@ public partial class MainWindow
         if (!await CloseCs2ForConfigAsync()) return;
         try
         {
-            Cs2Fonts.Apply(dir, font, _settings.FontSize);
+            // Fuera del hilo de la ventana: si el archivo esta ocupado, los reintentos no la dejan pillada
+            await Task.Run(() => Cs2Fonts.Apply(dir, font, _settings.FontSize));
+            _settings.FontApplied = font.Path;
+            _settings.Save();
+            FontLostBar.Visibility = Visibility.Collapsed;
             ShowToast(T("font.toast.applied", font.Family));
         }
         catch (Exception ex) { Logger.Error(T("lg.font.fail", ex.Message)); ShowToast(T("lg.font.fail", ex.Message)); }
@@ -143,6 +236,9 @@ public partial class MainWindow
         try
         {
             Cs2Fonts.RestoreOriginal(dir);
+            _settings.FontApplied = "";
+            _settings.Save();
+            FontLostBar.Visibility = Visibility.Collapsed;
             ShowToast(T("font.toast.original"));
         }
         catch (Exception ex) { Logger.Error(T("lg.font.fail", ex.Message)); ShowToast(T("lg.font.fail", ex.Message)); }

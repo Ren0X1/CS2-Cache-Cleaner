@@ -1363,14 +1363,21 @@ public partial class App : Application
     private static string? _lastError;
     private static DateTime _lastErrorAt;
 
+    private static int _repeats;
+
     private static void OnUnhandled(object s, DispatcherUnhandledExceptionEventArgs e)
     {
-        Logger.Error("Error inesperado: " + e.Exception);
+        var msg = e.Exception.Message;
+        bool again = msg == _lastError && DateTime.UtcNow - _lastErrorAt < TimeSpan.FromSeconds(30);
+        // El mismo fallo en cada dibujado se apunta una vez (antes eran miles de lineas y la ventana se quedaba pillada)
+        if (!again) { if (_repeats > 0) Logger.Warn($"(el error anterior se repitio {_repeats} veces)"); _repeats = 0; Logger.Error("Error inesperado: " + e.Exception); }
+        else _repeats++;
         if (SnapMode) { e.Handled = true; Current.Shutdown(1); return; }
         e.Handled = true;
-        // El mismo fallo varias veces seguidas (p. ej. en cada scroll) se avisa una sola vez
-        var msg = e.Exception.Message;
-        if (msg == _lastError && DateTime.UtcNow - _lastErrorAt < TimeSpan.FromSeconds(30)) return;
+        // Una fuente que ya no existe (la han borrado mientras se veia): la ventana vuelve a la fuente normal
+        if (e.Exception is System.IO.FileNotFoundException && e.Exception.StackTrace?.Contains("FontCache") == true && Current.MainWindow is MainWindow fw)
+            try { fw.ResetMissingFonts(); } catch { }
+        if (again) return;
         _lastError = msg; _lastErrorAt = DateTime.UtcNow;
         // Con la ventana abierta, un aviso dentro de la app; si no, el cuadro de siempre
         if (Current.MainWindow is MainWindow { IsVisible: true } mw) { try { mw.ShowError(); return; } catch { } }
