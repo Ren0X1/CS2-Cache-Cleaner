@@ -339,7 +339,12 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.3 (current)
+### v5.8.4 (current)
+- **Downloads:** the list updates again every 1.5 s while the page is on screen. Before, it stopped after hiding or minimizing the window, or after going to another page, and did not start again.
+- **Prism stays closed when you close it:** if you closed Prism right when RNX was reading the list, Prism's helper opened it again. Now RNX closes it again right away.
+- **Speed limit by hand:** besides 10, 5 and 2 MB/s, choose **Other** and type any speed, for example 0.5 or 25 MB/s.
+
+### v5.8.3
 - **Downloads:** RNX no longer opens Prism by itself. If Prism is closed, the page says so and has a **Start Prism** button; pasting a link also starts it.
 - **Stop Prism** button: it pauses the downloads first, so they continue where they left off next time, and then closes Prism.
 - **Start with Windows** switch for Prism, which works the same way as turning it off in Task Manager. Prism respects it and does not turn it back on.

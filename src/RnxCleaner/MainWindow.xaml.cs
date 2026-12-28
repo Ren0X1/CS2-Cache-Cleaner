@@ -1923,6 +1923,32 @@ public partial class MainWindow : Window
             case "dlstop": NavDownloads.IsChecked = true; await Task.Delay(8000); await StopPrismAsync(); await Task.Delay(2500); break;
             case "dlstart": NavDownloads.IsChecked = true; await Task.Delay(5000); await StartPrismAsync(); await Task.Delay(4000); break;
             case "dlstoppeddemo": NavDownloads.IsChecked = true; await Task.Delay(6000); _dlTimer?.Stop(); _dlState = DlState.Stopped; RenderDownloads(); await Task.Delay(800); break;
+            case "dlpoll":
+            {
+                void Mark(string what) => System.IO.File.AppendAllText(file + ".txt", $"{DateTime.Now:HH:mm:ss.f} {what} polls={_dlPolls} timer={_dlTimer?.IsEnabled}\n");
+                NavDownloads.IsChecked = true; await Task.Delay(9000); Mark("en descargas 9 s");
+                NavSettings.IsChecked = true; await Task.Delay(6000); Mark("6 s en otra pagina");
+                NavDownloads.IsChecked = true; await Task.Delay(6000); Mark("6 s tras volver");
+                Hide(); await Task.Delay(6000); Mark("6 s con la ventana oculta");
+                Show(); await Task.Delay(6000); Mark("6 s tras mostrarla");
+                WindowState = WindowState.Minimized; await Task.Delay(4500); Mark("4,5 s minimizada");
+                WindowState = WindowState.Normal; await Task.Delay(6000); Mark("6 s tras restaurar");
+                break;
+            }
+            case "dlwatch":
+            case "dlwatch2":
+                NavDownloads.IsChecked = true;
+                await Task.Delay(4000);
+                if (page == "dlwatch2") { System.IO.File.AppendAllText(file + ".txt", $"{DateTime.Now:HH:mm:ss.f} antes state={_dlState} timer={_dlTimer?.IsEnabled}\n"); _ = PrismDm.StartAsync(CancellationToken.None); }
+                for (int i = 0; i < 16; i++)
+                {
+                    var rows = _dlList is null ? "(sin lista)" : string.Join(" || ", _dlList.Children.OfType<FrameworkElement>().Select(fe =>
+                        string.Join(" | ", WalkTexts(fe)) + " bar=" + (FindKids<ProgressBar>(fe).FirstOrDefault()?.Value.ToString("0.0") ?? "-")));
+                    System.IO.File.AppendAllText(file + ".txt", $"{DateTime.Now:HH:mm:ss.f} state={_dlState} items={_dlItems.Count} {rows}\n");
+                    await Task.Delay(1500);
+                }
+                break;
+            case "dllimitdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); { var old = _settings.DlLimitKb; _settings.DlLimitKb = 1536; RenderDownloads(); _settings.DlLimitKb = old; } await Task.Delay(800); break;
             case "downloadsdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); await Task.Delay(800); break;
             case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "remote": NavWinRemote.IsChecked = true; await Task.Delay(4000); break;

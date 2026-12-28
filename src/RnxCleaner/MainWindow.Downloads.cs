@@ -26,6 +26,7 @@ public partial class MainWindow
     private long _dlTotal;
     private string? _dlVersion, _dlLatest;
     private List<PrismDm.Browser> _dlBrowsers = [];
+    internal int _dlPolls;
     private bool _dlIdm, _dlBusy, _dlLimitSent, _dlPolling;
     private string _dlProgress = "", _dlFilter = "all";
     private DispatcherTimer? _dlTimer;
@@ -38,12 +39,21 @@ public partial class MainWindow
     {
         if (_dlTimer is null)
         {
+            // La lista se pide cada 1,5 s y solo con la pagina Descargas a la vista (otra pagina, ventana oculta o minimizada: nada)
             _dlTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
             _dlTimer.Tick += async (_, _) =>
             {
-                if (PageDownloads.Visibility != Visibility.Visible || !IsVisible) { _dlTimer.Stop(); return; }
+                if (!DownloadsOnScreen()) { _dlTimer.Stop(); return; }
                 await PollDownloadsAsync(false);
             };
+            // Al volver a verse (tras minimizar, ocultar o cambiar de pagina) se pide al momento y sigue el temporizador
+            void Back()
+            {
+                if (!DownloadsOnScreen() || _dlState == DlState.Loading) return;
+                if (!_dlTimer.IsEnabled) { _dlTimer.Start(); _ = PollDownloadsAsync(false); }
+            }
+            PageDownloads.IsVisibleChanged += (_, _) => Back();
+            StateChanged += (_, _) => Back();
         }
         _dlState = DlState.Loading;
         RenderDownloads();
@@ -51,6 +61,21 @@ public partial class MainWindow
         await PollDownloadsAsync(true);
         _dlTimer.Start();
     }
+
+    private static IEnumerable<T> FindKids<T>(DependencyObject o) where T : DependencyObject
+    {
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(o); i++)
+        {
+            var c = VisualTreeHelper.GetChild(o, i);
+            if (c is T t) yield return t;
+            foreach (var x in FindKids<T>(c)) yield return x;
+        }
+    }
+
+    private static IEnumerable<string> WalkTexts(DependencyObject o) =>
+        FindKids<TextBlock>(o).Where(t => t.IsVisible && t.Text.Length > 0).Select(t => t.Text);
+
+    private bool DownloadsOnScreen() => PageDownloads.IsVisible && WindowState != WindowState.Minimized;
 
     /// <summary>Lo que cambia poco: version instalada y publicada, navegadores, IDM.</summary>
     private async Task RefreshDownloadsInfoAsync()
@@ -75,13 +100,14 @@ public partial class MainWindow
             if (r.Fail == PrismDm.Fail.Disabled) { _dlState = DlState.Disabled; return; }
             if (r.Fail != PrismDm.Fail.None) { _dlState = DlState.Error; _dlError = r.Message; return; }
             _dlItems = PrismDm.ParseList(r.Data);
+            _dlPolls++;
             _dlState = DlState.Ready;
             if (full || before != DlState.Ready)
             {
                 var st = await PrismDm.CallAsync(["stats"], CancellationToken.None);
                 if (st.Fail == PrismDm.Fail.None) _dlTotal = PrismDm.TotalBytes(st.Data);
                 // El limite guardado en RNX (por ejemplo tras restaurar el backup) se aplica una vez por sesion
-                if (!_dlLimitSent && _settings.DlLimit > 0) { _dlLimitSent = true; await PrismDm.CallAsync(["limit", _settings.DlLimit + "M"], CancellationToken.None); }
+                if (!_dlLimitSent && _settings.DlLimitKbNow > 0) { _dlLimitSent = true; await PrismDm.CallAsync(["limit", _settings.DlLimitKbNow + "K"], CancellationToken.None); }
             }
         }
         catch (Exception ex) { _dlState = DlState.Error; _dlError = ex.Message; }
@@ -302,12 +328,46 @@ public partial class MainWindow
 
     private UIElement DlFilters()
     {
-        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        int[] limits = [0, 10, 5, 2];
-        var lim = Seg([.. limits.Select(l => l == 0 ? T("dl.lim.none") : l + " MB/s")], Math.Max(0, Array.IndexOf(limits, _settings.DlLimit)), i =>
+        var outer = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var row = new DockPanel();
+        outer.Children.Add(row);
+        // Limite: los rapidos (sin limite, 10, 5 y 2 MB/s) o uno a mano (Otro)
+        int[] limits = [0, 10 * 1024, 5 * 1024, 2 * 1024];
+        int now = _settings.DlLimitKbNow;
+        int sel = Array.IndexOf(limits, now);
+        if (sel < 0) sel = limits.Length;
+        var custom = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0),
+                                      Visibility = sel == limits.Length ? Visibility.Visible : Visibility.Collapsed };
+        var box = new TextBox { Width = 90, Height = 32, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center,
+                                Text = now > 0 ? (now / 1024.0).ToString("0.##", System.Globalization.CultureInfo.CurrentCulture) : "" };
+        System.Windows.Automation.AutomationProperties.SetName(box, T("dl.lim.custom"));
+        var lbl = DlLabel(T("dl.lim.custom"));
+        lbl.Margin = new Thickness(0, 0, 8, 0);
+        custom.Children.Add(lbl);
+        custom.Children.Add(box);
+        var unit = DlLabel("MB/s");
+        unit.Margin = new Thickness(6, 0, 8, 0);
+        custom.Children.Add(unit);
+        void ApplyCustom()
         {
-            _settings.DlLimit = limits[i]; _settings.Save(); _dlLimitSent = true;
-            _ = PrismDm.CallAsync(["limit", limits[i] == 0 ? "off" : limits[i] + "M"], CancellationToken.None);
+            var t = box.Text.Trim().Replace(',', '.');
+            if (!double.TryParse(t, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var mb) || mb < 0.05 || mb > 10000)
+            { ShowToast(T("dl.lim.bad")); return; }
+            SetLimit((int)Math.Round(mb * 1024));
+            ShowToast(T("dl.lim.set", DlSize((long)Math.Round(mb * 1024) * 1024) + "/s"));
+        }
+        box.KeyDown += (_, e) => { if (e.Key == System.Windows.Input.Key.Enter) ApplyCustom(); };
+        custom.Children.Add(DlButton(T("dl.lim.apply"), false, ApplyCustom, small: true));
+        void SetLimit(int kb)
+        {
+            _settings.DlLimitKb = kb == 0 ? -1 : kb; _settings.Save(); _dlLimitSent = true;
+            _ = PrismDm.CallAsync(["limit", kb == 0 ? "off" : kb + "K"], CancellationToken.None);
+        }
+        var lim = Seg([.. limits.Select(l => l == 0 ? T("dl.lim.none") : l / 1024 + " MB/s"), T("dl.lim.other")], sel, i =>
+        {
+            custom.Visibility = i == limits.Length ? Visibility.Visible : Visibility.Collapsed;
+            if (i == limits.Length) { box.Focus(); box.SelectAll(); return; }
+            SetLimit(limits[i]);
         });
         DockPanel.SetDock(lim, Dock.Right);
         row.Children.Add(lim);
@@ -318,7 +378,8 @@ public partial class MainWindow
         string[] f = ["all", "active", "done", "failed"];
         var filters = Seg([.. f.Select(x => T("dl.f." + x))], Math.Max(0, Array.IndexOf(f, _dlFilter)), i => { _dlFilter = f[i]; _dlListKey = ""; UpdateDownloadList(); });
         row.Children.Add(filters);
-        return row;
+        outer.Children.Add(custom);
+        return outer;
     }
 
     // ------------------------------------------------------------------ lista

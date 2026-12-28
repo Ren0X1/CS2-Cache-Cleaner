@@ -242,6 +242,36 @@ public static class PrismDm
         finally { Interlocked.Decrement(ref _inFlight); }
     }
 
+    private static HashSet<int> PrismPids()
+    {
+        var set = new HashSet<int>();
+        foreach (var x in Process.GetProcessesByName("prism")) { set.Add(x.Id); x.Dispose(); }
+        return set;
+    }
+
+    private static bool CloseRelaunched(HashSet<int> before, int helper)
+    {
+        bool closed = false;
+        foreach (var x in Process.GetProcessesByName("prism"))
+        {
+            try
+            {
+                if (before.Contains(x.Id)) continue;
+                using var q = new System.Management.ManagementObjectSearcher($"SELECT ParentProcessId FROM Win32_Process WHERE ProcessId={x.Id}");
+                foreach (var m in q.Get())
+                    if (Convert.ToInt32(m["ParentProcessId"]) == helper)
+                    {
+                        x.Kill(entireProcessTree: true);
+                        closed = true;
+                        Logger.Info("PRISM: closed it again (the helper reopened it while reading the list)");
+                    }
+            }
+            catch (Exception ex) { Logger.Detail("PRISM: " + ex.Message); }
+            finally { x.Dispose(); }
+        }
+        return closed;
+    }
+
     private static volatile bool _stopping;
     private static int _inFlight;
 
@@ -262,6 +292,7 @@ public static class PrismDm
         using var p = new Process { StartInfo = psi };
         p.OutputDataReceived += (_, e) => { if (e.Data is not null) lock (outp) outp.AppendLine(e.Data); };
         p.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (errp) errp.AppendLine(e.Data); };
+        var before = start ? null : PrismPids();
         p.Start();
         p.BeginOutputReadLine();
         p.BeginErrorReadLine();
@@ -273,6 +304,9 @@ public static class PrismDm
             await Task.Delay(60, ct);
         }
         await Task.Delay(60, ct);
+        // Si Prism se cerro justo mientras se pedia la lista, el ayudante lo vuelve a abrir (no tiene opcion para evitarlo).
+        // RNX no lo abre por su cuenta: un Prism nuevo hijo de este ayudante se cierra al momento.
+        if (before is not null && CloseRelaunched(before, p.Id)) return new(Fail.Stopped, default, "");
         string o, e;
         lock (outp) o = outp.ToString();
         lock (errp) e = errp.ToString();
