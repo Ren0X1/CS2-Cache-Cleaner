@@ -335,7 +335,7 @@ public static partial class Cs2Video
             ["setting.shaderquality"] = "0", ["setting.videocfg_particle_detail"] = "0",
             ["setting.videocfg_ao_detail"] = "0", ["setting.videocfg_hdr_detail"] = "-1",
             ["setting.videocfg_fsr_detail"] = "0", ["setting.msaa_samples"] = "2", ["setting.r_csgo_cmaa_enable"] = "0",
-            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1",
+            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1", ["setting.fullscreen_min_on_focus_loss"] = "0",
         },
         "balanced" => new()
         {
@@ -344,7 +344,7 @@ public static partial class Cs2Video
             ["setting.shaderquality"] = "0", ["setting.videocfg_particle_detail"] = "1",
             ["setting.videocfg_ao_detail"] = "0", ["setting.videocfg_hdr_detail"] = "-1",
             ["setting.videocfg_fsr_detail"] = "0", ["setting.msaa_samples"] = "4", ["setting.r_csgo_cmaa_enable"] = "0",
-            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1",
+            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1", ["setting.fullscreen_min_on_focus_loss"] = "0",
         },
         _ => new()
         {
@@ -353,7 +353,7 @@ public static partial class Cs2Video
             ["setting.shaderquality"] = "1", ["setting.videocfg_particle_detail"] = "3",
             ["setting.videocfg_ao_detail"] = "2", ["setting.videocfg_hdr_detail"] = "3",
             ["setting.videocfg_fsr_detail"] = "0", ["setting.msaa_samples"] = "8", ["setting.r_csgo_cmaa_enable"] = "0",
-            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1",
+            ["setting.mat_vsync"] = "0", ["setting.r_low_latency"] = "1", ["setting.fullscreen_min_on_focus_loss"] = "0",
         },
     };
 

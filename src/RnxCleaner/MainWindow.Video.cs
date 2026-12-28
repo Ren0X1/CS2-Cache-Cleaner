@@ -131,7 +131,10 @@ public partial class MainWindow
         }
         AddVidRow(VidScreen, "vid.hz", "vid.hz.h", hzCtl);
         AddVidRow(VidScreen, "vid.vsync", "vid.vsync.h", Seg(
-            (T("vid.off"), D(("setting.mat_vsync", "0"))), (T("vid.on"), D(("setting.mat_vsync", "1")))), last: true);
+            (T("vid.off"), D(("setting.mat_vsync", "0"))), (T("vid.on"), D(("setting.mat_vsync", "1")))));
+        // Minimizar al perder el foco: RNX lo recomienda desactivado (Alt+Tab sin que CS2 se minimice)
+        AddVidRow(VidScreen, "vid.minfocus", "vid.minfocus.h", Seg(
+            (T("vid.off"), D(("setting.fullscreen_min_on_focus_loss", "0"))), (T("vid.on"), D(("setting.fullscreen_min_on_focus_loss", "1")))), last: true);
 
         // Calidad
         VidQuality.Children.Clear();

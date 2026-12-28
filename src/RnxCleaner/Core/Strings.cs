@@ -1411,6 +1411,8 @@ public static class Strings
         ["vid.hand.x"] = ["The side of the screen where you see the weapon. The RNX configuration comes with the left one.", "El lado de la pantalla en el que ves el arma. La configuración de RNX viene con la izquierda.", "Сторона экрана, где видно оружие. В конфигурации RNX — левая.", "Die Bildschirmseite, auf der du die Waffe siehst. Die RNX-Konfiguration nutzt links.", "Le côté de l'écran où vous voyez l'arme. La configuration RNX est réglée à gauche.", "你在屏幕哪一侧看到武器。RNX 配置默认为左手。"],
         ["vid.hand.right"] = ["Right", "Derecha", "Правой", "Rechts", "Droite", "右手"],
         ["vid.hand.left"] = ["Left", "Izquierda", "Левой", "Links", "Gauche", "左手"],
+        ["vid.minfocus"] = ["Minimize on focus loss", "Minimizar al perder el foco", "Сворачивать при потере фокуса", "Bei Fokusverlust minimieren", "Réduire en cas de perte du focus", "失去焦点时最小化"],
+        ["vid.minfocus.h"] = ["Recommended: off. With Alt+Tab, CS2 stays open behind and you are back instantly.", "Recomendado: desactivado. Con Alt+Tab, CS2 se queda abierto detrás y vuelves al instante.", "Рекомендуется: выкл. При Alt+Tab CS2 остаётся открытой, и вы возвращаетесь мгновенно.", "Empfohlen: aus. Mit Alt+Tab bleibt CS2 im Hintergrund offen und du bist sofort zurück.", "Recommandé : désactivé. Avec Alt+Tab, CS2 reste ouvert derrière et vous revenez instantanément.", "建议：关闭。按 Alt+Tab 时 CS2 保持在后台，可立即返回。"],
         ["nav.home"] = ["Cleanup", "Limpieza", "Очистка", "Bereinigung", "Nettoyage", "清理"],
         ["nav.custom"] = ["Custom", "Personalizada", "Выборочная", "Benutzerdefiniert", "Personnalisé", "自定义"],
         ["nav.cs2"] = ["CS2 modules", "Módulos CS2", "Модули CS2", "CS2-Module", "Modules CS2", "CS2 模块"],

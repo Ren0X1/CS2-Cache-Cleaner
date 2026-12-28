@@ -339,7 +339,10 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.8 (current)
+### v5.8.9 (current)
+- **CS2 Video:** new **Minimize on focus loss** option in Screen. RNX recommends it off: with Alt+Tab, CS2 stays open behind and you are back instantly. The three profiles and the RNX CS2 configuration now turn it off.
+
+### v5.8.8
 - **CS2 launch options:**
   - New **Use the recommended ones** button: `-console +mat_queue_mode 2 -high +fps_max 0 -nojoy -novid`.
   - Quick buttons up to date: new `-vulkan`, and `+fps_max 0` now changes the value you had (for example `inf`) instead of adding a second one.

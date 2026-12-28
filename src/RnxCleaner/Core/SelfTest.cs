@@ -441,6 +441,8 @@ public static class SelfTest
             Check(napplied == 9, $"Config de RNX aplicada ({napplied} archivos)");
             string Hand() => File.ReadAllText(Path.Combine(fake730, "local", "cfg", "cs2_user_convars_0_slot0.vcfg")) + File.ReadAllText(Path.Combine(fake730, "remote", "cs2_user_convars.vcfg"));
             Check(System.Text.RegularExpressions.Regex.Matches(Hand(), "\"cl_prefer_lefthanded\"\\s+\"true\"").Count == 2, "Config de RNX con la izquierda (como viene)");
+            Check(Cs2Video.Read(Path.Combine(fake730, "local", "cfg", "cs2_video.txt")).GetValueOrDefault("setting.fullscreen_min_on_focus_loss") == "0"
+                  && Cs2Video.Presets.All(p => Cs2Video.Preset(p)["setting.fullscreen_min_on_focus_loss"] == "0"), "Minimizar al perder el foco a 0 en la config de RNX y en los perfiles");
             Cs2Video.ApplyRnxConfig(fakeAcc, fake730, leftHanded: false);
             Check(System.Text.RegularExpressions.Regex.Matches(Hand(), "\"cl_prefer_lefthanded\"\\s+\"false\"").Count == 2, "Config de RNX con la derecha si se elige");
             Check(!Cs2Video.IsLocked(fakeAcc.File), "cs2_video.txt queda SIN solo lectura");
