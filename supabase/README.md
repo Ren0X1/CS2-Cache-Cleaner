@@ -23,7 +23,7 @@ SQL of the server side of RNX Cache Cleaner. To run your own:
 | `rnx_send_log(p_token, p_message, p_body)` | Sends the user's log to the admins: up to 1 MB, 5 per day, deleted after 30 days. |
 | `rnx_ping()` | Reads one value. The app calls it every 3 hours so a free project is not paused for inactivity. |
 
-Rooms expire after 24 hours and are deleted by a `pg_cron` job. To use your own EasyTier node as a fallback, add its address to `rnx.relays`.
+Rooms expire after 24 hours and are deleted by a `pg_cron` job, which also deletes expired or cancelled invitations 24 hours later (fully used ones stay as a record). To use your own EasyTier node as a fallback, add its address to `rnx.relays`.
 
 **Secrets (Vault).** Activation needs three secrets in Supabase Vault (Dashboard → Project Settings → Vault, or `select vault.create_secret('<base32>', '<name>')`): `rnx_code` (general code), `rnx_admin` (admin code) and `rnx_migrate` (the code used before 5.8.0, to let old installs register). Until they exist, activation answers `not_configured` and nobody is deactivated. Every admin function checks on the server that the caller is an active admin with the session open; every action goes to `rnx.audit`.
 
