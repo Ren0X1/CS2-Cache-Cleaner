@@ -143,8 +143,23 @@ public partial class MainWindow
                                 TextWrapping = digitsOnly ? TextWrapping.NoWrap : TextWrapping.Wrap, AcceptsReturn = !digitsOnly, VerticalContentAlignment = digitsOnly ? VerticalAlignment.Center : VerticalAlignment.Top,
                                 HorizontalContentAlignment = digitsOnly ? HorizontalAlignment.Center : HorizontalAlignment.Left };
         if (digitsOnly) box.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
+        else
+        {
+            // Texto libre: con margen dentro, y si es largo crece hasta un tope y luego se desplaza (no se sale del cuadro)
+            box.Padding = new Thickness(8, 6, 8, 6);
+            box.MaxHeight = 150;
+            box.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
+        }
         DialogExtra.Children.Clear();
         DialogExtra.Children.Add(box);
+        if (!digitsOnly)
+        {
+            var count = Txt($"0 / {max}", 11.5, "Faint");
+            count.HorizontalAlignment = HorizontalAlignment.Right;
+            count.Margin = new Thickness(0, 4, 0, 0);
+            box.TextChanged += (_, _) => count.Text = $"{box.Text.Length} / {max}";
+            DialogExtra.Children.Add(count);
+        }
         _ = Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Input, () => box.Focus());
         bool ok = await Confirm(T("nav.admin"), title, text, T("adm.ok"), T("dlg.cancel"));
         DialogExtra.Children.Clear();
@@ -170,11 +185,12 @@ public partial class MainWindow
             },
             invites = new object[]
             {
-                new { id = 3, code = "K7Q4M2XP", note = "primo de mario", created = D(0), expires = D(7), used_by = (string?)null, used = (string?)null, revoked = false },
-                new { id = 2, code = "B9TR4HWN", note = (string?)null, created = D(-8), expires = D(-1), used_by = (string?)"pakete99", used = (string?)D(-6), revoked = false },
-                new { id = 1, code = "Z2LL8QCE", note = (string?)null, created = D(-15), expires = D(-8), used_by = (string?)null, used = (string?)null, revoked = false },
+                new { id = 4, code = "M3XC7KLA", note = "equipo del torneo", created = D(-1), expires = D(29), used_by = (string?)"lucia.g", used = (string?)D(-0.5), revoked = false, uses = 2, max_uses = 5, names = new[] { "mario_cs", "lucia.g" } },
+                new { id = 3, code = "K7Q4M2XP", note = "primo de mario", created = D(0), expires = D(7), used_by = (string?)null, used = (string?)null, revoked = false, uses = 0, max_uses = 1, names = (string[]?)null },
+                new { id = 2, code = "B9TR4HWN", note = (string?)null, created = D(-8), expires = D(-1), used_by = (string?)"pakete99", used = (string?)D(-6), revoked = false, uses = 1, max_uses = 1, names = (string[]?)new[] { "pakete99" } },
+                new { id = 1, code = "Z2LL8QCE", note = (string?)null, created = D(-15), expires = D(-8), used_by = (string?)null, used = (string?)null, revoked = false, uses = 0, max_uses = 1, names = (string[]?)null },
             },
-            notice = new { id = 1, text = "Esta noche hay mantenimiento del P2P de 23:00 a 00:00.", level = "info", created = D(-0.2), expires = (string?)D(0.8) },
+            notice = new { id = 1, text = "Esta noche hay mantenimiento del P2P de 23:00 a 00:00.", level = "info", created = D(-0.2), expires = (string?)D(0.8), until = "5.8.6" },
             rooms = new object[]
             {
                 new { id = "00000000-0000-0000-0000-000000000003", num = 3, name = "Mix viernes", owner = "mario_cs", expires = D(0.21), members = new[] { "mario_cs", "lucia.g", "pakete99" } },
@@ -194,7 +210,13 @@ public partial class MainWindow
                 new { at = D(-18), admin = "Ren0X1", action = "beta:on", target = (string?)"mario_cs" },
                 new { at = D(-75), admin = "Ren0X1", action = "admin_login", target = (string?)null },
             },
-            config = new { min_version = "", offline_days = "30" },
+            pending = new object[]
+            {
+                new { id = 9, name = "nacho_rnx", created = D(-210), seen = D(-12), version = "5.7.2" },
+                new { id = 8, name = "", created = D(-160), seen = D(-40), version = "5.6.8" },
+                new { id = 7, name = "elcapi", created = D(-300), seen = D(-95), version = "5.5.1" },
+            },
+            config = new { min_version = "", offline_days = "21" },
         };
         return JsonDocument.Parse(JsonSerializer.Serialize(o)).RootElement.Clone();
     }
@@ -284,6 +306,139 @@ public partial class MainWindow
     }
 
     /// <summary>Botones segmentados (como Normal / Beta en Ajustes) en lugar de un desplegable.</summary>
+    /// <summary>Lista de versiones para la version minima: ninguna y de la mas nueva a la 5.8.0.</summary>
+    internal static List<string> MinVersionChoices(IEnumerable<Version> known, Version current, string curMin)
+    {
+        var first = new Version(5, 8, 0);
+        var vs = known.Append(new Version(current.Major, current.Minor, Math.Max(0, current.Build)))
+                      .Where(v => v >= first).Distinct().OrderByDescending(v => v).Select(v => v.ToString(3)).ToList();
+        if (curMin.Length > 0 && !vs.Contains(curMin)) vs.Add(curMin);
+        return ["", .. vs];
+    }
+
+    private FrameworkElement MinVersionPicker(string curMin) =>
+        VersionPicker(MinVersionChoices(Changelog.KnownVersions(), Updater.Current.Number, curMin), curMin, T("adm.cfg.min"),
+                      v => { if (v != curMin) _ = AdmDo("rnx_admin_config", new() { ["p_key"] = "min_version", ["p_value"] = v }); },
+                      v => v.Length == 0 ? T("adm.cfg.none") : v);
+
+    /// <summary>"Hasta la version": todas (ninguna), la proxima que se publique y las publicadas desde la 5.8.0.</summary>
+    internal static List<string> NoticeUntilChoices(IEnumerable<Version> known, Version current)
+    {
+        var first = new Version(5, 8, 1);
+        var cur = new Version(current.Major, current.Minor, Math.Max(0, current.Build));
+        var next = new Version(cur.Major, cur.Minor, cur.Build + 1);
+        var vs = known.Append(cur).Append(next).Where(v => v >= first).Distinct().OrderByDescending(v => v).Select(v => v.ToString(3)).ToList();
+        return ["", .. vs];
+    }
+
+    /// <summary>Desplegable de versiones: un boton con la elegida y una flecha que abre la lista.</summary>
+    private FrameworkElement VersionPicker(List<string> versions, string current, string name, Action<string> picked, Func<string, string> label)
+    {
+        var b = new Button { Style = (Style)FindResource("GhostButton"), Height = 36, MinWidth = 150, HorizontalContentAlignment = HorizontalAlignment.Stretch, Padding = new Thickness(12, 0, 10, 0) };
+        var dp = new DockPanel();
+        var arrow = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        DockPanel.SetDock(arrow, Dock.Right);
+        dp.Children.Add(arrow);
+        var text = new TextBlock { Text = label(current), VerticalAlignment = VerticalAlignment.Center };
+        dp.Children.Add(text);
+        b.Content = dp;
+        System.Windows.Automation.AutomationProperties.SetName(b, name + ": " + label(current));
+        var menu = new ContextMenu { MaxHeight = 320 };
+        foreach (var v in versions)
+        {
+            var mi = new MenuItem { Header = label(v), IsCheckable = true, IsChecked = v == current };
+            mi.Click += (_, _) =>
+            {
+                foreach (var o in menu.Items.OfType<MenuItem>()) o.IsChecked = o == mi;
+                text.Text = label(v);
+                System.Windows.Automation.AutomationProperties.SetName(b, name + ": " + label(v));
+                picked(v);
+            };
+            menu.Items.Add(mi);
+        }
+        b.Click += (_, _) => { menu.PlacementTarget = b; menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; menu.IsOpen = true; };
+        return b;
+    }
+
+    // ------------------------------------------------------------------ Usuarios sin migrar
+
+    private bool _admPendingOpen;
+
+    /// <summary>
+    /// Debajo de los usuarios, plegado: las cuentas de antes de la 5.8.0 que aun no han abierto una version nueva.
+    /// Se registran solas la primera vez que lo hacen (con la prueba de que estaban activadas).
+    /// </summary>
+    private void RenderAdmPending()
+    {
+        var pending = Arr(_adm, "pending").ToList();
+        if (pending.Count == 0) return;
+        var head = new Button { Style = (Style)FindResource("GhostButton"), Height = 36, Margin = new Thickness(0, 14, 0, 0), HorizontalAlignment = HorizontalAlignment.Left,
+                                Padding = new Thickness(12, 0, 12, 0) };
+        var hp = new StackPanel { Orientation = Orientation.Horizontal };
+        var arrow = new TextBlock { Text = _admPendingOpen ? "\uE70E" : "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets"), FontSize = 11, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 10, 0) };
+        hp.Children.Add(arrow);
+        hp.Children.Add(new TextBlock { Text = T("adm.pending", pending.Count), VerticalAlignment = VerticalAlignment.Center });
+        head.Content = hp;
+        AdmBody.Children.Add(head);
+        var body = new StackPanel { Visibility = _admPendingOpen ? Visibility.Visible : Visibility.Collapsed };
+        var rows = pending.Select(u => new UIElement[]
+        {
+            Txt(Str(u, "name") is { Length: > 0 } nm ? nm : T("adm.pending.noname"), bold: true),
+            Txt(Str(u, "version") is { Length: > 0 } v ? v : "-", 13),
+            Txt(Date(u, "created")?.ToString("d", Culture) ?? "-", 13, "Muted"),
+            Txt(Date(u, "seen") is { } s ? Ago(s) : "-", 13),
+        }).ToList();
+        body.Children.Add(AdmCard(Table([Star(1.4), Px(80), Px(110), Px(130)], [T("adm.c.user"), T("adm.c.ver"), T("adm.pending.created"), T("adm.c.seen")], rows),
+                                  new Thickness(16, 8, 16, 8)));
+        body.Children.Add(Txt(T("adm.pending.x"), 12.5, "Faint", wrap: true));
+        AdmBody.Children.Add(body);
+        head.Click += (_, _) =>
+        {
+            _admPendingOpen = !_admPendingOpen;
+            body.Visibility = _admPendingOpen ? Visibility.Visible : Visibility.Collapsed;
+            arrow.Text = _admPendingOpen ? "\uE70E" : "\uE70D";
+        };
+    }
+
+    /// <summary>
+    /// Opciones rapidas y "Otro" con una casilla para escribir un numero (de min a max). picked recibe el valor elegido;
+    /// con apply = true, "Otro" pide pulsar Aplicar (para lo que se guarda al momento), si no, vale con escribirlo.
+    /// </summary>
+    private FrameworkElement SegNumber(int[] quick, Func<int, string> label, int current, int min, int max, Action<int> picked, bool apply)
+    {
+        var sp = new StackPanel();
+        int sel = Array.IndexOf(quick, current);
+        bool other = sel < 0;
+        var custom = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0), HorizontalAlignment = HorizontalAlignment.Right,
+                                      Visibility = other ? Visibility.Visible : Visibility.Collapsed };
+        var box = new TextBox { Width = 70, Height = 32, MaxLength = 3, Padding = new Thickness(8, 0, 8, 0), VerticalContentAlignment = VerticalAlignment.Center, Text = other ? current.ToString() : "" };
+        box.PreviewTextInput += (_, e) => e.Handled = !e.Text.All(char.IsDigit);
+        System.Windows.Automation.AutomationProperties.SetName(box, T("adm.custom.n", min, max));
+        var hint = Txt(T("adm.custom.n", min, max), 12.5, "Muted");
+        hint.Margin = new Thickness(0, 0, 8, 0);
+        hint.VerticalAlignment = VerticalAlignment.Center;
+        custom.Children.Add(hint);
+        custom.Children.Add(box);
+        bool Read(out int v) => int.TryParse(box.Text, out v) && v >= min && v <= max;
+        if (apply)
+        {
+            var ok = AdmButton(T("dl.lim.apply"), () => { if (Read(out var v)) picked(v); else ShowToast(T("adm.custom.bad", min, max)); }, small: true);
+            ok.Margin = new Thickness(8, 0, 0, 0);
+            custom.Children.Add(ok);
+        }
+        else box.TextChanged += (_, _) => { if (Read(out var v)) picked(v); };
+        var seg = Seg([.. quick.Select(label), T("dl.lim.other")], other ? quick.Length : sel, i =>
+        {
+            custom.Visibility = i == quick.Length ? Visibility.Visible : Visibility.Collapsed;
+            if (i == quick.Length) { box.Focus(); box.SelectAll(); if (!apply && Read(out var v)) picked(v); return; }
+            picked(quick[i]);
+        });
+        seg.HorizontalAlignment = HorizontalAlignment.Right;
+        sp.Children.Add(seg);
+        sp.Children.Add(custom);
+        return sp;
+    }
+
     private Border Seg(IReadOnlyList<string> labels, int selected, Action<int> changed)
     {
         var sp = new StackPanel { Orientation = Orientation.Horizontal };
@@ -471,6 +626,7 @@ public partial class MainWindow
         refill = Fill;
         search.TextChanged += (_, _) => { _admSearch = search.Text.Trim(); Fill(); };
         Fill();
+        RenderAdmPending();
     }
 
     // ------------------------------------------------------------------ Invitaciones
@@ -481,17 +637,25 @@ public partial class MainWindow
         int pick = 1;
         var days = Seg([.. opts.Select(d => T("adm.inv.days", d))], 1, i => pick = i);
         days.Margin = new Thickness(0, 14, 0, 0);
+        days.HorizontalAlignment = HorizontalAlignment.Left;
+        int uses = 1;
+        var usesSeg = SegNumber([1, 5, 10, 25], n => T("adm.inv.uses.n", n), 1, 1, 100, v => uses = v, apply: false);
+        ((StackPanel)usesSeg).Children[0].SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
+        ((StackPanel)usesSeg).Children[1].SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Left);
         var note = new TextBox { Margin = new Thickness(0, 10, 0, 0), Height = 34, MaxLength = 80, VerticalContentAlignment = VerticalAlignment.Center };
         System.Windows.Automation.AutomationProperties.SetName(note, T("adm.inv.note"));
         DialogExtra.Children.Clear();
         DialogExtra.Children.Add(days);
+        DialogExtra.Children.Add(Txt(T("adm.inv.uses"), 12.5, "Muted"));
+        ((FrameworkElement)DialogExtra.Children[^1]).Margin = new Thickness(0, 12, 0, 6);
+        DialogExtra.Children.Add(usesSeg);
         DialogExtra.Children.Add(Txt(T("adm.inv.note"), 12.5, "Muted"));
         ((FrameworkElement)DialogExtra.Children[^1]).Margin = new Thickness(0, 12, 0, 0);
         DialogExtra.Children.Add(note);
         bool ok = await Confirm(T("nav.admin"), T("adm.inv.new"), T("adm.inv.new.x"), T("adm.inv.create"), T("dlg.cancel"));
         DialogExtra.Children.Clear();
         if (!ok) return;
-        var (r, data) = await Online.AdminAsync("rnx_admin_invite", new() { ["p_days"] = opts[pick], ["p_note"] = note.Text.Trim() });
+        var (r, data) = await Online.AdminAsync("rnx_admin_invite", new() { ["p_days"] = opts[pick], ["p_note"] = note.Text.Trim(), ["p_uses"] = uses });
         if (r == Online.Result.Ok && Str(data, "code") is { } code)
         {
             try { Clipboard.SetText(InviteText(code)); } catch { }
@@ -511,7 +675,10 @@ public partial class MainWindow
         foreach (var i in list)
         {
             string code = Str(i, "code") ?? "", text = InviteText(code);
-            bool used = Str(i, "used") is not null, revoked = Bool(i, "revoked"), expired = !used && !revoked && Date(i, "expires") is { } x && x < DateTime.Now;
+            // Con varios usos: "usada" es cuando ya no le quedan (uses = max_uses)
+            long maxUses = Math.Max(1, Num(i, "max_uses")), uses = i.TryGetProperty("uses", out _) ? Num(i, "uses") : Str(i, "used") is not null ? 1 : 0;
+            var names = Arr(i, "names").Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "?" : "?").ToList();
+            bool used = uses >= maxUses, revoked = Bool(i, "revoked"), expired = !used && !revoked && Date(i, "expires") is { } x && x < DateTime.Now;
             bool live = !used && !revoked && !expired;
             var row = new DockPanel { Margin = new Thickness(0, sp.Children.Count == 0 ? 0 : 12, 0, 0) };
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -528,8 +695,11 @@ public partial class MainWindow
             var c = new TextBlock { Text = text, FontSize = 21, FontWeight = FontWeights.SemiBold, FontFamily = new FontFamily("Consolas") };
             c.SetResourceReference(TextBlock.ForegroundProperty, live ? "Accent" : "Faint");
             left.Children.Add(c);
-            string meta = used ? T("adm.inv.usedby", Date(i, "used")?.ToString("d", Culture) ?? "", Str(i, "used_by") ?? "?")
+            string meta = used && maxUses == 1 ? T("adm.inv.usedby", Date(i, "used")?.ToString("d", Culture) ?? "", Str(i, "used_by") ?? "?")
+                        : used ? T("adm.inv.full", uses, maxUses)
                         : T(expired ? "adm.inv.expiredon" : "adm.inv.expires", Date(i, "expires")?.ToString("g", Culture) ?? "");
+            if (maxUses > 1 && !used) meta += " · " + T("adm.inv.usesof", uses, maxUses);
+            if (maxUses > 1 && names.Count > 0) meta += " · " + string.Join(", ", names);
             if (Str(i, "note") is { Length: > 0 } n) meta += " · «" + n + "»";
             left.Children.Add(Txt(meta, 12.5, "Faint"));
             row.Children.Add(left);
@@ -557,16 +727,19 @@ public partial class MainWindow
         var level = Seg([T("adm.n.info"), T("adm.n.important")], 0, i => lvl = i);
         var dur = Seg([T("adm.n.forever"), T("adm.n.24h"), T("adm.n.7d")], 0, i => hi = i);
         dur.Margin = new Thickness(10, 0, 0, 0);
+        string until = "";
+        var untilPick = VersionPicker(NoticeUntilChoices(Changelog.KnownVersions(), Updater.Current.Number), "", T("adm.n.allver"), v => until = v, v => v.Length == 0 ? T("adm.n.allver") : T("adm.n.below", v));
+        untilPick.Margin = new Thickness(10, 0, 0, 0);
         var publish = AdmButton(T("adm.n.publish"), () =>
         {
             if (box.Text.Trim().Length == 0) return;
-            _ = AdmDo("rnx_admin_notice", new() { ["p_text"] = box.Text.Trim(), ["p_level"] = lvl == 1 ? "important" : "info", ["p_hours"] = hours[hi] }, T("adm.n.published"));
+            _ = AdmDo("rnx_admin_notice", new() { ["p_text"] = box.Text.Trim(), ["p_level"] = lvl == 1 ? "important" : "info", ["p_hours"] = hours[hi], ["p_until"] = until }, T("adm.n.published"));
         }, primary: true);
         var bar = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
         DockPanel.SetDock(publish, Dock.Right);
         bar.Children.Add(publish);
         var opts = new StackPanel { Orientation = Orientation.Horizontal };
-        opts.Children.Add(level); opts.Children.Add(dur);
+        opts.Children.Add(level); opts.Children.Add(dur); opts.Children.Add(untilPick);
         bar.Children.Add(opts);
         var form = new StackPanel();
         form.Children.Add(box); form.Children.Add(bar);
@@ -575,13 +748,15 @@ public partial class MainWindow
         if (_adm.TryGetProperty("notice", out var n) && n.ValueKind == JsonValueKind.Object)
         {
             var row = new DockPanel();
-            var quit = AdmButton(T("adm.n.clear"), () => _ = AdmDo("rnx_admin_notice", new() { ["p_text"] = "", ["p_level"] = null, ["p_hours"] = null }, T("adm.n.cleared")), danger: true, small: true);
+            var quit = AdmButton(T("adm.n.clear"), () => _ = AdmDo("rnx_admin_notice", new() { ["p_text"] = "", ["p_level"] = null, ["p_hours"] = null, ["p_until"] = null }, T("adm.n.cleared")), danger: true, small: true);
             DockPanel.SetDock(quit, Dock.Right);
             row.Children.Add(quit);
             var info = new StackPanel();
             info.Children.Add(Txt(T("adm.n.active"), bold: true));
             var exp = Date(n, "expires");
-            info.Children.Add(Txt("«" + Str(n, "text") + "» · " + Ago(Date(n, "created") ?? DateTime.Now) + (exp is { } e ? " · " + T("adm.n.until", e.ToString("g", Culture)) : ""), 12.5, "Faint", wrap: true));
+            info.Children.Add(Txt("«" + Str(n, "text") + "» · " + Ago(Date(n, "created") ?? DateTime.Now) + (exp is { } e ? " · " + T("adm.n.until", e.ToString("g", Culture)) : "")
+                                     + (Str(n, "until") is { Length: > 0 } uv ? " · " + T("adm.n.below", uv) : ""), 12.5, "Faint", wrap: true));
+            if (Str(n, "until") is { Length: > 0 }) info.Children.Add(Txt(T("adm.n.below.x"), 12, "Faint", wrap: true));
             row.Children.Add(info);
             AdmBody.Children.Add(AdmCard(row));
         }
@@ -652,11 +827,17 @@ public partial class MainWindow
             var acts = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
             acts.Children.Add(AdmButton(T("adm.logs.view"), () => _ = OpenLogAsync(id, Str(l, "user") ?? "log", false), small: true));
             acts.Children.Add(AdmButton(T("adm.logs.save"), () => _ = OpenLogAsync(id, Str(l, "user") ?? "log", true), small: true));
+            string sender = Str(l, "user") ?? "?";
+            acts.Children.Add(AdmButton(T("adm.logs.discard"), async () =>
+            {
+                if (!await Confirm(T("nav.admin"), T("adm.logs.discard.q", sender), T("adm.logs.discard.x"), T("adm.logs.discard"), T("dlg.cancel"))) return;
+                _ = AdmDo("rnx_admin_log_delete", new() { ["p_id"] = id }, T("adm.logs.discarded"));
+            }, danger: true, small: true));
             var msg = Str(l, "message");
             return new UIElement[] { who, Txt(string.IsNullOrWhiteSpace(msg) ? T("adm.logs.nomsg") : "«" + msg + "»", 13, string.IsNullOrWhiteSpace(msg) ? "Faint" : null),
                                      Txt(Str(l, "version") ?? "-", 13), Txt(Date(l, "at") is { } d ? Ago(d) : "-", 13, "Muted"), acts };
         });
-        AdmBody.Children.Add(AdmCard(Table([Star(1), Star(2.2), Px(70), Px(100), Px(180)], [T("adm.c.user"), T("adm.c.msg"), T("adm.c.ver"), T("adm.c.sent"), ""], rows), new Thickness(16, 8, 16, 8)));
+        AdmBody.Children.Add(AdmCard(Table([Star(1), Star(2.2), Px(70), Px(100), Px(270)], [T("adm.c.user"), T("adm.c.msg"), T("adm.c.ver"), T("adm.c.sent"), ""], rows), new Thickness(16, 8, 16, 8)));
         AdmBody.Children.Add(Txt(T("adm.logs.note"), 12.5, "Faint", wrap: true));
     }
 
@@ -724,23 +905,15 @@ public partial class MainWindow
             sp.Children.Add(row);
         }
 
-        // Version minima: ninguna, la actual y las anteriores que ve el admin en la lista
-        var versions = new List<string> { "" };
-        versions.AddRange(new[] { Updater.Current.Number.ToString(3) }.Concat(Arr(_adm, "users").Select(u => Str(u, "version") ?? "")).Where(v => AppVer.Parse(v) is not null)
-                          .Distinct().OrderByDescending(v => AppVer.Parse(v)));
+        // Version minima: un desplegable con ninguna y todas las versiones desde la 5.8.0 (las de antes no saben de esto)
         string curMin = Str(cfg, "min_version") ?? "";
-        if (curMin.Length > 0 && !versions.Contains(curMin)) versions.Add(curMin);
-        if (versions.Count > 5) versions = [.. versions.Take(5).Append(curMin).Distinct()];
-        var min = Seg([.. versions.Select(v => v.Length == 0 ? T("adm.cfg.none") : v)], Math.Max(0, versions.IndexOf(curMin)),
-                      i => { if (versions[i] != curMin) _ = AdmDo("rnx_admin_config", new() { ["p_key"] = "min_version", ["p_value"] = versions[i] }); });
-        Row(T("adm.cfg.min"), T("adm.cfg.min.x"), min);
+        Row(T("adm.cfg.min"), T("adm.cfg.min.x"), MinVersionPicker(curMin));
 
         Row(T("adm.cfg.code"), T("adm.cfg.code.x"), AdmButton(T("adm.cfg.code.btn"), RotateCode));
 
-        string[] dv = ["3", "7", "14", "30"];
-        string curDays = Str(cfg, "offline_days") ?? "30";
-        var days = Seg([.. dv.Select(d => T("adm.cfg.days.n", d))], Math.Max(0, Array.IndexOf(dv, curDays)),
-                       i => { if (dv[i] != curDays) _ = AdmDo("rnx_admin_config", new() { ["p_key"] = "offline_days", ["p_value"] = dv[i] }); });
+        int curDays = int.TryParse(Str(cfg, "offline_days"), out var cd) ? cd : 30;
+        var days = SegNumber([3, 7, 14, 30], d => T("adm.cfg.days.n", d), curDays, 1, 365,
+                             v => { if (v != curDays) _ = AdmDo("rnx_admin_config", new() { ["p_key"] = "offline_days", ["p_value"] = v.ToString() }); }, apply: true);
         Row(T("adm.cfg.days"), T("adm.cfg.days.x"), days);
 
         Row(T("adm.cfg.session"), T("adm.cfg.session.x"), AdmButton(T("adm.set.logout"), async () =>

@@ -52,6 +52,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         Online.Changed += () => Dispatcher.BeginInvoke(ApplyOnline);
         Loaded += (_, _) => ApplyOnline();
+        HookMemoryTrim();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
         if (!SnapMode) FitToScreen();
 
@@ -1843,8 +1844,13 @@ public partial class MainWindow : Window
                 Online.SetForTest(new Online.State(true, null, true, true, false, false, 30, "", new Online.Notice(1, "Esta noche hay mantenimiento del P2P de 23:00 a 00:00.", false)));
                 _adm = AdminDemo();
                 ApplyOnline();
-                (adm[6..] switch { "invites" => NavAdmInvites, "notice" => NavAdmNotice, "p2p" => NavAdmP2P, "logs" => NavAdmLogs, "audit" => NavAdmAudit, "config" => NavAdmConfig, _ => NavAdmUsers }).IsChecked = true;
-                await Task.Delay(900); break;
+                (adm[6..] switch { "invites" => NavAdmInvites, "notice" => NavAdmNotice, "p2p" => NavAdmP2P, "logs" => NavAdmLogs, "audit" => NavAdmAudit, "config" or "minver" => NavAdmConfig, "newinvite" => NavAdmInvites, _ => NavAdmUsers }).IsChecked = true;
+                await Task.Delay(900);
+                if (adm == "admin-pending") { _admPendingOpen = true; RenderAdmin(); await Task.Delay(500); }
+                if (adm == "admin-newinvite") { CreateInvite(); await Task.Delay(800); }
+                if (adm == "admin-minver" && FindKids<Button>(PageAdmin).FirstOrDefault(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith(T("adm.cfg.min"))) is { } mb)
+                { mb.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); await Task.Delay(600); }
+                break;
             case "gamecheck":
                 // Ejemplo en memoria (no se guarda): la aceleracion del raton elegida por el usuario
                 if (Environment.GetEnvironmentVariable("RNX_SNAP_KEEP") == "1") _settings.GcAccepted = ["mouse=on"];
@@ -1949,6 +1955,7 @@ public partial class MainWindow : Window
                 }
                 break;
             case "dllimitdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); { var old = _settings.DlLimitKb; _settings.DlLimitKb = 1536; RenderDownloads(); _settings.DlLimitKb = old; } await Task.Delay(800); break;
+            case "idle": await Task.Delay(32000); NavDownloads.IsChecked = true; await Task.Delay(32000); break;
             case "downloadsdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); await Task.Delay(800); break;
             case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "remote": NavWinRemote.IsChecked = true; await Task.Delay(4000); break;
@@ -1976,6 +1983,21 @@ public partial class MainWindow : Window
             case "first": ShowFirstRun(); break;
             case "history": NavHistory.IsChecked = true; RefreshHistory(Demo()); break;
             case "update": DemoUpdate(); await Task.Delay(700); break;
+            case "sendlog":
+                _ = AskTextAsync(T("adm.sendlog.title"), T("adm.sendlog.text"), 500, allowEmpty: true); await Task.Delay(700);
+                if (DialogExtra.Children.OfType<TextBox>().FirstOrDefault() is { } tbx) tbx.Text = string.Concat(Enumerable.Repeat("Al abrir Descargas se queda pensando y luego sale un error. ", 8));
+                await Task.Delay(500); break;
+            case "updmulti":
+            {
+                DemoUpdate();
+                var (entries, _) = await Changelog.LoadAsync(false, CancellationToken.None);
+                _updSections = SkippedVersions(entries, new Version(5, 8, 0), new Version(5, 8, 5));
+                _updNotes = [.. _updSections.SelectMany(x => x.Lines)];
+                UpdateOpen_Click(this, new RoutedEventArgs());
+                System.IO.File.WriteAllText(file + ".txt", string.Join(", ", _updSections.Select(x => x.Version.ToString(3))));
+                await Task.Delay(3500);
+                break;
+            }
             case "updatenotes": DemoUpdate(); UpdateOpen_Click(this, new RoutedEventArgs()); await Task.Delay(2500); break;
             case "updaterun": DemoUpdate(); UpdateOpen_Click(this, new RoutedEventArgs()); _ = RunUpdateAsync(async p => { p.Report(0.62); await Task.Delay(60000); }, () => { }); await Task.Delay(2500); break;
             case "run":

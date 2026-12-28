@@ -61,6 +61,16 @@ public static class Changelog
         return r.ReadToEnd();
     }
 
+    /// <summary>Versiones publicadas que conoce la app sin ir a internet: las del changelog guardado (o el que lleva dentro).</summary>
+    public static List<Version> KnownVersions()
+    {
+        string? md = null;
+        try { if (File.Exists(Cache)) md = File.ReadAllText(Cache); } catch { }
+        var list = Parse(md ?? "");
+        if (list.Count == 0) list = Parse(Embedded() ?? "");
+        return [.. list.Select(e => new Version(e.Version.Major, e.Version.Minor, Math.Max(0, e.Version.Build)))];
+    }
+
     public static List<Entry> Parse(string md)
     {
         var list = new List<Entry>();

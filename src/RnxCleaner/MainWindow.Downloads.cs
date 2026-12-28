@@ -39,21 +39,25 @@ public partial class MainWindow
     {
         if (_dlTimer is null)
         {
-            // La lista se pide cada 1,5 s y solo con la pagina Descargas a la vista (otra pagina, ventana oculta o minimizada: nada)
-            _dlTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.5) };
+            // Solo con la pagina Descargas a la vista (otra pagina, ventana oculta o minimizada: nada). Cada 1,5 s si algo
+            // se esta descargando o esperando; si no, cada 5 s: cada pregunta arranca el ayudante de Prism, que es otro programa
+            _dlTimer = new DispatcherTimer { Interval = DlInterval() };
             _dlTimer.Tick += async (_, _) =>
             {
                 if (!DownloadsOnScreen()) { _dlTimer.Stop(); return; }
                 await PollDownloadsAsync(false);
             };
-            // Al volver a verse (tras minimizar, ocultar o cambiar de pagina) se pide al momento y sigue el temporizador
-            void Back()
+            // Al volver a la ventana (restaurar, maximizar, venir del navegador) o a la pagina se pide al momento
+            void Back(bool always)
             {
                 if (!DownloadsOnScreen() || _dlState == DlState.Loading) return;
-                if (!_dlTimer.IsEnabled) { _dlTimer.Start(); _ = PollDownloadsAsync(false); }
+                if (!_dlTimer.IsEnabled) _dlTimer.Start();
+                else if (!always) return;
+                _ = PollDownloadsAsync(false);
             }
-            PageDownloads.IsVisibleChanged += (_, _) => Back();
-            StateChanged += (_, _) => Back();
+            PageDownloads.IsVisibleChanged += (_, _) => Back(false);
+            StateChanged += (_, _) => Back(true);
+            Activated += (_, _) => Back(true);
         }
         _dlState = DlState.Loading;
         RenderDownloads();
@@ -74,6 +78,9 @@ public partial class MainWindow
 
     private static IEnumerable<string> WalkTexts(DependencyObject o) =>
         FindKids<TextBlock>(o).Where(t => t.IsVisible && t.Text.Length > 0).Select(t => t.Text);
+
+    private TimeSpan DlInterval() =>
+        TimeSpan.FromSeconds(_dlItems.Any(d => PrismDm.Active(d.Status) || PrismDm.Waiting(d.Status)) ? 1.5 : 5);
 
     private bool DownloadsOnScreen() => PageDownloads.IsVisible && WindowState != WindowState.Minimized;
 
@@ -114,6 +121,8 @@ public partial class MainWindow
         finally
         {
             _dlPolling = false;
+            // Tras cada lectura (tambien la de despues de anadir o pausar) se ajusta el ritmo; cambiarlo reinicia la cuenta
+            if (_dlTimer is { } tm && tm.Interval != DlInterval()) tm.Interval = DlInterval();
             // Solo se rehace la pagina entera si cambia el estado; si no, solo la lista y los numeros
             if (before != _dlState || full) RenderDownloads(); else UpdateDownloadList();
         }

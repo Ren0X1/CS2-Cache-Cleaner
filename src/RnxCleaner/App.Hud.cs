@@ -77,14 +77,15 @@ public partial class App
             _hudWin.Moved += (mon, x, y) => { Shared.HudCorner = "free"; Shared.HudMonitor = mon; Shared.HudX = x; Shared.HudY = y; Shared.Save(); HudTick?.Invoke(); };
             _hudTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(HudRefreshMs) };
             var lastTop = DateTime.MinValue;
-            _hudTimer.Tick += (_, _) =>
+            void Tick()
             {
                 TrackForeground();
                 HudLast = Snapshot();
                 HudHistory.Feed(HudLast, DateTime.Now);
                 if (_hudWin is { } w)
                 {
-                    w.View.Render(HudLast, Shared);
+                    // Oculto con la tecla no se pinta: se sigue midiendo (historial de rendimiento) pero sin dibujar
+                    if (Shared.HudVisible) w.View.Render(HudLast, Shared);
                     w.SetCorner(Shared.HudCorner, Shared.HudX, Shared.HudY, Shared.HudMonitor);
                     w.SetLocked(Shared.HudLocked);
                     if (Shared.HudVisible && !w.IsVisible) w.Show();
@@ -92,11 +93,27 @@ public partial class App
                     if (w.IsVisible && (DateTime.Now - lastTop).TotalMilliseconds >= 1000) { lastTop = DateTime.Now; w.KeepOnTop(); }
                 }
                 HudTick?.Invoke();
-                if (_hudTimer is { } t && t.Interval.TotalMilliseconds != HudRefreshMs) t.Interval = TimeSpan.FromMilliseconds(HudRefreshMs);
-            };
+                // Oculto y sin la pagina del HUD a la vista basta una vez por segundo (el historial toma una muestra por segundo)
+                double want = Shared.HudVisible || HudPreviewOn ? HudRefreshMs : Math.Max(HudRefreshMs, 1000);
+                if (_hudTimer is { } t && t.Interval.TotalMilliseconds != want) t.Interval = TimeSpan.FromMilliseconds(want);
+            }
+            _hudTimer.Tick += (_, _) => Tick();
+            _hudTickNow = Tick;
             _hudTimer.Start();
             Logger.Info(T("lg.hud.on"));
         }
+    }
+
+    private static Action? _hudTickNow;
+
+    /// <summary>La pagina del HUD esta a la vista (su vista previa usa los datos al ritmo normal).</summary>
+    public static bool HudPreviewOn { get; set; }
+
+    /// <summary>Al volver a enseñarse el HUD (tecla, pagina) se pinta al momento y vuelve a su ritmo, sin esperar al segundo.</summary>
+    public static void HudWake()
+    {
+        if (_hudTimer is null || _hudTickNow is null) return;
+        Current?.Dispatcher.BeginInvoke(() => { if (_hudTimer is { } t) { t.Stop(); _hudTickNow?.Invoke(); t.Start(); } });
     }
 
     private static void StopHud()
@@ -105,6 +122,7 @@ public partial class App
         HudHistory.Flush();
         _hudTimer.Stop();
         _hudTimer = null;
+        _hudTickNow = null;
         _sensorStop?.Cancel();
         try { _fps?.Dispose(); } catch { }
         _fps = null;
@@ -293,6 +311,7 @@ public partial class App
         if (mods != Shared.HudHotkeyMods) return IntPtr.Zero;
         Shared.HudVisible = !Shared.HudVisible;
         if (!SnapMode) Shared.Save();
+        HudWake();
         return IntPtr.Zero;
     }
 

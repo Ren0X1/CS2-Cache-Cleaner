@@ -23,6 +23,8 @@ public partial class MainWindow
         {
             _hudHooked = true;
             App.HudTick += () => { if (PageHud.Visibility == Visibility.Visible) RenderHudPreview(); };
+            PageHud.IsVisibleChanged += (_, _) => { App.HudPreviewOn = PageHud.IsVisible; if (PageHud.IsVisible) App.HudWake(); };
+            App.HudPreviewOn = PageHud.IsVisible;
             PreviewKeyDown += HudKeyCapture;
             // Con el HUD apagado, el ejemplo se mueve como en una partida (solo con la pagina a la vista)
             var demo = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
@@ -177,6 +179,7 @@ public partial class MainWindow
         _settings.HudLocked = HudUnlock.IsChecked != true;
         if (!_settings.HudLocked) _settings.HudVisible = true;
         _settings.Save();
+        App.HudWake();
         ShowToast(T(_settings.HudLocked ? "hud.toast.locked" : "hud.toast.unlocked"));
         RenderHud();
     }

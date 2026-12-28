@@ -1145,6 +1145,25 @@ oiaja" };
                 C(MainWindow.AuditText("active:off", "mario") == Loc.T("adm.a.active.off", "mario") && MainWindow.AuditText("raro", "x") == "raro x", "admin: historial legible y acciones desconocidas tal cual");
             }
 
+            // Admin: el desplegable de version minima tiene ninguna y todas desde la 5.8.0, la mas nueva primero
+            {
+                var mv = MainWindow.MinVersionChoices([new(5, 8, 3), new(5, 7, 10), new(5, 8, 0), new(5, 8, 1)], new Version(5, 8, 6), "");
+                C(string.Join(",", mv) == ",5.8.6,5.8.3,5.8.1,5.8.0", "admin: versiones del desplegable: " + string.Join(",", mv));
+                C(MainWindow.MinVersionChoices(Changelog.KnownVersions(), new Version(5, 8, 6), "").Count >= 7, "admin: el desplegable conoce las versiones publicadas");
+                // Avisos "hasta la version": todas, la proxima (5.8.7) y las publicadas desde la 5.8.1
+                var nu = MainWindow.NoticeUntilChoices([new(5, 8, 3), new(5, 8, 0), new(5, 7, 9)], new Version(5, 8, 6));
+                C(string.Join(",", nu) == ",5.8.7,5.8.6,5.8.3", "admin: hasta version: " + string.Join(",", nu));
+            }
+
+            // Novedades al saltar varias versiones: de la instalada (sin ella) a la nueva (con ella), la mas nueva primero
+            {
+                var es = new List<Changelog.Entry> { new(new Version(5, 8, 5), "a", ["x"]), new(new Version(5, 8, 4), "b", ["y"]), new(new Version(5, 8, 1), "c", ["z"]),
+                                                     new(new Version(5, 8, 0), "d", ["w"]), new(new Version(5, 9, 0), "e", ["v"]), new(new Version(5, 8, 3), "f", []) };
+                var sk = MainWindow.SkippedVersions(es, new Version(5, 8, 0), new Version(5, 8, 5));
+                C(string.Join(",", sk.Select(x => x.Item1.ToString(3))) == "5.8.5,5.8.4,5.8.1", "novedades de todas las versiones saltadas: " + string.Join(",", sk.Select(x => x.Item1.ToString(3))));
+                C(MainWindow.SkippedVersions(es, new Version(5, 8, 4), new Version(5, 8, 5)).Count == 1, "novedades de una sola version si solo se salta una");
+            }
+
             // Descargas (Prism): respuesta del ayudante, huella SHA256 y navegadores (sin abrir Prism ni descargar nada)
             {
                 var j = System.Text.Json.JsonDocument.Parse("""{"total":2,"downloads":[{"id":"a1","fileName":"blender.msi","url":"https://download.blender.org/x.msi","kind":"http","status":"downloading","percent":63.2,"downloaded":242221056,"size":383778816,"speed":12687769.6,"etaSeconds":11,"detail":null,"folder":"C:\\D","path":"C:\\D\\blender.msi","error":null,"addedAt":1766900000000,"finishedAt":null,"inTrash":false},{"id":"b2","fileName":"","url":"magnet:?xt=urn:btih:x","kind":"torrent","status":"failed","percent":null,"downloaded":0,"size":null,"speed":null,"etaSeconds":null,"error":"404","addedAt":1766900000000}]}""").RootElement;

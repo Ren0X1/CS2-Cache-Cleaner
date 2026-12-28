@@ -12,6 +12,15 @@ namespace RnxCleaner;
 public partial class MainWindow
 {
     private List<string> _updNotes = [];
+    /// <summary>Si se salta varias versiones (por ejemplo de 5.8.0 a 5.8.4), las novedades de cada una, la mas nueva primero.</summary>
+    private List<(Version Version, List<string> Lines)> _updSections = [];
+
+    private static Version V3(Version v) => new(v.Major, v.Minor, Math.Max(0, v.Build));
+
+    /// <summary>Las versiones entre la instalada (sin contarla) y la nueva (contandola), sacadas del changelog.</summary>
+    internal static List<(Version, List<string>)> SkippedVersions(IEnumerable<Changelog.Entry> entries, Version from, Version to) =>
+        [.. entries.Where(e => V3(e.Version) > V3(from) && V3(e.Version) <= V3(to) && e.Lines.Count > 0)
+                   .OrderByDescending(e => V3(e.Version)).Select(e => (V3(e.Version), e.Lines))];
     private bool _updBusy;
 
     /// <summary>Ensena el aviso. Si la release no trae las notas (se miro sin la API de GitHub), salen del changelog.</summary>
@@ -24,11 +33,22 @@ public partial class MainWindow
             catch (Exception ex) { Logger.Detail("UPDATE NOTES: " + ex.Message); }
             if (_update != u) return;   // mientras tanto se cambio de canal
         }
+        // Si se salta mas de una version, salen las novedades de todas (del changelog del README)
+        var sections = new List<(Version, List<string>)>();
+        if (!SnapMode)
+        {
+            try { sections = SkippedVersions((await Changelog.LoadAsync(u.Beta, CancellationToken.None)).Entries, Updater.Current.Number, u.Version.Number); }
+            catch (Exception ex) { Logger.Detail("UPDATE NOTES: " + ex.Message); }
+            if (_update != u) return;
+        }
+        _updSections = sections.Count > 1 ? sections : [];
+        if (_updSections.Count > 1) notes = [.. _updSections.SelectMany(x => x.Lines)];
         _updNotes = notes;
         UpdateTitle.Text = T("upd.title", u.Version);
         // "Lo primero que trae y N mas"
         var first = notes.Count > 0 ? Regex.Match(notes[0], @"^\*\*(.+?)\*\*") : Match.Empty;
-        UpdateSub.Text = notes.Count == 0 ? T("upd.have", Updater.Current)
+        UpdateSub.Text = _updSections.Count > 1 ? T("upd.multi", _updSections.Count, notes.Count)
+                       : notes.Count == 0 ? T("upd.have", Updater.Current)
                        : first.Success && notes.Count > 1 ? T("upd.more", first.Groups[1].Value.TrimEnd('.', ':', ' '), notes.Count - 1)
                        : T("upd.count", notes.Count);
         UpdateBanner.Visibility = Visibility.Visible;
@@ -93,12 +113,27 @@ public partial class MainWindow
                 tick.Build(delay + 120);
             }
         }
-        Group(T("upd.g.new"), _updNotes.Where(l => !Fix(l)).ToList());
-        Group(T("upd.g.fix"), _updNotes.Where(Fix).Select(l =>
+        List<string> Fixes(IEnumerable<string> lines) => lines.Where(Fix).Select(l =>
         {
             var t = Regex.Replace(l, @"^(\*\*)?Fixed\s*:\s*(\*\*)?\s*", m => m.Groups[1].Success && !m.Groups[2].Success ? "**" : "", RegexOptions.IgnoreCase);
             return t.Length > 0 && char.IsLower(t[0]) ? char.ToUpperInvariant(t[0]) + t[1..] : t;
-        }).ToList());
+        }).ToList();
+        if (_updSections.Count > 1)
+        {
+            // Una seccion por version: "5.8.4", "5.8.3"... con sus novedades y arreglos
+            foreach (var (ver, lines) in _updSections)
+            {
+                var vh = new TextBlock { Text = T("upd.ver", ver.ToString(3)), FontSize = 20, FontWeight = FontWeights.Bold, Margin = new Thickness(0, n == 0 ? 0 : 22, 0, 6) };
+                vh.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
+                UpdNotesHost.Children.Add(vh);
+                n++;
+                Group(T("upd.g.new"), lines.Where(l => !Fix(l)).ToList());
+                Group(T("upd.g.fix"), Fixes(lines));
+            }
+            return;
+        }
+        Group(T("upd.g.new"), _updNotes.Where(l => !Fix(l)).ToList());
+        Group(T("upd.g.fix"), Fixes(_updNotes));
     }
 
     private void UpdStatus(string text, string brush)

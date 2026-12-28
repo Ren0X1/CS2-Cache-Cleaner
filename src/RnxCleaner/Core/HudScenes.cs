@@ -64,6 +64,8 @@ public static class HudScenes
         var b = new BitmapImage();
         b.BeginInit();
         b.CacheOption = BitmapCacheOption.OnLoad;
+        // Solo se ve de fondo en la vista previa: con el ancho de la pantalla basta (una 4K entera son ~33 MB de RAM)
+        b.DecodePixelWidth = (int)Math.Clamp(System.Windows.SystemParameters.PrimaryScreenWidth, 1280, 2560);
         b.StreamSource = s;
         b.EndInit();
         b.Freeze();

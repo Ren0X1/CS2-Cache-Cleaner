@@ -339,7 +339,24 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.5 (current)
+### v5.8.6 (current)
+- **Lighter and smoother:**
+  - The Downloads list updates every 1.5 s while something is downloading or waiting, and every 5 s when nothing is. When you come back to the page, restore or maximize the window, it updates at once.
+  - When the HUD is hidden it is not drawn, and it checks less often (unless the HUD page is open).
+  - The HUD pictures use less memory (loaded at the size of your screen).
+  - The log is written in small groups instead of line by line.
+  - After a minute in the tray, RNX frees the memory it does not need.
+- **What's new for every version you skipped:** if you update from, for example, 5.8.0 to 5.8.6, you see the changes of all of them, version by version.
+- **Admin:**
+  - The minimum version is a drop-down list with the versions from 5.8.0.
+  - **Discard** button for logs you no longer need.
+  - Days without connection: besides 3, 7, 14 and 30, choose **Other** and type from 1 to 365.
+  - Invitations can be for several people (1, 5, 10, 25 or the number you type, up to 100). You see how many used it and who.
+  - Notices **until a version:** only users with an older version see them; when they update to that version, the notice no longer shows.
+  - Under the users, **Not migrated yet** shows the accounts from before 5.8.0 that have not opened a new version yet.
+  - The "Send log to admin" window: the text box no longer goes out of the box, and it shows how many characters you have left.
+
+### v5.8.5
 - **Drivers moved to Windows:** NVIDIA driver and PC drivers are now in **Windows → Drivers** (before, Tools → Drivers). The dot for a new NVIDIA driver now shows on the Windows icon.
 
 ### v5.8.4
@@ -367,7 +384,7 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 ### v5.8.0
 - **Administration.** The activation code is now checked on the server. Entering the admin code (a separate Google Authenticator entry) gives that computer an **Admin** section with seven tabs:
   - **Users:** every activated computer with its version, PC and last connection. Deactivate a user and their RNX returns to the code screen (the general code no longer works for them); reactivate them whenever you want. From the ⋯ menu: make admin, beta channel, ban from P2P and view their logs.
-  - **Invitations:** single-use codes valid for 1, 7 or 30 days, so you can give one person access without sharing the general code.
+  - **Invitations:** codes valid for 1, 7 or 30 days, for one person or several (up to 100), so you can give access without sharing the general code.
   - **Notices:** a message for everyone as a bar at the top of the window (never a Windows notification), informative or important, for 24 hours, 7 days or until removed.
   - **P2P:** open rooms, close a room, and users banned from P2P.
   - **Logs:** the logs users send with **Send log to the admin** (Settings → Support and administration).
