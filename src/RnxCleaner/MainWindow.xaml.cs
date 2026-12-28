@@ -255,6 +255,7 @@ public partial class MainWindow : Window
         RadioButton r when r == NavSettings => PageSettings,
         RadioButton r when r == NavLook => PageLook,
         RadioButton r when r == NavWinSpice => PageSpice,
+        RadioButton r when r == NavDownloads => PageDownloads,
         RadioButton r when r == NavWinTerm => PageCmder,
         RadioButton r when r == NavWinRemote => PageRemote,
         RadioButton r when r == NavDrop => PageDrop,
@@ -284,6 +285,7 @@ public partial class MainWindow : Window
         if (sender == NavClock) LoadMods();
         if (sender == NavWalls) LoadWalls();
         if (sender == NavWinSpice) _ = LoadSpiceAsync();
+        if (sender == NavDownloads) _ = LoadDownloadsAsync();
         if (sender == NavWinTerm) _ = LoadCmderAsync();
         if (sender == NavWinRemote) _ = LoadRemoteAsync();
         if (sender == NavDrop) LoadDrop();
@@ -334,7 +336,7 @@ public partial class MainWindow : Window
     {
         if (PageHome is null) return;
         bool was = page.Visibility == Visibility.Visible;
-        foreach (var p in new FrameworkElement[] { PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
+        foreach (var p in new FrameworkElement[] { PageDownloads, PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
@@ -1917,6 +1919,8 @@ public partial class MainWindow : Window
             case "settingsbottom": NavSettings.IsChecked = true; await Task.Delay(400); PageSettings.ScrollToEnd(); break;
             case "look": NavLook.IsChecked = true; break;
             case "spice": NavWinSpice.IsChecked = true; await Task.Delay(6000); break;
+            case "downloads": NavDownloads.IsChecked = true; await Task.Delay(9000); break;
+            case "downloadsdemo": NavDownloads.IsChecked = true; await Task.Delay(9000); DownloadsDemo(); await Task.Delay(800); break;
             case "cmder": NavWinTerm.IsChecked = true; await Task.Delay(2500); break;
             case "remote": NavWinRemote.IsChecked = true; await Task.Delay(4000); break;
             case "steamach": NavSteamAch.IsChecked = true; for (int w = 0; w < 60 && _saGames is null; w++) await Task.Delay(500); await Task.Delay(4000); break;

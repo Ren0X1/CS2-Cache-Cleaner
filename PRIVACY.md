@@ -36,6 +36,10 @@ The activation code is checked on the server, so an administrator can deactivate
 - **Notices** from the administrator are shown only inside the app, never as Windows notifications.
 - Invitation codes are single-use; the server records which username used each one.
 
+## Downloads with Prism (optional)
+
+If you install Prism from **Tools → Downloads**, RNX downloads its installer from GitHub and checks its fingerprint. Prism is a separate program with its own [privacy statement](https://github.com/FortoGraphy/prism-download-manager); RNX only talks to it on your PC through its command-line helper and sends nothing about your downloads anywhere. To show where the browser extension is missing, RNX looks for the Prism and IDM extension folders in your browsers' profiles on your PC; nothing is read from inside them and nothing is sent.
+
 ## P2P rooms (optional)
 
 If you create or join a room in the **P2P** tab:

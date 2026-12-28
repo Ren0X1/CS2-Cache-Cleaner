@@ -97,6 +97,10 @@ public sealed class Settings
     public bool SpiceAuto { get; set; } = true;
     /// <summary>Ultima version de Spotify en la que se reaplico automaticamente (para no repetir si falla).</summary>
     public string SpiceAutoDone { get; set; } = "";
+    /// <summary>Descargas (Prism): calidad de video (best, 1080, 720, audio), limite en MB/s (0 = sin limite) y carpeta ("" = la de Prism).</summary>
+    public string DlQuality { get; set; } = "best";
+    public int DlLimit { get; set; }
+    public string DlFolder { get; set; } = "";
     public bool ClockEnabled { get; set; }
     public string ClockTop { get; set; } = "%time%";
     public string ClockBottom { get; set; } = "%date%";
@@ -233,6 +237,9 @@ public sealed class Settings
         public bool? WallAuto { get; set; }
         public int? WallAutoMinutes { get; set; }
         public bool? SpiceAuto { get; set; }
+        public string? DlQuality { get; set; }
+        public int? DlLimit { get; set; }
+        public string? DlFolder { get; set; }
         public string? DropFolder { get; set; }
         public int? DropPort { get; set; }
         public bool? ClockEnabled { get; set; }
@@ -257,7 +264,7 @@ public sealed class Settings
         HudX = HudX, HudY = HudY, HudMonitor = HudMonitor, HudScale = HudScale, HudOpacity = HudOpacity, HudColors = HudColors, HudTempWarm = HudTempWarm, HudTempHot = HudTempHot, HudRefreshMs = HudRefreshMs, HudHistoryIgnore = HudHistoryIgnore, HudRows = [HudCpu, HudRam, HudGpu, HudFps, HudGraph],
         WinTweaks = WinTweaks, PcIgnore = PcIgnore, NewPcApps = NewPcApps, WinColors = WinColors,
         Autostart = Autostart, ScheduleFreq = ScheduleFreq, ScheduleMode = ScheduleMode, HudScene = HudScene, HudLocked = HudLocked, VideoAccount = VideoAccount, LanKnown = LanKnown, LanNames = LanNames, BenchRuns = BenchRuns, GcAccepted = GcAccepted, WuDriversBlock = WuDriversBlock, CustomResKept = CustomResKept, SteamAchMissing = SteamAchMissing, Cs2NoFso = Cs2NoFso,
-        WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DropFolder = DropFolder, DropPort = DropPort,
+        WallFavs = WallFavs, WallFit = WallFit, WallAuto = WallAuto, WallAutoMinutes = WallAutoMinutes, SpiceAuto = SpiceAuto, DlQuality = DlQuality, DlLimit = DlLimit, DlFolder = DlFolder, DropFolder = DropFolder, DropPort = DropPort,
         ClockEnabled = ClockEnabled, ClockTop = ClockTop, ClockBottom = ClockBottom, ClockTimeFormat = ClockTimeFormat, ClockDateFormat = ClockDateFormat,
         ClockFont = ClockFont, ClockSize = ClockSize, ClockBold = ClockBold, ClockColor = ClockColor,
     }, Json);
@@ -323,6 +330,9 @@ public sealed class Settings
         if (p.WallAuto is { } wa) WallAuto = wa;
         if (p.WallAutoMinutes is { } wam) WallAutoMinutes = wam;
         if (p.SpiceAuto is { } spa) SpiceAuto = spa;
+        if (p.DlQuality is { } dq) DlQuality = dq;
+        if (p.DlLimit is { } dl) DlLimit = dl;
+        if (p.DlFolder is { } dlf && (dlf.Length == 0 || Directory.Exists(dlf))) DlFolder = dlf;
         if (p.DropFolder is { } dfo) DropFolder = dfo;
         if (p.DropPort is { } dpo) DropPort = dpo;
         if (p.ClockEnabled is { } ce) ClockEnabled = ce;

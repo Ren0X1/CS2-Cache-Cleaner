@@ -104,6 +104,7 @@
                                 <ToggleButton x:Name="NavLinkGroup" Content="{c:L nav.g.link}" Style="{StaticResource TabGroup}" Click="NavGroup_Click"/>
                                 <RadioButton x:Name="NavWinTerm" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Terminal"/>
                                 <RadioButton x:Name="NavWinSpice" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="Spicetify"/>
+                                <RadioButton x:Name="NavDownloads" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.downloads}"/>
                             </StackPanel>
                             <StackPanel x:Name="TabsStyle" Orientation="Horizontal" Visibility="Collapsed">
                                 <RadioButton x:Name="NavLook" Style="{StaticResource TabButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.look}"/>
@@ -1246,6 +1247,13 @@
                     </ScrollViewer>
 
                     <!-- ======== WINDOWS → SPICETIFY ======== -->
+                    <ScrollViewer x:Name="PageDownloads" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.downloads}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,22" TextWrapping="Wrap" Text="{c:L dl.sub}"/>
+                            <StackPanel x:Name="DownloadsHost"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <ScrollViewer x:Name="PageSpice" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="Spotify · Spicetify" Style="{StaticResource H1}"/>

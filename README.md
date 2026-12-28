@@ -223,6 +223,16 @@ Like **vibranceGUI**, built in: when a game from your list is in front, its colo
 
 Every Drive backup also saves your RNX settings (`rnx_settings.json` in the backup folder): language, colors, Custom selection, backup options, CS2 font size and **Digital Vibrance with your games**. On a new PC, connect Google and press **Backup → Restore my RNX settings**. Things tied to a PC (paths, power plan, scheduled tasks) are not included.
 
+### ⬇️ Downloads (Prism)
+
+**Tools → Downloads** replaces Internet Download Manager with [Prism](https://github.com/FortoGraphy/prism-download-manager), a free, open-source download manager: up to 32 connections per file, resume after a dropped connection, YouTube and 1,800 more sites (MP4 or MP3), torrents and queues.
+
+- **Install from RNX:** the official installer from GitHub, with its SHA256 fingerprint checked against the release's `SHA256SUMS.txt`, installed for your user without administrator rights. Prism updates itself; RNX also shows when a new version is out and can update it.
+- **Browser extension:** RNX shows, browser by browser (Chrome, Edge, Brave, Vivaldi, Opera, Firefox), whether the Prism extension is added, and opens its store page in that browser with one click.
+- **Downloads inside RNX:** paste a link (file, video, magnet or `.torrent`), choose the video quality and folder, watch speed and progress, pause, resume, open and set a speed limit. For this, Prism needs one permission that only you can give: **Prism → Settings → MCP & CLI → Let AI agents and scripts use Prism**. RNX shows the steps and never turns it on by itself.
+- **Internet Download Manager:** if it is still installed, or a browser still has its extension, RNX tells you to disable it so they don't fight over downloads, and can open IDM's own uninstaller.
+- Prism always runs as your normal user, never as administrator. Your settings here (quality, folder, speed limit) are saved in the RNX settings backup.
+
 ### 🔤 CS2 font manager
 
 The **CS2 fonts** tab changes the font of the whole CS2 interface, **the way that actually works in CS2**: the font goes in `game\csgo\panorama\fonts` together with a `fonts.conf` that redirects every Stratum2 variant (plus Arial, Times, Courier and notosans) to it. The original game has no `fonts.conf` there, so nothing from Valve is modified.
@@ -307,6 +317,7 @@ Needs the **.NET 10 SDK**; the MSI uses WiX Toolset 5 (restored automatically fr
 - Custom resolutions use the same registry approach as [Scaled Resolution Editor](https://monitortests.com/scaled-resolution-editor) by ToastyX.
 - Apps for Spotify: [spicetify-apps](https://github.com/Pithaya/spicetify-apps) by Pithaya, downloaded from its [distribution repository](https://github.com/Pithaya/spicetify-apps-dist).
 - Steam achievements: based on how [Steam Achievement Manager](https://github.com/gibbed/SteamAchievementManager) by gibbed works (zlib). Steam trading cards: based on how [Idle Master Extended](https://github.com/SebastianLy/idle_master_extended_fix) works. Both are rewritten in RNX; no code or executable from them is included.
+- Download manager: [Prism](https://github.com/FortoGraphy/prism-download-manager) by Jan Sechovec and contributors (MIT), installed from its official release (SHA256 checked) and controlled through its own command-line helper. No code from it is included in RNX.
 - P2P network: [EasyTier](https://github.com/EasyTier/EasyTier) (LGPL-3.0), downloaded from its official release the first time it is used.
 - **Bebas Neue** font by Dharma Type, under the SIL Open Font License 1.1 (bundled).
 - Digital Vibrance works like [vibranceGUI](https://github.com/juv/vibranceGUI) by juv (rewritten from scratch).
@@ -327,7 +338,14 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.1 (current)
+### v5.8.2 (current)
+- **New: Tools → Downloads** with [Prism](https://github.com/FortoGraphy/prism-download-manager), a free download manager instead of the paid Internet Download Manager:
+  - Install and update Prism from RNX (official release, SHA256 checked, no administrator rights).
+  - Browser extension: see in which browsers it is missing and add it with one click.
+  - Paste links, choose video quality (best, 1080p, 720p or MP3 only) and folder, see speed, progress and time left, pause, resume, open and limit the speed.
+  - Notice when Internet Download Manager or its browser extension is still there, with a button to uninstall it.
+
+### v5.8.1
 - **Fixed: error in What's new.** An "index must be a non-negative value" message could appear several times when opening What's new while the page was scrolling.
 - **Gentler unexpected errors.** If something fails with the window open, a short notice appears inside the app instead of an error box, only once even if it repeats, and the details are saved in the log.
 - More protection against rare failures: renaming a device in LAN with a double click, a CS2 `fonts.conf` that is locked or can't be read, and incomplete answers from the server in the admin panel.

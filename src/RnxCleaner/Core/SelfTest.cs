@@ -1145,6 +1145,24 @@ oiaja" };
                 C(MainWindow.AuditText("active:off", "mario") == Loc.T("adm.a.active.off", "mario") && MainWindow.AuditText("raro", "x") == "raro x", "admin: historial legible y acciones desconocidas tal cual");
             }
 
+            // Descargas (Prism): respuesta del ayudante, huella SHA256 y navegadores (sin abrir Prism ni descargar nada)
+            {
+                var j = System.Text.Json.JsonDocument.Parse("""{"total":2,"downloads":[{"id":"a1","fileName":"blender.msi","url":"https://download.blender.org/x.msi","kind":"http","status":"downloading","percent":63.2,"downloaded":242221056,"size":383778816,"speed":12687769.6,"etaSeconds":11,"detail":null,"folder":"C:\\D","path":"C:\\D\\blender.msi","error":null,"addedAt":1766900000000,"finishedAt":null,"inTrash":false},{"id":"b2","fileName":"","url":"magnet:?xt=urn:btih:x","kind":"torrent","status":"failed","percent":null,"downloaded":0,"size":null,"speed":null,"etaSeconds":null,"error":"404","addedAt":1766900000000}]}""").RootElement;
+                var l = PrismDm.ParseList(j);
+                C(l.Count == 2 && l[0] is { Id: "a1", Name: "blender.msi", Status: "downloading", Percent: 63.2, Size: 383778816, Eta: 11 } && l[0].Added?.Year >= 2025
+                  && l[1] is { Name: "magnet:?xt=urn:btih:x", Size: null, Percent: null, Error: "404" } && PrismDm.Active(l[0].Status) && PrismDm.Failed(l[1].Status),
+                  "descargas: la lista de Prism se lee entera (nombre, estado, progreso, tamano, tiempo, error)");
+                C(PrismDm.ParseList(default).Count == 0 && PrismDm.TotalBytes(System.Text.Json.JsonDocument.Parse("""{"statistics":{"total":{"bytes":123}}}""").RootElement) == 123,
+                  "descargas: respuesta vacia o incompleta no falla y las estadisticas se leen");
+                const string sums = "7208ae01c81daf23f399f0fad56677fb0213807ce9ba9336c087315bf1fbdfc3  Prism_1.4.4_x64-setup.exe\naaaa  otro.zip\n";
+                C(PrismDm.SumFor(sums, "Prism_1.4.4_x64-setup.exe") == "7208ae01c81daf23f399f0fad56677fb0213807ce9ba9336c087315bf1fbdfc3" && PrismDm.SumFor(sums, "otro.zip") is null && PrismDm.SumFor(sums, "nada.exe") is null,
+                  "descargas: huella SHA256 de SHA256SUMS.txt (y nada si falta o no es valida)");
+                C(PrismDm.Newer("1.4.5", "1.4.4") && !PrismDm.Newer("1.4.4", "1.4.4") && !PrismDm.Newer(null, "1.4.4"), "descargas: aviso de version nueva de Prism");
+                var br = PrismDm.Browsers();
+                C(br.All(b => b.Name.Length > 0), "descargas: navegadores detectados: " + (br.Count == 0 ? "ninguno" : string.Join(", ", br.Select(b => b.Name + (b.HasPrism ? " (Prism)" : "") + (b.HasIdm ? " (IDM)" : "")))));
+                C(MainWindow.DlSize(1536) == "2 KB" && MainWindow.DlSize(5L << 30) == "5,0 GB" || MainWindow.DlSize(5L << 30) == "5.0 GB", "descargas: tamanos legibles");
+            }
+
             // Sensores de respaldo (los que usa el HUD en ARM o si la libreria falla)
             using (var hs = new HudSensors())
             {
