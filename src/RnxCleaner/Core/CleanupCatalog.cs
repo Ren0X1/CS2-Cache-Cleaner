@@ -59,9 +59,14 @@ public static class CleanupCatalog
         }),
         new("print", "Cola de impresión", "Trabajos atascados del spooler", false, true, false, async ct =>
         {
-            await Sys.CmdAsync("net stop spooler", 60, ct);
-            Sys.DeleteFiles(Path.Combine(Environment.SystemDirectory, @"spool\PRINTERS"), "*");
-            await Sys.CmdAsync("net start spooler", 60, ct);
+            // El servicio se vuelve a arrancar siempre, tambien si se cancela (si no, no se puede imprimir hasta reiniciar)
+            try
+            {
+                await Sys.CmdAsync("net stop spooler", 60, ct);
+                ct.ThrowIfCancellationRequested();
+                Sys.DeleteFiles(Path.Combine(Environment.SystemDirectory, @"spool\PRINTERS"), "*");
+            }
+            finally { await Sys.CmdAsync("net start spooler", 60, CancellationToken.None); }
             Logger.Detail(T("lg.z.print"));
         }),
         new("dns", "Cache DNS", "ipconfig /flushdns", true, true, false, async ct =>
@@ -71,21 +76,31 @@ public static class CleanupCatalog
         }),
         new("wup", "Cache Windows Update", @"SoftwareDistribution\Download", false, true, false, async ct =>
         {
-            foreach (var s in new[] { "wuauserv", "bits", "cryptsvc" }) await Sys.CmdAsync("net stop " + s, 90, ct);
-            Sys.EmptyDirectory(Path.Combine(Sys.WinDir, @"SoftwareDistribution\Download"));
-            foreach (var s in new[] { "wuauserv", "bits", "cryptsvc" }) await Sys.CmdAsync("net start " + s, 90, ct);
+            try
+            {
+                foreach (var s in new[] { "wuauserv", "bits", "cryptsvc" }) await Sys.CmdAsync("net stop " + s, 90, ct);
+                ct.ThrowIfCancellationRequested();
+                Sys.EmptyDirectory(Path.Combine(Sys.WinDir, @"SoftwareDistribution\Download"));
+            }
+            finally { foreach (var s in new[] { "wuauserv", "bits", "cryptsvc" }) await Sys.CmdAsync("net start " + s, 90, CancellationToken.None); }
             Logger.Detail(T("lg.z.wup"));
         }),
         new("thumb", "Miniaturas", "thumbcache (reinicia el Explorador)", false, true, false, async ct =>
         {
             Sys.KillProcess("explorer");
-            await Task.Delay(800, ct);
-            Sys.DeleteFiles(Path.Combine(Sys.LocalAppData, @"Microsoft\Windows\Explorer"), "thumbcache_*.db", recursive: true);
-            // Windows suele relanzar el Explorador solo; si no, lo arrancamos nosotros
-            await Task.Delay(2500, ct);
-            if (!SystemInfo.IsRunning("explorer"))
+            try
             {
-                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true }); } catch { }
+                await Task.Delay(800, ct);
+                Sys.DeleteFiles(Path.Combine(Sys.LocalAppData, @"Microsoft\Windows\Explorer"), "thumbcache_*.db", recursive: true);
+            }
+            finally
+            {
+                // Windows suele relanzar el Explorador solo; si no (o si se cancelo a mitad), lo arrancamos nosotros
+                await Task.Delay(2500, CancellationToken.None);
+                if (!SystemInfo.IsRunning("explorer"))
+                {
+                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe") { UseShellExecute = true }); } catch { }
+                }
             }
             Logger.Detail(T("lg.z.thumb"));
         }),

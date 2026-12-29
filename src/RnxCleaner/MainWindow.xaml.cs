@@ -56,6 +56,7 @@ public partial class MainWindow : Window
         if (!SnapMode) Loaded += (_, _) => AutostartByDefault();
         HookFontLost();
         if (!SnapMode) Loaded += (_, _) => _ = WinUpStartupAsync();
+        Loaded += (_, _) => _ = BatteryStartupAsync();
         ThemeManager.Apply(_settings.Palette, _settings.ThemeMode);
         if (!SnapMode) FitToScreen();
 
@@ -252,6 +253,11 @@ public partial class MainWindow : Window
         RadioButton r when r == NavWinMods => PageMods,
         RadioButton r when r == NavDisks => PageDisks,
         RadioButton r when r == NavWinUp => PageWinUp,
+        RadioButton r when r == NavCross => PageCross,
+        RadioButton r when r == NavBinds => PageBinds,
+        RadioButton r when r == NavAutoexec => PageAutoexec,
+        RadioButton r when r == NavDns => PageDns,
+        RadioButton r when r == NavBattery => PageBattery,
         RadioButton r when r == NavNewPc => PageNewPc,
         RadioButton r when r == NavLan => PageLan,
         RadioButton r when r == NavGameCheck => PageGameCheck,
@@ -310,6 +316,11 @@ public partial class MainWindow : Window
         if (sender == NavWinMods) { LoadMods(); RenderLockFix(); _ = RefreshNatAsync(); RenderFirewall(); }
         if (sender == NavDisks) LoadDisks();
         if (sender == NavWinUp) _ = LoadWinUpAsync();
+        if (sender == NavCross) LoadCross();
+        if (sender == NavBinds) LoadBinds();
+        if (sender == NavAutoexec) LoadAutoexec();
+        if (sender == NavDns) RenderDns();
+        if (sender == NavBattery) _ = LoadBatteryAsync();
         if (sender == NavNewPc) LoadNewPc();
         if (sender == NavLan) LoadLan();
         if (sender == NavGameCheck) _ = LoadGameCheckAsync();
@@ -342,7 +353,7 @@ public partial class MainWindow : Window
     {
         if (PageHome is null) return;
         bool was = page.Visibility == Visibility.Visible;
-        foreach (var p in new FrameworkElement[] { PageDownloads, PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageWinUp, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
+        foreach (var p in new FrameworkElement[] { PageDownloads, PageHome, PageCustom, PageCs2, PageVideo, PageFonts, PageCustomRes, PageVibrance, PageHud, PageNvDriver, PagePcDrivers, PageMods, PageDisks, PageWinUp, PageCross, PageBinds, PageAutoexec, PageDns, PageBattery, PageNewPc, PageLan, PageGameCheck, PageBench, PageWin, PageServers, PageBackup, PageSettings, PageLook, PageWalls, PageClock, PageSpice, PageCmder, PageRemote, PageCs2Server, PageDrop, PageP2P, PageSteamAch, PageSteamCards, PageChangelog, PageLog, PageHistory, PageAdmin, PageRun })
             p.Visibility = p == page ? Visibility.Visible : Visibility.Collapsed;
         if (!was) Motion.EnterPage(page, page == PageRun ? 1 : _navDir);
     }
@@ -753,8 +764,9 @@ public partial class MainWindow : Window
         if (!await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("dlg.restart.x"), T("dlg.restart.yes"), T("dlg.restart.no")))
             return;
         Logger.Info(T("lg.restart"));
-        await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30);
-        App.ExitApp();
+        // Solo se cierra RNX si Windows acepto el reinicio (si no, el PC no se reiniciaria y la app desapareceria)
+        if (await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30) == 0) App.ExitApp();
+        else ShowToast(T("restart.fail"));
     }
 
     private async Task AutoCloseAsync()
@@ -868,7 +880,7 @@ public partial class MainWindow : Window
                 return;
 
             Logger.StartSession(T("dev.title"));
-            if (_settings.RestorePoint) await RestorePoint.CreateAsync(T("dev.title"), CancellationToken.None);
+            if (!await RestorePointOrAskAsync(T("dev.title"))) return;
             var (removed, failed, fixd) = await Devices.CleanAsync(ghosts, errors);
             ShowToast(T("dev.toast", removed, fixd) + (failed > 0 ? " · " + T("dev.toast.failed", failed) : ""));
         }
@@ -1112,12 +1124,15 @@ public partial class MainWindow : Window
     private async Task KeepBestAsync(int n)
     {
         _svBusy = true;
-        var before = ServerBlocker.BlockedRules().Keys.ToList();
+        List<string>? before = null;
+        bool opened = false;
         try
         {
+            before = ServerBlocker.BlockedRules().Keys.ToList();
             // Para medir el ping de todas hay que abrirlas un momento
             ShowToast(T("sv.measuring"));
             ServerBlocker.UnblockAll();
+            opened = true;
             ReadFirewallState();
             lock (_pings) _pings.Clear();
             RenderServers();
@@ -1141,9 +1156,16 @@ public partial class MainWindow : Window
                 return;
             }
             ApplyServerSet(keep.Select(k => k.Pop.Code));
+            opened = false;
             ShowToast(T("sv.toast.preset", _pops.Count - keep.Count));
         }
-        catch (Exception ex) { ShowToast(T("sv.toast.fail", ex.Message)); }
+        catch (Exception ex)
+        {
+            // Si fallo con todo abierto para medir, se vuelven a bloquear los que tenias bloqueados
+            if (opened && before is not null)
+                try { ApplyServerSet(_pops.Select(p => p.Code).Except(before, StringComparer.OrdinalIgnoreCase)); } catch { }
+            ShowToast(T("sv.toast.fail", ex.Message));
+        }
         finally
         {
             _svBusy = false;
@@ -1939,6 +1961,25 @@ public partial class MainWindow : Window
             case "winupdemo":
                 _winUpDemo = new WinUpgrade.Info(22631, "23H2", true, "23H2", ["CpuFms"], true, false, 762L * 1024 * 1024 * 1024, false);
                 NavWinUp.IsChecked = true; NavMaintGroup.IsChecked = true; await Task.Delay(900); break;
+            case "cross": NavCross.IsChecked = true; await Task.Delay(600); break;
+            case "crossdemo":
+                _xhDemo = Crosshair.Decode("CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe");
+                NavCross.IsChecked = true; await Task.Delay(600); break;
+            case "crosscode": NavCross.IsChecked = true; await Task.Delay(600); _xhCodeBox!.Text = "CSGO-hLbCn-69VT6-Bok83-9MOqW-SWzwQ"; await Task.Delay(300); break;
+            case "binds": NavBinds.IsChecked = true; await Task.Delay(600); break;
+            case "bindsedit":
+                NavBinds.IsChecked = true; await Task.Delay(600);
+                _bindEdit["MOUSE5"] = "r_cleardecals"; RenderBinds(); _bindFilter = ""; await Task.Delay(200);
+                StartBindCapture(T("bind.t.hands"), _ => { }); await Task.Delay(300); break;
+            case "autoexec": NavAutoexec.IsChecked = true; await Task.Delay(600); _axBox!.Text = "fps_max 0\ncl_interp 0\ncl_showfps 1\nrate 786432"; await Task.Delay(300); break;
+            case "dns":
+                _dnsDemoCurrent = ["192.168.1.1"];
+                _dnsResults = [new(DnsBench.Known[0], 11.8, 8, 8, false), new(DnsBench.Known[2], 13.1, 8, 8, false), new(DnsBench.Known[1], 15.4, 8, 8, false),
+                               new(new DnsBench.Provider(T("dns.isp"), "192.168.1.1", ""), 28.6, 8, 8, true)];
+                NavDns.IsChecked = true; NavMaintGroup.IsChecked = true; await Task.Delay(900); break;
+            case "battery":
+                _batDemo = [new Battery.Info("DELL 7FHHV0A", "SMP", "Li-ion", 56000, 47040, 312, 81, true, true, 18400)];
+                await BatteryStartupAsync(); NavBattery.IsChecked = true; NavMaintGroup.IsChecked = true; await Task.Delay(900); break;
             case "videolaunchold": NavVideo.IsChecked = true; await Task.Delay(400); VidLaunchBox.Text = "-console -refresh 240 +mat_queue_mode 2 -high +fps_max inf -nojoy -novid"; PageVideo.ScrollToVerticalOffset(230); await Task.Delay(300); break;
             case "videolaunch": NavVideo.IsChecked = true; await Task.Delay(400); PageVideo.ScrollToVerticalOffset(230); await Task.Delay(300); break;
             case "fontlost": NavFonts.IsChecked = true; await Task.Delay(3000); FontLostBarText.Text = T("font.lost.bar", "Bebas Neue"); FontLostBar.Visibility = Visibility.Visible; FontState.Text = T("font.state.missing", "Bebas Neue"); FontState.SetResourceReference(TextBlock.ForegroundProperty, "Warn"); FontLostText.Visibility = FontReapplyBtn.Visibility = Visibility.Visible; await Task.Delay(400); break;

@@ -91,7 +91,8 @@ public static class PhoneDrop
         if (!Running) return;
         try { _cts?.Cancel(); _listener?.Stop(); } catch { }
         _listener = null;
-        try { NetTweaks.PowerShellAsync($"Remove-NetFirewallRule -DisplayName '{RuleName}' -ErrorAction SilentlyContinue", CancellationToken.None).Wait(4000); } catch { }
+        // En otro hilo: esperar en el de la ventana bloqueaba sus continuaciones y la salida se congelaba 4 s
+        try { Task.Run(() => NetTweaks.PowerShellAsync($"Remove-NetFirewallRule -DisplayName '{RuleName}' -ErrorAction SilentlyContinue", CancellationToken.None)).Wait(4000); } catch { }
     }
 
     public static void ClearList()

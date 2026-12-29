@@ -339,7 +339,23 @@ RNX Cache Cleaner is free software under the [GNU General Public License v3.0](L
 
 ## 📜 Changelog
 
-### v5.8.9 (current)
+### v5.9.0 (current)
+- **CS2 › Crosshair (new):** see your crosshair over a real CS2 scene, copy its share code, paste a code from a friend or a pro (new `CS…` codes and old `CSGO-…` ones) and adjust it by hand (style, length, thickness, gap, colour, dot, outline, T style). Save it on one account or on all of them.
+- **CS2 › Key bindings (new):** every key and what it does, grouped and searchable. Change a key by pressing the new one (keyboard or mouse), remove it, or add typical binds with one click (switch hands, clear decals, FPS, buy kevlar, defuse kit, mute voice, console). Only your changes are written; the rest stays as CS2 ships it. Save on one account or all, and restore the previous ones at any time.
+- **CS2 › Autoexec (new):** edit `autoexec.cfg` with quick buttons for common commands, see which accounts load it with `+exec autoexec`, and remove CS:GO commands that do nothing in CS2 with one click.
+- **Maintenance › DNS (new):** measures how fast Cloudflare, Google, Quad9 and your provider answer from your connection, tells you whether changing is worth it, and lets you use the fastest one or go back to the previous one.
+- **Maintenance › Battery (new, laptops only):** battery health compared with when it was new, charge cycles, current charge and the full Windows battery report.
+- **More reliable:**
+  - The undo copy of the CS2 settings now also keeps files changed later (before, only the first ones were kept), and CS2 config files are written safely so a power cut can no longer leave them empty.
+  - `+exec autoexec` no longer replaces your other `+exec` options.
+  - Cancelling a cleanup no longer leaves the print spooler or Windows Update stopped, nor Explorer closed.
+  - Restoring the DNS checks every address and keeps the copy if something fails.
+  - Updates are always verified against the published SHA256 and also work in folders with accents.
+  - Notices now say when something failed on some account, driver or setting, instead of reporting success: sync to other accounts, PC drivers, safe Windows settings, and a restore point that Windows did not create (RNX asks before continuing).
+  - RNX no longer closes when Windows refuses a restart, and warns when CS2 is open and would overwrite video changes.
+  - Fixes in firewall duplicates, colour vibrance after editing profiles, Windows settings undo, power plan names with accents, Spicetify uninstall and closing with Phone Drop active.
+
+### v5.8.9
 - **CS2 Video:** new **Minimize on focus loss** option in Screen. RNX recommends it off: with Alt+Tab, CS2 stays open behind and you are back instantly. The three profiles and the RNX CS2 configuration now turn it off.
 
 ### v5.8.8

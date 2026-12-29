@@ -169,11 +169,17 @@ public static class Cs2Launch
     private static string Norm(string s) => string.Join(" ", s.Split(' ', StringSplitOptions.RemoveEmptyEntries));
 
     /// <summary>Pone o quita una opcion del texto (respeta el resto tal cual).</summary>
+    /// <summary>Opciones que pueden ir varias veces con valores distintos.</summary>
+    private static readonly string[] Repeatable = ["+exec", "+bind", "+alias"];
+
     public static string Toggle(string options, string opt, bool on)
     {
         var parts = Split(options);
         var head = opt.Split(' ')[0];
-        int idx = parts.FindIndex(p => p.Split(' ')[0].Equals(head, StringComparison.OrdinalIgnoreCase));
+        // +exec puede ir varias veces (un cfg cada una): solo cuenta la que es exactamente esta
+        int idx = Repeatable.Contains(head, StringComparer.OrdinalIgnoreCase)
+            ? parts.FindIndex(p => Norm(p).Equals(Norm(opt), StringComparison.OrdinalIgnoreCase))
+            : parts.FindIndex(p => p.Split(' ')[0].Equals(head, StringComparison.OrdinalIgnoreCase));
         if (on && idx < 0) parts.Add(opt);
         else if (on) parts[idx] = opt;            // +fps_max inf -> +fps_max 0: se cambia el valor, no se duplica
         if (!on && idx >= 0) parts.RemoveAt(idx);

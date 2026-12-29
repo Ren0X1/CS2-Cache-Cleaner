@@ -213,6 +213,17 @@ public partial class MainWindow
 
     private static bool NeedsRestart(WinTweaks.Tweak t) => t.Cat is TweakCat.Gpu or TweakCat.Services || t.Id is "svchost" or "priority" or "mmcss" or "hibernate" or "telemetry" or "autologger" or "wdi" or "nic" or "webview" or "hvci" or "bitlocker";
 
+    /// <summary>
+    /// Crea el punto de restauracion (si esta activado en Ajustes). Si Windows no lo crea, pregunta antes de seguir:
+    /// antes se seguia sin decir nada y el usuario creia tener una vuelta atras. true = seguir.
+    /// </summary>
+    private async Task<bool> RestorePointOrAskAsync(string title)
+    {
+        if (!_settings.RestorePoint) return true;
+        if (await RestorePoint.CreateAsync(title, CancellationToken.None) == StepStatus.Ok) return true;
+        return await Confirm(T("dlg.warn"), T("rp.fail.t"), T("rp.fail.x"), T("rp.fail.yes"), T("dlg.cancel"));
+    }
+
     private async void ApplySafe_Click(object s, RoutedEventArgs e)
     {
         var todo = WinTweaks.Visible.Where(t => t.Risk == TweakRisk.Safe && !_wtState.GetValueOrDefault(t.Id)).ToList();
@@ -222,7 +233,7 @@ public partial class MainWindow
         _winBusy = true; RenderTweaks();
         try
         {
-            if (_settings.RestorePoint) await RestorePoint.CreateAsync(T("ws.tweaks.title"), CancellationToken.None);
+            if (!await RestorePointOrAskAsync(T("ws.tweaks.title"))) return;
             int failed = 0;
             foreach (var t in todo)
             {
@@ -230,12 +241,12 @@ public partial class MainWindow
                 failed += r.Failed;
                 if (!_settings.WinTweaks.Contains(t.Id)) _settings.WinTweaks.Add(t.Id);
             }
-            _settings.Save();
             _wtState = await Task.Run(() => WinTweaks.Visible.ToDictionary(t => t.Id, t => WinTweaks.IsApplied(t)));
-            ShowToast(T("ws.toast.safe", todo.Count) + " " + T("ws.restart"));
+            ShowToast((failed > 0 ? T("ws.toast.partial", T("ws.tweaks.title"), failed) : T("ws.toast.safe", todo.Count)) + " " + T("ws.restart"));
         }
-        catch (Exception ex) { Logger.Error(T("lg.wt.fail", ex.Message)); }
-        finally { _winBusy = false; RenderTweaks(); }
+        catch (Exception ex) { Logger.Error(T("lg.wt.fail", ex.Message)); ShowToast(T("lg.wt.fail", ex.Message)); }
+        // Lo aplicado se guarda aunque algo falle a mitad
+        finally { _settings.Save(); _winBusy = false; RenderTweaks(); }
     }
 
     // ------------------------------------------------------------------

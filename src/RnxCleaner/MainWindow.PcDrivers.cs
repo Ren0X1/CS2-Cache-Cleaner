@@ -266,7 +266,7 @@ public partial class MainWindow
             if (drivers.Count > 0 && _settings.RestorePoint)
             {
                 _pcStatus = T("pcd.restorepoint"); RenderPcDrivers();
-                await RestorePoint.CreateAsync(T("pcd.title"), CancellationToken.None);
+                if (!await RestorePointOrAskAsync(T("pcd.title"))) { _pcBusy = false; _pcProgress = 0; RenderPcDrivers(); return; }
             }
             var wu = drivers.Where(d => d.Source == PcDrivers.Source.WindowsUpdate).ToList();
             if (wu.Count > 0)
@@ -297,7 +297,13 @@ public partial class MainWindow
             }
             _pcProgress = 1; RenderPcDrivers();
         }
-        catch (Exception ex) { Logger.Error(T("lg.wt.fail", ex.Message)); }
+        catch (Exception ex)
+        {
+            // Lo que quedaba sin hacer cuenta como fallido (antes salia "0 fallidos")
+            fail = Math.Max(fail, drivers.Count + comps.Count - ok);
+            Logger.Error(T("lg.wt.fail", ex.Message));
+            ShowToast(T("lg.wt.fail", ex.Message));
+        }
         finally { PcDrivers.CleanWork(); _pcBusy = false; }
 
         ShowToast(T("pcd.done", ok, fail));
@@ -306,8 +312,9 @@ public partial class MainWindow
         await ScanPcDriversAsync();
         if (reboot && await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("pcd.reboot"), T("dlg.restart.yes"), T("dlg.restart.no")))
         {
-            await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30);
-            App.ExitApp();
+            // Solo se cierra RNX si Windows acepto el reinicio (si no, el PC no se reiniciaria y la app desapareceria)
+            if (await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30) == 0) App.ExitApp();
+            else ShowToast(T("restart.fail"));
         }
     }
 }

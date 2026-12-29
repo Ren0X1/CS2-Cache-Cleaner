@@ -261,8 +261,9 @@ public partial class MainWindow
                 catch (Exception ex) { Logger.Warn(T("lg.res.fail", ex.Message)); }
                 if (await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("nvd.reboot"), T("dlg.restart.yes"), T("dlg.restart.no")))
                 {
-                    await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30);
-                    App.ExitApp();
+                    // Solo se cierra RNX si Windows acepto el reinicio (si no, el PC no se reiniciaria y la app desapareceria)
+                    if (await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30) == 0) App.ExitApp();
+                    else ShowToast(T("restart.fail"));
                 }
             }
         }

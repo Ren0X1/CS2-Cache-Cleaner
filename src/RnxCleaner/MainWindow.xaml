@@ -897,6 +897,42 @@
                             <StackPanel x:Name="WinUpBody" Margin="0,22,0,0"/>
                         </StackPanel>
                     </ScrollViewer>
+                    <!-- ======== 5.9.0: CS2 (mira, teclas, autoexec) y MANTENIMIENTO (DNS, bateria) ======== -->
+                    <ScrollViewer x:Name="PageCross" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.sub.cross}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L xh.sub}"/>
+                            <StackPanel x:Name="CrossBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="PageBinds" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.sub.binds}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L bind.sub}"/>
+                            <StackPanel x:Name="BindsBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="PageAutoexec" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.sub.autoexec}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L ax.sub}"/>
+                            <StackPanel x:Name="AutoexecBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="PageDns" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.dns}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L dns.sub}"/>
+                            <StackPanel x:Name="DnsBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <ScrollViewer x:Name="PageBattery" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="24,10,26,24">
+                            <TextBlock Text="{c:L nav.battery}" Style="{StaticResource H1}"/>
+                            <TextBlock Style="{StaticResource Sub}" FontSize="14.5" Margin="0,4,0,0" TextWrapping="Wrap" Text="{c:L bat.sub}"/>
+                            <StackPanel x:Name="BatteryBody" Margin="0,22,0,0"/>
+                        </StackPanel>
+                    </ScrollViewer>
                     <ScrollViewer x:Name="PageDisks" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
                         <StackPanel Margin="24,10,26,24">
                             <TextBlock Text="{c:L nav.disks}" Style="{StaticResource H1}"/>
@@ -1732,6 +1768,9 @@
                             <RadioButton x:Name="NavCs2" Tag="&#xE74C;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.modules}"/>
                             <RadioButton x:Name="NavVideo" Tag="&#xE7F4;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.video}"/>
                             <RadioButton x:Name="NavFonts" Tag="&#xE8D2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.fonts}"/>
+                            <RadioButton x:Name="NavCross" Tag="&#xE7B7;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.cross}"/>
+                            <RadioButton x:Name="NavBinds" Tag="&#xE765;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.binds}"/>
+                            <RadioButton x:Name="NavAutoexec" Tag="&#xE943;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.autoexec}"/>
                             <RadioButton x:Name="NavCs2Server" Tag="&#xE968;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.sub.server}"/>
                             <RadioButton x:Name="NavBench" Tag="&#xEC4A;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.bench}"/>
                             <RadioButton x:Name="NavServers" Tag="&#xE909;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.servers}"/>
@@ -1744,6 +1783,8 @@
                             <RadioButton x:Name="NavWinMods" Tag="&#xE90F;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.repairs}"/>
                             <RadioButton x:Name="NavDisks" Tag="&#xEDA2;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.disks}"/><Border x:Name="DiskBadge" Visibility="Collapsed" Background="{DynamicResource Warn}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="!" FontSize="10.5" FontWeight="Bold" Foreground="White"/></Border></StackPanel></RadioButton>
                             <RadioButton x:Name="NavWinUp" Tag="&#xE777;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="{c:L nav.winup}"/><Border x:Name="WinUpBadge" Visibility="Collapsed" Background="{DynamicResource Accent}" CornerRadius="4" Padding="6,1" Margin="9,0,0,0" VerticalAlignment="Center"><TextBlock Text="26H2" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"/></Border></StackPanel></RadioButton>
+                            <RadioButton x:Name="NavDns" Tag="&#xE774;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.dns}"/>
+                            <RadioButton x:Name="NavBattery" Tag="&#xE83F;" Visibility="Collapsed" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.battery}"/>
                         </StackPanel>
                         <StackPanel x:Name="NavProgramsItems" Visibility="Collapsed">
                             <RadioButton x:Name="NavWinApps" Tag="&#xE71D;" Style="{StaticResource MenuButton}" GroupName="nav" Checked="Nav_Checked" Click="Nav_Click" Content="{c:L nav.win.apps}"/>

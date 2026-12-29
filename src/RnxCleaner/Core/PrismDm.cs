@@ -201,7 +201,7 @@ public static class PrismDm
         if (on)
         {
             using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
-                if (run.GetValue("Prism") is not string) run.SetValue("Prism", Exe + " --background");
+                if (run.GetValue("Prism") is not string) run.SetValue("Prism", "\"" + Exe + "\" --background");
             using var ap = Registry.CurrentUser.CreateSubKey(ApprovedKey);
             ap.SetValue("Prism", new byte[] { 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, RegistryValueKind.Binary);
         }

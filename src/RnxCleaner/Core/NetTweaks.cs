@@ -90,10 +90,12 @@ public static class NetTweaks
         psi.ArgumentList.Add("-Command");
         psi.ArgumentList.Add("[Console]::OutputEncoding=[Text.Encoding]::UTF8; " + script);
         using var p = Process.Start(psi)!;
-        var o = await p.StandardOutput.ReadToEndAsync(ct);
-        await p.StandardError.ReadToEndAsync(ct);
+        // Las dos salidas a la vez: si una se llena mientras se espera a la otra, PowerShell se queda colgado
+        var o = p.StandardOutput.ReadToEndAsync(ct);
+        var e = p.StandardError.ReadToEndAsync(ct);
+        await Task.WhenAll(o, e);
         await p.WaitForExitAsync(ct);
-        return o;
+        return o.Result;
     }
 }
 

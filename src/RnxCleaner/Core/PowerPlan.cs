@@ -113,12 +113,24 @@ public static class PowerPlan
         var psi = new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "powercfg.exe"), args)
         {
             RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false, CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
+            // powercfg escribe en la pagina OEM de la consola (850 en español): en UTF-8 "Máximo rendimiento" salia roto
+            StandardOutputEncoding = OemEncoding(), StandardErrorEncoding = OemEncoding(),
         };
         using var p = Process.Start(psi)!;
-        var o = await p.StandardOutput.ReadToEndAsync(ct);
-        var e = await p.StandardError.ReadToEndAsync(ct);
+        var o = p.StandardOutput.ReadToEndAsync(ct);
+        var e = p.StandardError.ReadToEndAsync(ct);
+        await Task.WhenAll(o, e);
         await p.WaitForExitAsync(ct);
-        return o + e;
+        return o.Result + e.Result;
+    }
+
+    private static Encoding OemEncoding()
+    {
+        try
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            return Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+        }
+        catch { return Encoding.UTF8; }
     }
 }

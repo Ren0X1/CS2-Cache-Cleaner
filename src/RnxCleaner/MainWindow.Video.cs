@@ -259,7 +259,8 @@ public partial class MainWindow
             Cs2Video.Write(_vidAcc.File, changes);
             Logger.Detail(T("lg.vid.saved", _vidAcc.Name, what));
             int others = SyncOthers(a => { Cs2Video.BackupOnce(a.File); Cs2Video.Write(a.File, changes); });
-            ShowToast(others > 0 ? T("vid.toast.savedAll", what, others + 1) : T("vid.toast.saved", what));
+            ShowToast((others > 0 ? T("vid.toast.savedAll", what, others + 1) : T("vid.toast.saved", what)) + SyncNote()
+                      + (SystemInfo.IsRunning("cs2") ? " " + T("vid.toast.cs2open") : ""));
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
@@ -274,7 +275,7 @@ public partial class MainWindow
             Cs2Video.SetLocked(_vidAcc.File, lockIt);
             Logger.Info(T(lockIt ? "lg.vid.locked" : "lg.vid.unlocked", _vidAcc.Name));
             SyncOthers(a => Cs2Video.SetLocked(a.File, lockIt));
-            ShowToast(T(lockIt ? "vid.toast.lockOn" : "vid.toast.lockOff"));
+            ShowToast(T(lockIt ? "vid.toast.lockOn" : "vid.toast.lockOff") + SyncNote());
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
@@ -285,14 +286,19 @@ public partial class MainWindow
     // ---- Todas las cuentas
 
     /// <summary>Con "aplicar a todas" activado, hace lo mismo en las demas cuentas. Devuelve en cuantas lo hizo.</summary>
+    /// <summary>Cuentas en las que fallo la ultima sincronizacion (para decirlo en el aviso, no darlo por bueno).</summary>
+    private readonly List<string> _syncFails = [];
+    private string SyncNote() => _syncFails.Count == 0 ? "" : " " + T("vid.sync.failed", string.Join(", ", _syncFails));
+
     private int SyncOthers(Action<Cs2Video.Account> act)
     {
+        _syncFails.Clear();
         if (!_settings.VidSyncAll || _vidAcc is null) return 0;
         int n = 0;
         foreach (var a in _vidAccounts.Where(a => a.Id != _vidAcc.Id))
         {
             try { act(a); n++; }
-            catch (Exception ex) { Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
+            catch (Exception ex) { _syncFails.Add(a.Name); Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
         }
         return n;
     }
@@ -300,6 +306,7 @@ public partial class MainWindow
     /// <summary>Copia la configuracion de video de la cuenta elegida (y si esta bloqueada) a las demas.</summary>
     private int CopyVideoToOthers()
     {
+        _syncFails.Clear();
         if (_vidAcc is null) return 0;
         var src = Cs2Video.Read(_vidAcc.File);
         bool locked = Cs2Video.IsLocked(_vidAcc.File);
@@ -314,7 +321,7 @@ public partial class MainWindow
                 if (_settings.VidSyncGame) Logger.Detail($"VIDEO: {a.Name}: {Cs2Video.CopyGameConfig(_vidAcc, a)} archivos de juego copiados");
                 n++;
             }
-            catch (Exception ex) { Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
+            catch (Exception ex) { _syncFails.Add(a.Name); Logger.Warn(T("lg.vid.fail", a.Name + ": " + ex.Message)); }
         }
         Logger.Ok(T("lg.vid.synced", _vidAcc.Name, n));
         return n;
@@ -331,7 +338,7 @@ public partial class MainWindow
         // Con la sincronizacion ya activada, se copia ahora (preguntando)
         if (_settings.VidSyncGame && _settings.VidSyncAll && await AskSyncAsync() && await CloseCs2ForConfigAsync())
         {
-            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1) + SyncNote()); }
             catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         }
         RenderVideo();
@@ -369,14 +376,20 @@ public partial class MainWindow
     private string _launchSaved = "";
     private bool _launchLoading;
 
+    private bool _launchReadFailed;
+
     private void RenderLaunch()
     {
         if (_vidAcc is null) return;
         _launchLoading = true;
+        string? readError = null;
         try { _launchSaved = Cs2Launch.Read(_vidAcc); }
-        catch (Exception ex) { Logger.Detail("LAUNCH: " + ex.Message); _launchSaved = ""; }
+        catch (Exception ex) { Logger.Warn("LAUNCH: " + ex.Message); _launchSaved = ""; readError = ex.Message; }
         VidLaunchCard.Visibility = Cs2Launch.ConfigFile(_vidAcc) is null ? Visibility.Collapsed : Visibility.Visible;
-        VidLaunchBox.Text = _launchSaved;
+        // Si no se pudo leer, el cuadro no se deja editar: guardar uno vacio borraria las opciones que ya tienes
+        _launchReadFailed = readError is not null;
+        VidLaunchBox.IsEnabled = !_launchReadFailed;
+        VidLaunchBox.Text = _launchReadFailed ? T("launch.readfail", readError!) : _launchSaved;
         _launchLoading = false;
         RenderLaunchChips();
     }
@@ -417,8 +430,9 @@ public partial class MainWindow
             chip.Click += (_, _) => VidLaunchBox.Text = Cs2Launch.Remove(VidLaunchBox.Text, o);
             VidLaunchOld.Children.Add(chip);
         }
-        VidLaunchSave.IsEnabled = VidLaunchBox.Text.Trim() != _launchSaved.Trim();
-        VidLaunchRec.IsEnabled = !string.Equals(string.Join(" ", Cs2Launch.Split(VidLaunchBox.Text)), Cs2Launch.Recommended, StringComparison.OrdinalIgnoreCase);
+        VidLaunchChips.IsEnabled = !_launchReadFailed;
+        VidLaunchSave.IsEnabled = !_launchReadFailed && VidLaunchBox.Text.Trim() != _launchSaved.Trim();
+        VidLaunchRec.IsEnabled = !_launchReadFailed && !string.Equals(string.Join(" ", Cs2Launch.Split(VidLaunchBox.Text)), Cs2Launch.Recommended, StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>Pone las recomendadas en el cuadro; se guardan con Guardar (como cualquier cambio).</summary>
@@ -428,7 +442,7 @@ public partial class MainWindow
 
     private async void VidLaunchSave_Click(object s, RoutedEventArgs e)
     {
-        if (_vidAcc is null) return;
+        if (_vidAcc is null || _launchReadFailed) return;
         var opts = VidLaunchBox.Text.Trim();
         // Steam reescribe localconfig.vdf al cerrarse: hay que guardarlo con Steam cerrado
         if (Cs2Launch.SteamRunning())
@@ -442,7 +456,7 @@ public partial class MainWindow
         {
             Cs2Launch.Write(_vidAcc, opts); n = 1;
             n += SyncOthers(a => { if (Cs2Launch.ConfigFile(a) is not null) Cs2Launch.Write(a, opts); });
-            ShowToast(n > 1 ? T("launch.saved.all", n) : T("launch.saved"));
+            ShowToast((n > 1 ? T("launch.saved.all", n) : T("launch.saved")) + SyncNote());
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderLaunch();
@@ -455,7 +469,7 @@ public partial class MainWindow
         {
             if (!await AskSyncAsync()) { VidSync.IsChecked = false; return; }
             if (!await CloseCs2ForConfigAsync()) { VidSync.IsChecked = false; return; }
-            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+            try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1) + SyncNote()); }
             catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); VidSync.IsChecked = false; return; }
         }
         _settings.VidSyncAll = on;
@@ -467,7 +481,7 @@ public partial class MainWindow
     {
         if (!await AskSyncAsync()) return;
         if (!await CloseCs2ForConfigAsync()) return;
-        try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1)); }
+        try { ShowToast(T("vid.sync.done", CopyVideoToOthers() + 1) + SyncNote()); }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
     }
@@ -478,7 +492,10 @@ public partial class MainWindow
         if (!SystemInfo.IsRunning("cs2")) return true;
         if (!await Confirm(T("dlg.warn"), T("dlg.cs2.t"), T("vid.rnx.cs2"), T("dlg.cs2.yes"), T("dlg.cancel"))) return false;
         Sys.KillProcess("cs2");
-        await Task.Delay(1500);
+        // Si sigue abierto, al salir pisaria lo que se escriba: no se sigue
+        for (int i = 0; i < 10 && SystemInfo.IsRunning("cs2"); i++) await Task.Delay(500);
+        await Task.Delay(1000);
+        if (SystemInfo.IsRunning("cs2")) { ShowToast(T("vid.cs2.stillopen")); return false; }
         return true;
     }
 
@@ -494,7 +511,7 @@ public partial class MainWindow
             int n = Cs2Video.ApplyRnxConfig(_vidAcc, leftHanded: left);
             Logger.Ok(T("lg.vid.rnx", _vidAcc.Name, n) + " · " + T(left ? "vid.hand.left" : "vid.hand.right"));
             SyncOthers(a => Logger.Ok(T("lg.vid.rnx", a.Name, Cs2Video.ApplyRnxConfig(a, leftHanded: left))));
-            ShowToast(T("vid.rnx.toast"));
+            ShowToast(T("vid.rnx.toast") + SyncNote());
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
@@ -510,7 +527,7 @@ public partial class MainWindow
             int n = Cs2Video.RestoreConfig(_vidAcc);
             Logger.Ok(T("lg.vid.rnxRestored", _vidAcc.Name, n));
             SyncOthers(a => { if (Cs2Video.HasConfigBackup(a)) Logger.Ok(T("lg.vid.rnxRestored", a.Name, Cs2Video.RestoreConfig(a))); });
-            ShowToast(T("vid.rnx.restored"));
+            ShowToast(T("vid.rnx.restored") + SyncNote());
         }
         catch (Exception ex) { Logger.Error(T("lg.vid.fail", ex.Message)); ShowToast(T("lg.vid.fail", ex.Message)); }
         RenderVideo();
@@ -607,7 +624,8 @@ public partial class MainWindow
     {
         if (!await Confirm(T("dlg.restart.o"), T("dlg.restart.t"), T("res.reboot"), T("dlg.restart.yes"), T("dlg.restart.no"))) return;
         Logger.Info(T("lg.restart"));
-        await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30);
-        App.ExitApp();
+        // Solo se cierra RNX si Windows acepto el reinicio (si no, el PC no se reiniciaria y la app desapareceria)
+        if (await Sys.RunAsync("shutdown.exe", $"/r /t 10 /c \"{T("restart.comment")}\"", 30) == 0) App.ExitApp();
+        else ShowToast(T("restart.fail"));
     }
 }

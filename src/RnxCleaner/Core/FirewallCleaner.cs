@@ -22,7 +22,10 @@ public static class FirewallCleaner
     public static async Task<List<Rule>> ScanAsync(CancellationToken ct)
     {
         const string ps = """
-            $apps = @{}; Get-NetFirewallApplicationFilter -All | ForEach-Object { $apps[$_.InstanceID] = $_.Program }
+            $apps = @{}; $pkgs = @{}; Get-NetFirewallApplicationFilter -All | ForEach-Object { $apps[$_.InstanceID] = $_.Program; $pkgs[$_.InstanceID] = [string]$_.Package }
+            $addr = @{}; Get-NetFirewallAddressFilter -All | ForEach-Object { $addr[$_.InstanceID] = (($_.LocalAddress -join ','), ($_.RemoteAddress -join ',')) -join '>' }
+            $svc = @{}; Get-NetFirewallServiceFilter -All | ForEach-Object { $svc[$_.InstanceID] = [string]$_.Service }
+            $ift = @{}; Get-NetFirewallInterfaceTypeFilter -All | ForEach-Object { $ift[$_.InstanceID] = [string]$_.InterfaceType }
             $ports = @{}; Get-NetFirewallPortFilter -All | ForEach-Object { $ports[$_.InstanceID] = $_ }
             $seen = @{}
             $out = foreach ($r in Get-NetFirewallRule) {
@@ -35,7 +38,7 @@ public static class FirewallCleaner
                 $exp = [Environment]::ExpandEnvironmentVariables($p)
                 if ($exp.Length -gt 3 -and $exp[1] -eq ':' -and -not (Test-Path -LiteralPath $exp)) { $kind = 'Orphan' }
               }
-              $key = ($r.DisplayName, $r.Direction, $r.Action, $r.Profile, $p, $proto, ($pf.LocalPort -join ','), ($pf.RemotePort -join ','), $r.Enabled) -join '|'
+              $key = ($r.DisplayName, $r.Direction, $r.Action, $r.Profile, $p, $proto, ($pf.LocalPort -join ','), ($pf.RemotePort -join ','), $r.Enabled, $addr[$r.Name], $svc[$r.Name], $pkgs[$r.Name], $ift[$r.Name]) -join '|'
               if (-not $kind) { if ($seen.ContainsKey($key)) { $kind = 'Duplicate' } else { $seen[$key] = 1 } }
               if ($kind) { [PSCustomObject]@{ Id = $r.Name; Name = $r.DisplayName; Program = [string]$p; Direction = [string]$r.Direction; Protocol = $proto; Kind = $kind } }
             }

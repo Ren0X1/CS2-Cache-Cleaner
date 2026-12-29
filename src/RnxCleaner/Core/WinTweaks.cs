@@ -661,14 +661,23 @@ public static class WinTweaks
 
     private static Dictionary<string, Dictionary<string, string?>> LoadUndo()
     {
+        if (!File.Exists(UndoFile)) return [];
         try { return JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string?>>>(File.ReadAllText(UndoFile)) ?? []; }
-        catch { return []; }
+        catch (Exception ex)
+        {
+            // Un archivo roto no se pisa con uno vacio: se aparta para no perder los valores originales
+            try { File.Copy(UndoFile, UndoFile + ".bad", true); } catch { }
+            Logger.Warn("WINDOWS undo: " + ex.Message);
+            return [];
+        }
     }
 
     private static void SaveUndo(Dictionary<string, Dictionary<string, string?>> u)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(UndoFile)!);
-        File.WriteAllText(UndoFile, JsonSerializer.Serialize(u));
+        var tmp = UndoFile + ".tmp";
+        File.WriteAllText(tmp, JsonSerializer.Serialize(u));
+        File.Move(tmp, UndoFile, true);
     }
 
     public static bool CanUndo(Tweak t) => LoadUndo().ContainsKey(t.Id);
@@ -697,13 +706,15 @@ public static class WinTweaks
         int done = 0, failed = 0; string? err = null;
         foreach (var o in Active(t))
         {
+            bool added = false;
             try
             {
-                if (!prev.ContainsKey(o.Key)) prev[o.Key] = o.Capture();
+                if (!prev.ContainsKey(o.Key)) { prev[o.Key] = o.Capture(); added = true; }
                 if (!o.IsApplied()) o.Apply();
                 done++;
             }
-            catch (Exception ex) { failed++; err ??= $"{o.Key}: {ex.Message}"; prev.Remove(o.Key); }
+            // Solo se quita lo que se capturo ahora; un valor original de una vez anterior se conserva
+            catch (Exception ex) { failed++; err ??= $"{o.Key}: {ex.Message}"; if (added) prev.Remove(o.Key); }
         }
         SaveUndo(undo);
         Logger.Info(T("lg.wt.applied", T("wt." + t.Id), done, failed));
@@ -717,12 +728,13 @@ public static class WinTweaks
         var undo = LoadUndo();
         if (!undo.TryGetValue(t.Id, out var prev)) return new Result(0, 0, null);
         int done = 0, failed = 0; string? err = null;
-        foreach (var (key, value) in prev)
+        foreach (var (key, value) in prev.ToList())
         {
-            try { if (FromKey(key) is not { } o) continue; o.Restore(value); done++; }
+            try { if (FromKey(key) is not { } o) continue; o.Restore(value); done++; prev.Remove(key); }
             catch (Exception ex) { failed++; err ??= $"{key}: {ex.Message}"; }
         }
-        undo.Remove(t.Id);
+        // Lo que no se pudo devolver se guarda para poder intentarlo otra vez
+        if (prev.Count == 0) undo.Remove(t.Id);
         SaveUndo(undo);
         Logger.Info(T("lg.wt.undone", T("wt." + t.Id), done, failed));
         if (err is not null) Logger.Detail("WINDOWS: " + err);

@@ -255,7 +255,8 @@ public sealed class VibranceEngine : IDisposable
     }
 
     /// <summary>Vuelve a evaluar la ventana activa (p. ej. tras cambiar un perfil).</summary>
-    public void Refresh() { if (Running) { _active = null; Evaluate(GetForegroundWindow()); } }
+    /// <remarks>Primero se vuelve al valor normal: si solo se olvidaba el perfil activo, el color del juego se quedaba puesto en el escritorio.</remarks>
+    public void Refresh() { if (Running) { Leave(); Evaluate(GetForegroundWindow()); } }
 
     private void OnEvent(IntPtr hook, uint ev, IntPtr hwnd, int obj, int child, uint thread, uint time)
     {

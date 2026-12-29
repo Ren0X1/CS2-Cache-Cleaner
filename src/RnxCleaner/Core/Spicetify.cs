@@ -251,7 +251,9 @@ public static class Spicetify
     /// <summary>Deja Spotify original y borra Spicetify por completo (programa, datos y PATH).</summary>
     public static async Task UninstallAsync(CancellationToken ct)
     {
-        if (File.Exists(Cli)) await RunAsync(ct, "restore");
+        // Si Spotify no se pudo dejar original no se borra nada: sin la copia de Spicetify ya no habria vuelta atras
+        if (File.Exists(Cli) && (await RunAsync(ct, "restore")).ExitCode != 0)
+            throw new InvalidOperationException(T("lg.spice.fail", "spicetify restore"));
         foreach (var d in new[] { CliDir, UserData })
             try { if (Directory.Exists(d)) Directory.Delete(d, true); } catch (Exception ex) { Logger.Warn(T("lg.spice.fail", ex.Message)); }
         RemoveFromPath(CliDir);

@@ -279,6 +279,61 @@ public static class SelfTest
         await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
     }
 
+    /// <summary>--selftest-dnsbat: solo mide y lee (no cambia los DNS ni nada del PC).</summary>
+    public static async Task DnsBatteryAsync(string reportPath)
+    {
+        var sb = new StringBuilder();
+        void L(string s) { sb.AppendLine(s); }
+        bool ok = true;
+        void Check(bool cond, string what) { L((cond ? "[OK]   " : "[FAIL] ") + what); ok &= cond; }
+        try
+        {
+            Loc.Set("es");
+            Check(DnsBench.ParseServers("1.1.1.1, 8.8.8.8")?.Count == 2 && DnsBench.ParseServers("")?.Count == 0, "DNS: lee direcciones validas (y vacio = automaticos)");
+            Check(DnsBench.ParseServers("1.1.1.1'); Remove-Item C:\\x; ('") is null && DnsBench.ParseServers("::1") is null && DnsBench.ParseServers("999.1.1.1") is null,
+                  "DNS: rechaza lo que no es una IP (no puede acabar dentro del comando)");
+            var cur = DnsBench.CurrentServers();
+            L($"DNS que usa ahora el PC: {string.Join(", ", cur)} ({DnsBench.Match(cur)?.Name ?? "operador/router"})");
+            var before = string.Join(",", cur);
+            var res = await DnsBench.RunAsync("Tu operador");
+            foreach (var r in res) L($"  {r.Provider.Name,-12} {r.Provider.Primary,-16} {(r.MedianMs is { } m ? m.ToString("0.0") + " ms" : "sin respuesta")}  ({r.Ok}/{r.Total}){(r.Current ? "  <- el actual" : "")}");
+            Check(res.Count >= 3 && res.Count(r => r.MedianMs is not null) >= 2, "DNS: mide los servidores conocidos");
+            Check(res.Where(r => r.MedianMs is not null).Select(r => r.MedianMs!.Value).SequenceEqual(res.Where(r => r.MedianMs is not null).Select(r => r.MedianMs!.Value).Order()), "DNS: ordenados de mas rapido a mas lento");
+            Check(res.Count(r => r.Current) <= 1, "DNS: marca como mucho uno como el actual");
+            Check(await DnsBench.PingAsync("192.0.2.1", "google.com", 500) is null, "DNS: un servidor que no contesta da 'sin respuesta' (sin colgarse)");
+            Check(string.Join(",", DnsBench.CurrentServers()) == before, "DNS: medir no cambia los DNS del PC");
+
+            bool has = Battery.Present();
+            L($"Bateria en este PC: {(has ? "si" : "no (sobremesa: la pagina se oculta)")}");
+            if (has) foreach (var b in await Battery.ReadAsync()) L($"  {b.Name} {b.Maker} {b.DesignMWh}->{b.FullMWh} mWh salud {b.HealthPct}% ciclos {b.Cycles}");
+            else Check((await Battery.ReadAsync()).Count == 0, "Bateria: sin bateria no muestra nada");
+            const string xml = """
+                <?xml version="1.0" encoding="utf-8"?>
+                <BatteryReport xmlns="http://schemas.microsoft.com/battery/2012">
+                  <Batteries>
+                    <Battery>
+                      <Id>DELL 7FHHV0A</Id><Manufacturer>SMP</Manufacturer><SerialNumber>1234</SerialNumber>
+                      <Chemistry>LION</Chemistry><LongTerm>1</LongTerm><RelativeCapacity>0</RelativeCapacity>
+                      <DesignCapacity>56000</DesignCapacity><FullChargeCapacity>47040</FullChargeCapacity><CycleCount>312</CycleCount>
+                    </Battery>
+                  </Batteries>
+                </BatteryReport>
+                """;
+            var p = Battery.ParseReport(xml);
+            Check(p.Count == 1 && p[0].DesignMWh == 56000 && p[0].FullMWh == 47040 && p[0].Cycles == 312 && p[0].Chemistry == "Li-ion" && p[0].Maker == "SMP",
+                  "Bateria: lee el informe de powercfg");
+            Check(p[0].HealthPct == 84 && p[0].WearPct == 16, "Bateria: salud 84% (desgaste 16%)");
+            const string sums = "34fae9f5263e3bb0fbafc27ee090247e2127eb575a8344a71cd4ca9c4d924219 *RNX_Cache_Cleaner.exe\nf9c28c4637ce92e002903b24c98f1b7cb2328ac64f3313eb287e8f29e43a514c *RNX_Cache_Cleaner_5.8.9.msi\n";
+            Check(Updater.ParseSums(sums, "RNX_Cache_Cleaner.exe") == "34fae9f5263e3bb0fbafc27ee090247e2127eb575a8344a71cd4ca9c4d924219"
+                  && Updater.ParseSums(sums, "RNX_Cache_Cleaner_5.8.9.msi")!.StartsWith("f9c28c") && Updater.ParseSums(sums, "otro.exe") is null,
+                  "Actualizar: lee el hash de SHA256SUMS.txt (y sin el no se instala)");
+            Check(Battery.ParseReport("no es xml").Count == 0 && (p[0] with { FullMWh = 60000 }).HealthPct == 100, "Bateria: informe roto = nada, y la salud nunca pasa de 100%");
+        }
+        catch (Exception ex) { L("[FAIL] Excepcion: " + ex); ok = false; }
+        L(ok ? "RESULTADO: TODO OK" : "RESULTADO: HAY FALLOS");
+        await File.WriteAllTextAsync(reportPath, sb.ToString(), Encoding.UTF8);
+    }
+
     /// <summary>--selftest-video: todo sobre COPIAS de cs2_video.txt; los originales no se tocan.</summary>
     public static async Task VideoAsync(string reportPath)
     {
@@ -387,6 +442,8 @@ public static class SelfTest
             Check(Cs2Launch.Remove(mine, "-refresh 240") == "-console +mat_queue_mode 2 -high +fps_max inf -nojoy -novid", "Quitar una opcion de CS:GO deja el resto igual");
             Check(Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", true) == "-novid +fps_max 0" && Cs2Launch.Toggle("-novid +fps_max 400", "+fps_max 0", false) == "-novid"
                   && Cs2Launch.Toggle("-novid", "-console", true) == "-novid -console", "Poner y quitar opciones respeta las demas");
+            Check(Cs2Launch.Toggle("-novid +exec practica", "+exec autoexec", true) == "-novid +exec practica +exec autoexec"
+                  && Cs2Launch.Toggle("+exec practica +exec autoexec", "+exec autoexec", false) == "+exec practica", "+exec autoexec no toca tus otros +exec");
 
             // Binds, sensibilidad y mira de una cuenta a otra (carpetas falsas): el nombre de la otra se conserva
             var srcRoot = Path.Combine(dir, "src730"); var dstRoot = Path.Combine(dir, "dst730");
@@ -452,6 +509,69 @@ public static class SelfTest
             Check(File.Exists(Path.Combine(fake730, "remotecache.vdf")) && Cs2Video.HasConfigBackup(fakeAcc), "No toca remotecache.vdf y guarda la config anterior");
             int nrest = Cs2Video.RestoreConfig(fakeAcc, fake730);
             Check(File.ReadAllBytes(Path.Combine(fake730, "local", "cfg", "cs2_user_keys_0_slot0.vcfg")).AsSpan().SequenceEqual(keysBefore) && !Cs2Video.HasConfigBackup(fakeAcc), $"Restaurar devuelve la config anterior exacta ({nrest} archivos)");
+            // ---------- Mira: codigos de prueba de csgo-sharecode (MIT) ----------
+            var x1 = Crosshair.Decode("CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe");
+            Check(x1.Style == 2 && x1.Dot && !x1.Recoil && x1.R == 255 && x1.G == 0 && x1.A == 255 && x1.OA == 255 && x1.Length == 5 && x1.Thickness == 1
+                  && x1.Spread == 181 && x1.SplitDist == 3 && x1.Inner == 1 && x1.Outer == 0.35 && x1.Ratio == 0 && x1.ScreenHeight == 768 && x1.ScopeDot == 1 && !x1.ScopeUseColor,
+                  "Mira: lee un codigo CS... de CS2 con todos sus valores");
+            Check(x1.Encode() == "CSvbPubOq37zTGqtsPTP5QTrp5CB4xFXiKRLfzJsm49ZRe", "Mira: vuelve a crear exactamente el mismo codigo");
+            Check(Crosshair.Decode("CSoYQNXCQtL5b44fPZKwPPZZCUpsywopyvJW3koh75uFih").ScopeUseColor, "Mira: color de la mira en el punto del visor");
+            Check(Crosshair.Decode("CSDfPcMpj4e9NRxx6SGiVoFCHzYRYGmb34WHpbYHy6E6id").Gap == 3840, "Mira: separacion maxima (3840)");
+            var x3 = Crosshair.Decode("CSGO-hLbCn-69VT6-Bok83-9MOqW-SWzwQ");
+            Check(x3.Style == 4 && x3.R == 50 && x3.G == 250 && x3.B == 50 && x3.Gap == 4 && x3.Length == 8 && x3.Thickness == 2 && x3.Outline == 0 && x3.ScreenHeight == 1080, "Mira: lee un codigo CSGO- antiguo");
+            var x4 = Crosshair.Decode("CSGO-sP6xU-TSyN9-sZcO5-2D48M-UppkP");
+            Check(x4.Style == 2 && x4.Recoil && x4.Dot && x4.R == 255 && x4.Thickness == 1 && x4.Length == 5 && x4.ScreenHeight == 768, "Mira: lee un codigo CSGO- con contorno nuevo");
+            Check(Crosshair.Decode(x3.Encode()) == x3 with { ScopeDot = 1 }, "Mira: un codigo antiguo se pasa al formato nuevo sin perder nada");
+            bool Bad(string c) { try { Crosshair.Decode(c); return false; } catch (FormatException) { return true; } }
+            Check(Bad("CSGO-12345-12345-12345-12345-12345") && Bad("CSGO-11111-22222-33333-44444-55555") && Bad("hola") && Bad(""), "Mira: los codigos no validos se rechazan");
+
+            // ---------- Mira, teclas y deshacer sobre la cuenta de prueba ----------
+            var convF = Path.Combine(fake730, "local", "cfg", "cs2_user_convars_0_slot0.vcfg");
+            var keysF = Path.Combine(fake730, "local", "cfg", "cs2_user_keys_0_slot0.vcfg");
+            var convBefore = File.ReadAllBytes(convF);
+            var myX = Crosshair.Read(fake730);
+            L($"Tu mira: {myX.Encode()} (estilo {myX.Style}, tamano {myX.Length}, grosor {myX.Thickness}, separacion {myX.Gap})");
+            Check(Crosshair.Decode(myX.Encode()) == myX, "Mira: tu mira pasa a codigo y vuelve igual");
+            (x1 with { R = 0, G = 255, B = 255 }).Apply(fakeAcc, fake730);
+            var got = Crosshair.Read(fake730);
+            var convText = File.ReadAllText(convF);
+            Check(got.Style == 2 && got.G == 255 && got.B == 255 && Crosshair.Read(fake730) == Crosshair.FromConvars(Cs2Cfg.ReadMap(Path.Combine(fake730, "remote", "cs2_user_convars.vcfg"), "convars")),
+                  "Mira: se pone en los dos archivos de la cuenta");
+            Check(convText.Contains("\r\n") && !convText.Replace("\r\n", "").Contains('\n') && convText.Contains("\"zoom_sensitivity_ratio\"") && convText.Contains("\"cl_prefer_lefthanded\""),
+                  "Mira: mantiene CRLF y el resto de ajustes");
+
+            var defF = Cs2Binds.DefaultsFile();
+            Check(defF is not null, "Teclas: encuentra las de fabrica de CS2 (user_keys_default.vcfg)");
+            if (defF is not null)
+            {
+                var defs = Cs2Binds.Defaults(defF);
+                var eff = Cs2Binds.Effective(defs, Cs2Binds.UserChanges(fake730));
+                Check(defs.Count > 40 && eff.GetValueOrDefault("w") == "+forward" && eff.ContainsKey("MOUSE1"), $"Teclas: fabrica + las tuyas ({eff.Count} teclas con accion)");
+                Check(Cs2Binds.Diff(defs, Cs2Binds.UserChanges(fake730), eff).Count == 0, "Teclas: sin tocar nada no cambia nada");
+                var want = new Dictionary<string, string>(eff, StringComparer.OrdinalIgnoreCase) { ["MOUSE5"] = "r_cleardecals" };
+                want.Remove("g");
+                var wKey = eff.First(p => defs.TryGetValue(p.Key, out var dv) && dv == p.Value && p.Key != "g").Key;
+                Cs2Binds.Save(fakeAcc, want, defF, fake730);
+                var uc = Cs2Binds.UserChanges(fake730);
+                Check(uc.GetValueOrDefault("MOUSE5") == "r_cleardecals" && uc.GetValueOrDefault("g") == Cs2Binds.Unbound && !uc.ContainsKey(wKey), "Teclas: guarda solo lo distinto y deja sin accion la que se quita");
+                Check(Cs2Binds.Effective(defs, uc).Count == want.Count && !Cs2Binds.Effective(defs, uc).ContainsKey("g"), "Teclas: al leer de nuevo sale exactamente lo guardado");
+                want["g"] = defs["g"];
+                Cs2Binds.Save(fakeAcc, want, defF, fake730);
+                Check(!Cs2Binds.UserChanges(fake730).ContainsKey("g"), "Teclas: volver a la de fabrica quita la linea");
+            }
+            using (var z = System.IO.Compression.ZipFile.OpenRead(Cs2Video.ConfigBackup(fakeAcc)))
+                Check(z.Entries.Any(e => e.FullName.EndsWith("cs2_user_convars_0_slot0.vcfg")) && z.Entries.Any(e => e.FullName.EndsWith("cs2_user_keys_0_slot0.vcfg")),
+                      "Deshacer: la copia guarda la mira y tambien las teclas tocadas despues");
+            Cs2Video.RestoreConfig(fakeAcc, fake730);
+            Check(File.ReadAllBytes(convF).AsSpan().SequenceEqual(convBefore) && File.ReadAllBytes(keysF).AsSpan().SequenceEqual(keysBefore), "Deshacer: devuelve mira y teclas exactas");
+
+            // ---------- autoexec (en una carpeta de prueba) ----------
+            var ax = Path.Combine(dir, "autoexec.cfg");
+            Cs2Autoexec.Save("fps_max 0\ncl_showfps 1\n", ax);
+            Check(File.ReadAllText(ax) == "fps_max 0\r\ncl_showfps 1\r\n" && Cs2Autoexec.Read(ax) == "fps_max 0\ncl_showfps 1", "Autoexec: guarda con CRLF y se lee igual");
+            Cs2Autoexec.Save("  ", ax);
+            Check(!File.Exists(ax), "Autoexec: vacio = se borra el archivo");
+
             foreach (var f in Directory.GetFiles(fake730, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
             Directory.Delete(fake730, true);
 

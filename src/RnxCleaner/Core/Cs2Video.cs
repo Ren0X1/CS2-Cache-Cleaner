@@ -96,11 +96,8 @@ public static partial class Cs2Video
             if (close < 0) close = lines.Count;
             lines.InsertRange(close, pending.Select(p => $"\t\"{p.Key}\"\t\t\"{p.Value}\""));
         }
-        var attrs = File.GetAttributes(file);
-        bool ro = attrs.HasFlag(FileAttributes.ReadOnly);
-        if (ro) File.SetAttributes(file, attrs & ~FileAttributes.ReadOnly);
-        try { File.WriteAllText(file, string.Join(nl, lines) + nl, new UTF8Encoding(false)); }
-        finally { if (ro) File.SetAttributes(file, File.GetAttributes(file) | FileAttributes.ReadOnly); }
+        // Escritura atomica (temporal + mover) conservando el solo lectura: un corte o disco lleno no lo deja vacio
+        Cs2Cfg.Save(file, string.Join(nl, lines) + nl);
     }
 
     /// <summary>Claves de cada modo de pantalla: 0 completa, 1 completa en ventana (sin bordes), 2 ventana.</summary>
@@ -179,22 +176,37 @@ public static partial class Cs2Video
             if (!File.Exists(p)) continue;
             var t = File.ReadAllText(p);
             var n = Regex.Replace(t, "(\"cl_prefer_lefthanded\"\\s+)\"[^\"]*\"", m => m.Groups[1].Value + (left ? "\"true\"" : "\"false\""));
-            if (n != t) File.WriteAllText(p, n);
+            if (n != t) Cs2Cfg.Save(p, n);
         }
     }
 
     /// <summary>Guarda (una vez) los archivos que se van a sobrescribir, para poder volver a ellos con Restaurar.</summary>
-    private static void BackupConfigOnce(Account a, string root, IEnumerable<string> rels)
+    /// <summary>
+    /// Guarda en la copia para deshacer los archivos que aun no tiene (la primera version de cada uno se conserva).
+    /// Antes solo se guardaba la primera vez: si luego se tocaban otros archivos (p. ej. el video tras copiar binds),
+    /// esos se perdian. Se trabaja sobre una copia temporal y se mueve al final.
+    /// </summary>
+    internal static void BackupConfigOnce(Account a, string root, IEnumerable<string> rels)
     {
         var bak = ConfigBackup(a);
-        if (File.Exists(bak)) return;
         Directory.CreateDirectory(Path.GetDirectoryName(bak)!);
-        using var zip = ZipFile.Open(bak, ZipArchiveMode.Create);
-        foreach (var rel in rels)
+        var tmp = bak + ".tmp";
+        if (File.Exists(bak)) File.Copy(bak, tmp, true); else if (File.Exists(tmp)) File.Delete(tmp);
+        bool added = false;
+        using (var zip = ZipFile.Open(tmp, ZipArchiveMode.Update))
         {
-            var src = Path.Combine(root, rel);
-            if (File.Exists(src)) zip.CreateEntryFromFile(src, rel.Replace('\\', '/'));
+            var have = new HashSet<string>(zip.Entries.Select(e => e.FullName), StringComparer.OrdinalIgnoreCase);
+            foreach (var rel in rels)
+            {
+                var src = Path.Combine(root, rel);
+                var name = rel.Replace('\\', '/');
+                if (!File.Exists(src) || have.Contains(name)) continue;
+                zip.CreateEntryFromFile(src, name);
+                added = true;
+            }
         }
+        if (added || !File.Exists(bak)) File.Move(tmp, bak, true);
+        else File.Delete(tmp);
     }
 
     /// <summary>Archivos de juego de una cuenta: binds (todas las ranuras), sensibilidad, mira y opciones (sin el video).</summary>
@@ -229,7 +241,7 @@ public static partial class Cs2Video
             if (mine.Success) text = keep.Success ? text[..mine.Index] + keep.Value + text[(mine.Index + mine.Length)..] : text.Remove(mine.Index, mine.Length);
             Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
             if (File.Exists(dest)) File.SetAttributes(dest, FileAttributes.Normal);
-            File.WriteAllText(dest, text, new UTF8Encoding(false));
+            Cs2Cfg.Save(dest, text);
             n++;
         }
         return n;

@@ -385,11 +385,17 @@ public sealed class Settings
             if (File.Exists(AppPaths.Settings))
                 return JsonSerializer.Deserialize<Settings>(File.ReadAllText(AppPaths.Settings)) ?? new Settings();
         }
-        catch { /* ajustes corruptos: se empieza de cero */ }
+        catch (Exception ex)
+        {
+            // Ajustes rotos: se empieza de cero, pero antes se aparta una copia (el siguiente Save los pisaria)
+            try { File.Copy(AppPaths.Settings, AppPaths.Settings + $".bad-{DateTime.Now:yyyyMMdd-HHmmss}", true); } catch { }
+            try { Logger.Warn(T("lg.settingsFail", ex.Message)); } catch { }
+        }
         return new Settings();
     }
 
-    public void Save()
+    /// <summary>Guarda los ajustes; false si no se pudo (queda en el registro).</summary>
+    public bool Save()
     {
         try
         {
@@ -397,8 +403,9 @@ public sealed class Settings
             var tmp = AppPaths.Settings + ".tmp";
             File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
             File.Move(tmp, AppPaths.Settings, overwrite: true);
+            return true;
         }
-        catch (Exception ex) { Logger.Warn(T("lg.settingsFail", ex.Message)); }
+        catch (Exception ex) { Logger.Warn(T("lg.settingsFail", ex.Message)); return false; }
     }
 }
 

@@ -1221,6 +1221,15 @@ public partial class App : Application
             return;
         }
 
+        int sdb = Array.FindIndex(e.Args, a => a.Equals("--selftest-dnsbat", StringComparison.OrdinalIgnoreCase));
+        if (sdb >= 0 && sdb + 1 < e.Args.Length)
+        {
+            SnapMode = true;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            _ = SelfTest.DnsBatteryAsync(e.Args[sdb + 1]).ContinueWith(_ => Dispatcher.Invoke(() => Shutdown()));
+            return;
+        }
+
         int sn = Array.FindIndex(e.Args, a => a.Equals("--selftest-network", StringComparison.OrdinalIgnoreCase));
         if (sn >= 0 && sn + 1 < e.Args.Length)
         {

@@ -234,25 +234,7 @@ public static class Undo
             }
             else { ok = false; Logger.Error(T("lg.undo.fail", "powercfg /setactive " + guid)); }
         }
-        if (HasDns)
-        {
-            try
-            {
-                var saved = System.Text.Json.JsonSerializer.Deserialize<List<NetTweaks.Adapter>>(await File.ReadAllTextAsync(DnsFile, ct)) ?? [];
-                foreach (var a in saved)
-                {
-                    var name = a.Name.Replace("'", "''");
-                    var servers = a.Static.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries);
-                    await NetTweaks.PowerShellAsync(servers.Length == 0
-                        ? $"Set-DnsClientServerAddress -InterfaceAlias '{name}' -ResetServerAddresses"
-                        : $"Set-DnsClientServerAddress -InterfaceAlias '{name}' -ServerAddresses ({string.Join(",", servers.Select(x => $"'{x}'"))})", ct);
-                    Logger.Ok(T("lg.undo.dns", a.Name, servers.Length == 0 ? "DHCP" : string.Join(", ", servers)));
-                }
-                await Sys.RunAsync("ipconfig.exe", "/flushdns", 30, ct);
-                File.Delete(DnsFile);
-            }
-            catch (Exception ex) { ok = false; Logger.Error(T("lg.undo.fail", "DNS: " + ex.Message)); }
-        }
+        if (HasDns && !await RestoreDnsAsync(ct)) ok = false;
         if (HasTcp)
         {
             var level = File.ReadAllText(TcpFile).Trim();
@@ -286,6 +268,31 @@ public static class Undo
     public static bool HasDns => File.Exists(DnsFile);
     public static bool HasTcp => File.Exists(TcpFile);
     public static bool HasOem => File.Exists(OemFile);
+
+    /// <summary>Vuelve a poner los DNS que habia antes de que RNX los cambiara (true si todo fue bien).</summary>
+    public static async Task<bool> RestoreDnsAsync(CancellationToken ct = default)
+    {
+        if (!HasDns) return true;
+        bool ok = true;
+        try
+        {
+            var saved = System.Text.Json.JsonSerializer.Deserialize<List<NetTweaks.Adapter>>(await File.ReadAllTextAsync(DnsFile, ct)) ?? [];
+            bool allOk = true;
+            foreach (var a in saved)
+            {
+                // Solo direcciones IP validas: el archivo podria estar dañado o tocado y acabaria dentro del comando
+                var servers = DnsBench.ParseServers(a.Static);
+                if (servers is null) { allOk = false; Logger.Error(T("lg.undo.fail", $"DNS {a.Name}: {a.Static}")); continue; }
+                if (await DnsBench.SetAsync(a.Name, servers, ct)) Logger.Ok(T("lg.undo.dns", a.Name, servers.Count == 0 ? "DHCP" : string.Join(", ", servers)));
+                else { allOk = false; Logger.Error(T("lg.undo.fail", "DNS " + a.Name)); }
+            }
+            await Sys.RunAsync("ipconfig.exe", "/flushdns", 30, ct);
+            // Si algo fallo se guarda la copia para poder intentarlo otra vez
+            if (allOk) File.Delete(DnsFile); else ok = false;
+        }
+        catch (Exception ex) { ok = false; Logger.Error(T("lg.undo.fail", "DNS: " + ex.Message)); }
+        return ok;
+    }
 
     public static async Task SaveDnsAsync(List<NetTweaks.Adapter> adapters, CancellationToken ct)
     {

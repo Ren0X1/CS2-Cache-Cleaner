@@ -178,8 +178,9 @@ public static partial class Updater
 
         // Script que espera a que nos cerremos, cambia el .exe y lo vuelve a abrir
         var script = Path.Combine(dir, "update.cmd");
+        // UTF-8 con chcp 65001: con ASCII una ruta con tildes (C:\Users\José) se volvia "?" y el cambio fallaba
         File.WriteAllText(script,
-            "@echo off\r\n" +
+            "@echo off\r\nchcp 65001 >nul\r\n" +
             "for /l %%i in (1,1,30) do (\r\n" +
             $"  move /y \"{fresh}\" \"{current}\" >nul 2>&1 && goto ok\r\n" +
             "  ping -n 2 127.0.0.1 >nul\r\n" +
@@ -187,7 +188,7 @@ public static partial class Updater
             "exit /b 1\r\n" +
             ":ok\r\n" +
             $"start \"\" \"{current}\"\r\n" +
-            "del \"%~f0\"\r\n", Encoding.ASCII);
+            "del \"%~f0\"\r\n", new UTF8Encoding(false));
         Logger.Info(T("lg.upd.exe", u.Tag));
         StartHidden($"/c \"{script}\"");
     }
@@ -199,6 +200,28 @@ public static partial class Updater
             UseShellExecute = false,
             WindowStyle = ProcessWindowStyle.Hidden,
         });
+
+    /// <summary>Hash del archivo segun el SHA256SUMS.txt publicado junto a el ("hash *nombre"); null si no esta.</summary>
+    internal static async Task<string?> PublishedShaAsync(string assetUrl, CancellationToken ct)
+    {
+        try
+        {
+            var name = Uri.UnescapeDataString(assetUrl[(assetUrl.LastIndexOf('/') + 1)..]);
+            var sums = await Http.GetStringAsync(assetUrl[..(assetUrl.LastIndexOf('/') + 1)] + "SHA256SUMS.txt", ct);
+            return ParseSums(sums, name);
+        }
+        catch (HttpRequestException) { return null; }
+    }
+
+    internal static string? ParseSums(string sums, string name)
+    {
+        foreach (var line in sums.Split('\n'))
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(line.Trim(), "^([0-9a-fA-F]{64})\\s+\\*?(.+)$");
+            if (m.Success && m.Groups[2].Value.Trim().Equals(name, StringComparison.OrdinalIgnoreCase)) return m.Groups[1].Value;
+        }
+        return null;
+    }
 
     private static async Task DownloadAsync(string url, string dest, long expectedSize, string? sha256,
                                             IProgress<double>? progress, CancellationToken ct)
@@ -224,7 +247,8 @@ public static partial class Updater
         var len = new FileInfo(tmp).Length;
         if (expectedSize > 0 && len != expectedSize)
             throw new IOException($"Descarga incompleta ({len} de {expectedSize} bytes)");
-        if (sha256 is not null)
+        // Sin el hash de GitHub (busqueda por la web) se usa el SHA256SUMS.txt de la release; si tampoco esta, no se instala
+        sha256 ??= await PublishedShaAsync(url, ct) ?? throw new IOException("No se pudo comprobar la descarga: falta SHA256SUMS.txt en la release");
         {
             await using var fs = File.OpenRead(tmp);
             var got = Convert.ToHexString(await SHA256.HashDataAsync(fs, ct));
